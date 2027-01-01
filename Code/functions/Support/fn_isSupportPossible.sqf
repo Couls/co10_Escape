@@ -10,6 +10,7 @@ switch (_type) do {
 		[a3e_arr_searchdrone] call _hasOwn
 	};
 	case "TRUCK": {true};
+	case "PATROL": {EOT_isActive};
 	case "SEARCH_HELICOPTER": {
 		[a3e_arr_searchChopper] call _hasOwn
 	};

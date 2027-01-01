@@ -282,6 +282,9 @@ EOT_fnc_believeSpoof = {
 // A post that is silent counts as manned for a while longer
 EOT_fnc_delayCheckIn = {
 	params ["_postId"];
+	if ([_postId] call EOT_fnc_coverPatrol) exitWith {
+		true
+	};
 	private _index = A3E_Zones findIf {
 		(_x get "marker") == _postId
 	};

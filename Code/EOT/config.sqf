@@ -249,5 +249,10 @@ EOT_checkInGain = 270;                 // seconds that a silent post gains
 EOT_holdOffTime = 150;                 // seconds that a search for prisoners pauses
 EOT_decoyTime = 240;                   // seconds that a false report is followed
 
+EOT_patrolSize = 2;                    // soldiers in a patrol car besides its crew
+EOT_patrolCallTime = [50, 80];         // seconds between two calls from headquarters to a patrol
+EOT_patrolRetryTime = 20;              // seconds until it calls again when nobody answers
+EOT_patrolMissedCalls = 2;             // calls without an answer until it sends the heavy support
+EOT_escalationTime = 900;              // seconds that heavy support may come after that
 // Kind of pursuit: [how many at once in a quarter of the map, seconds until the next one]
 EOT_pursuitLimits = createHashMapFromArray [["SPIKES", [2, 600]], ["RAMMER", [2, 420]], ["LAUNCHERS", [1, 540]], ["BOAT", [2, 480]], ["AIRCRAFT", [1, 600]]];

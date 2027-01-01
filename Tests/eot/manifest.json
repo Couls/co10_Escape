@@ -149,7 +149,14 @@
   "third_call_of_a_shift_is_asked_back",
   "no_orders_beyond_the_rank",
   "no_mast_no_bearing",
-  "transit_net_gives_no_passage"
+  "transit_net_gives_no_passage",
+  "suspect_on_foot_is_described",
+  "suspect_in_a_car_is_described",
+  "passenger_is_not_the_driver",
+  "what_he_carries_is_mentioned",
+  "patrol_car_comes_first",
+  "nothing_else_comes_while_it_answers",
+  "silence_brings_the_rest"
  ],
  "probes": {
   "core_boot": [
@@ -228,7 +235,8 @@
    "shop_sells_things_that_exist",
    "every_kind_of_contact",
    "fence_sells_things_that_exist",
-   "launchers_can_be_sent"
+   "launchers_can_be_sent",
+   "patrol_cars_have_no_weapons"
   ],
   "papers_ferry_spoof": [
    "ports_are_in_deep_water",

@@ -10,7 +10,9 @@ EOT_witnessInsignia = ["111thID", "GryffinRegiment", "TFAegis"];
 // The zone a guard belongs to, which is his post
 EOT_fnc_postOf = {
 	params ["_guard"];
-	(group _guard) getVariable ["a3e_homeMarker", format ["group %1", netId group _guard]]
+	private _group = group _guard;
+	// The crew and the passengers of a patrol car go by one name
+	_group getVariable ["EOT_postId", _group getVariable ["a3e_homeMarker", format ["group %1", netId _group]]]
 };
 
 // This guard has learned the face of a player. Only he knows it, until he dies

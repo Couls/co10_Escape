@@ -82,6 +82,80 @@ EOT_fnc_describePerson = {
 	format ["a man in %1, with %2", _outfit, _details joinString " and "]
 };
 
+// --- How the radio describes somebody ---
+/* [outfit, what he carries, vehicle or "", does he drive it, direction or ""] call EOT_fnc_phraseSuspect.
+   "Escapee is driving a white pickup truck north" */
+EOT_fnc_phraseSuspect = {
+	params ["_outfit", "_details", "_vehicleText", "_isDriving", "_direction"];
+	if (_vehicleText != "") exitWith {
+		private _article = ["a", "an"] select ((_vehicleText select [0, 1]) in ["a", "e", "i", "o", "u"]);
+		private _text = format ["Escapee is %1 %2 %3", ["in", "driving"] select _isDriving, _article, _vehicleText];
+		if (_direction != "") then {
+			_text = _text + " " + _direction;
+		};
+		_text
+	};
+	private _text = "Prison escapee wearing " + _outfit;
+	if (_details isNotEqualTo []) then {
+		_text = format ["%1, with %2", _text, _details joinString " and "];
+	};
+	if (_direction != "") then {
+		_text = format ["%1, moving %2", _text, _direction];
+	};
+	_text
+};
+
+// The word that a soldier would use. Vehicles of mods are built on the same base classes
+EOT_fnc_vehicleWord = {
+	params ["_vehicle"];
+	private _words = [
+		["Quadbike_01_base_F", "quad bike"], ["Offroad_01_base_F", "pickup truck"], ["Van_01_base_F", "small truck"], ["Van_02_base_F", "van"],
+		["Truck_F", "truck"], ["MRAP_01_base_F", "armoured car"], ["MRAP_02_base_F", "armoured car"], ["MRAP_03_base_F", "armoured car"],
+		["Wheeled_APC_F", "armoured vehicle"], ["Tank", "tank"], ["Motorcycle", "motorcycle"], ["Car", "car"],
+		["Helicopter", "helicopter"], ["Plane", "plane"], ["Ship", "boat"]
+	];
+	private _index = _words findIf {
+		_vehicle isKindOf (_x # 0)
+	};
+	if (_index < 0) exitWith {
+		"vehicle"
+	};
+	(_words # _index) # 1
+};
+
+// What somebody sees of a player right now. No name, no place
+EOT_fnc_describeSuspect = {
+	params ["_player"];
+	private _outfit = ["a military uniform", "civilian clothes"] select ([uniform _player] call EOT_fnc_isCivilianUniform);
+	private _details = [];
+	if (backpack _player != "") then {
+		_details pushBack "a backpack";
+	};
+	if ([_player] call EOT_fnc_hasVisibleWeapon) then {
+		_details pushBack "a weapon";
+	};
+	private _vehicle = objectParent _player;
+	private _vehicleText = "";
+	if (!isNull _vehicle) then {
+		_vehicleText = [_vehicle] call EOT_fnc_vehicleWord;
+		private _colour = [getObjectTextures _vehicle] call EOT_fnc_colourName;
+		if (_colour != "plain") then {
+			_vehicleText = _colour + " " + _vehicleText;
+		};
+	};
+	private _direction = "";
+	private _mover = vehicle _player;
+	if (vectorMagnitude velocity _mover > 1.5) then {
+		_direction = [(velocity _mover) call {(_this # 0) atan2 (_this # 1)}] call EOT_fnc_bearingName;
+	};
+	[_outfit, _details, _vehicleText, _player == driver _vehicle, _direction] call EOT_fnc_phraseSuspect
+};
+
+EOT_fnc_bearingName = {
+	params ["_angle"];
+	[(_angle + 360) mod 360] call EOT_fnc_directionName
+};
+
 // Rifles and launchers show on the back. A pistol in its holster does not, one in the hand does
 EOT_fnc_hasVisibleWeapon = {
 	params ["_person"];

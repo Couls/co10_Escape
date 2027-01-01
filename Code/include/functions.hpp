@@ -412,6 +412,7 @@ class CfgFunctions
 			class opsExits {};
 			class opsContacts {};
 			class opsPursuit {};
+			class opsSupport {};
 		};
 		class Custody
 		{

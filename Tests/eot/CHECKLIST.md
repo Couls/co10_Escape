@@ -28,6 +28,11 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Killing a soldier while he reports stops the report. He throws no grenade while he speaks, and has them on him afterwards.
 - [ ] With the speaker on, a teammate without a radio nearby gets the message once, and a guard within 12 m reacts.
 
+- [ ] Get reported: Sector Command describes you, on foot and in a vehicle with its colour and direction, and sends a patrol car
+      without weapons. The radio log has the same words.
+- [ ] Hide from the patrol: it answers the calls, goes home, and nothing heavier comes. Kill it: two calls without an answer,
+      then backup. Burn its car and let somebody live: he asks for backup himself.
+
 **Calls in a fight**
 - [ ] Start a fight with a squad while tuned to Local Watch. Contact, flank and smoke calls come while it happens.
 - [ ] The direction in "coming in from the west" is where the flankers turn up.

@@ -57,7 +57,7 @@ private _sendAndNote = {
 	params ["_type"];
 	DUO_test_headquarters set ["alert", 100];
 	private _countBefore = count DUO_support;
-	[DUO_test_headquarters, _type] call DUO_fnc_callSupport;
+	[DUO_test_headquarters, _type, true] call DUO_fnc_callSupport;
 	DUO_test_headquarters set ["nextSupport", time + 10000];
 	private _sent = DUO_support select [_countBefore, 10];
 	(format ["%1 sent: %2", _type, _sent apply {format ["%1 with %2 passengers, %3 m away", typeOf (_x get "vehicle"), count units (_x get "passengers"), round ((_x get "vehicle") distance2D _reportedPosition)]}]) call DUO_test_note;

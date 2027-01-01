@@ -43,6 +43,7 @@ DUO_ambushTime = [70, 110, 160];       // how long a cut-off group lies in wait
 // --- Support --------------------------------------------------------------------------
 // What the commander can call for, and the alert each needs. The strongest available goes first
 DUO_supportTypes = [
+	["PATROL", 35],              // Escape 2.0 only. The others wait until it does not answer, see fn_opsSupport.sqf
 	["DRONE", 35],
 	["TRUCK", 35],
 	["SEARCH_HELICOPTER", 70],

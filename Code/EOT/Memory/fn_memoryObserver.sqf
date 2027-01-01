@@ -147,6 +147,7 @@ EOT_fnc_reportVehicle = {
 		["offence", _offence],
 		["category", [_vehicle] call EOT_fnc_vehicleCategory],
 		["isArmed", [typeOf _vehicle] call EOT_fnc_isArmedType],
+		["suspect", [_player] call EOT_fnc_describeSuspect],
 		["onSent", {
 			params ["_transmission"];
 			private _lifetime = EOT_vehicleLifetime call EOT_fnc_randomBetween;
@@ -156,6 +157,7 @@ EOT_fnc_reportVehicle = {
 			private _side = _transmission get "side";
 			[[_side] call EOT_fnc_headquartersOf, _vehicleKey, _transmission get "description", _transmission get "offence", _position, _heading, _lifetime, time] call EOT_fnc_rememberVehicle;
 			private _details = createHashMapFromArray [["vehicleKey", _vehicleKey], ["side", _side], ["category", _transmission get "category"], ["isArmed", _transmission get "isArmed"]];
+			([_side] call DUO_fnc_findHeadquarters) set ["suspect", _transmission get "suspect"];
 			["VEHICLE", _position, _heading, 300, _lifetime, _details] call EOT_fnc_raiseAlert;
 		}]
 	]] call EOT_fnc_transmit;
@@ -188,7 +190,7 @@ EOT_fnc_raiseAlert = {
 EOT_fnc_transmitSighting = {
 	params ["_reporter", "_player"];
 	private _place = [[getPosATL _player] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace;
-	private _text = format ["Contact %1: %2.", _place, [_player] call EOT_fnc_describePerson];
+	private _text = format ["Contact %1. %2.", _place, [_player] call EOT_fnc_describeSuspect];
 	private _net = ["SECTOR", "LOCAL"] select (side group _reporter == civilian);
 	private _transmission = [_net, _reporter, _text, createHashMapFromArray [["target", _player]]] call EOT_fnc_transmit;
 	waitUntil {
@@ -206,6 +208,7 @@ EOT_fnc_rememberSighting = {
 		["headquarters", [side group _reporter] call EOT_fnc_headquartersOf]
 	];
 	["SIGHTING", _position, _heading, _error, EOT_lookLifetime call EOT_fnc_randomBetween, time, _details] call EOT_fnc_addAlert;
+	(DUO_headquarters # (_details get "headquarters")) set ["suspect", [_player] call EOT_fnc_describeSuspect];
 	if (!isNull objectParent _player) then {
 		[_reporter, _player, "seen with the prisoners"] call EOT_fnc_reportVehicle;
 	};

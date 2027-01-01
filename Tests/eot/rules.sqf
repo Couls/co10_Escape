@@ -11,7 +11,7 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
 		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
-		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf"
+		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf"
 	];
 };
 
@@ -202,4 +202,13 @@ private _sideLength = {
 ["no_orders_beyond_the_rank", (["KNOWN", false, false, false, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
 ["no_mast_no_bearing", ([0] call EOT_fnc_bearingError) < 0 && {([1] call EOT_fnc_bearingError) == 40} && {([3] call EOT_fnc_bearingError) == 22}] call _check;
 ["transit_net_gives_no_passage", !(["OPS", "BAIT"] call EOT_fnc_isInScope) && {["OPS", "DECOY"] call EOT_fnc_isInScope}] call _check;
+
+// --- Support and what is said about the suspect ---
+["suspect_on_foot_is_described", (["a military uniform", [], "", false, ""] call EOT_fnc_phraseSuspect) == "Prison escapee wearing a military uniform"] call _check;
+["suspect_in_a_car_is_described", (["civilian clothes", ["a weapon"], "white pickup truck", true, "north"] call EOT_fnc_phraseSuspect) == "Escapee is driving a white pickup truck north"] call _check;
+["passenger_is_not_the_driver", (["civilian clothes", [], "armoured car", false, ""] call EOT_fnc_phraseSuspect) == "Escapee is in an armoured car"] call _check;
+["what_he_carries_is_mentioned", (["civilian clothes", ["a backpack", "a weapon"], "", false, "west"] call EOT_fnc_phraseSuspect) == "Prison escapee wearing civilian clothes, with a backpack and a weapon, moving west"] call _check;
+["patrol_car_comes_first", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, false] call EOT_fnc_supportStep) isEqualTo [["PATROL", 35]]] call _check;
+["nothing_else_comes_while_it_answers", ([[["PATROL", 35], ["TRUCK", 35]], true, false] call EOT_fnc_supportStep) isEqualTo []] call _check;
+["silence_brings_the_rest", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, true] call EOT_fnc_supportStep) isEqualTo [["TRUCK", 35], ["GUNSHIP", 95]]] call _check;
 diag_log "EOT_RULE|DONE|";
