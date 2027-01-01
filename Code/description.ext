@@ -114,7 +114,8 @@ class CfgRemoteExec
 };
 
 class RscTitles {
-	titles[] = {HSC_View}; 
+	titles[] = {HSC_View, EOT_RadioStrip, EOT_GuardStrip};
+	#include "EOT\ui.hpp"
 	class HSC_View {
 			idd = 620000;
 			duration = 15000;
@@ -224,3 +225,5 @@ class CfgLeaflets
 		//model = "myLeaflet.p3d"; // In-flight model. Generic white leaflet is used when not defined.
 	};
 };
+
+#include "EOT\radioPanel.hpp"

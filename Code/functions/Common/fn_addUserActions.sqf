@@ -44,7 +44,7 @@ A3E_localvar_HackAction = player addAction [
     false, 
     true, 
     "", 
-    "call at_fnc_checkTerminalHack"
+    "!EOT_isActive && {call at_fnc_checkTerminalHack}" // Escape 2.0 offers a hold action instead
 ];
 
 A3E_localvar_HealAction = player addAction [

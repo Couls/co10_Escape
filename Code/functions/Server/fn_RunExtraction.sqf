@@ -122,6 +122,9 @@ _damageMessages append ["We are taking damage!", "Under fire!", "We are under fi
 private _pickUpVehicles = [_firstVehicle, _secondVehicle];
 private _boardedVehicles = [_vehicles, _pickUpVehicles] select _isAircraft;
 private _isEverybodyOnBoard = {
+	if (EOT_isActive) exitWith {
+		[_boardedVehicles, _pickUpPosition] call EOT_fnc_isPickupReady
+	};
 	(call A3E_fnc_GetPlayers) findIf {
 		!((objectParent _x) in _boardedVehicles)
 	} < 0
@@ -135,6 +138,9 @@ waitUntil {
 };
 if (call _isLost) exitWith {
 	[_allLostMessage] call _sayAsHQ;
+	if (EOT_isActive) then {
+		call EOT_fnc_losePickup;
+	};
 	private _zoneIndex = A3E_ExtractionPositions findIf {(_x # 0) == _markerNumber && {(_x # 5) == _type}};
 	if (_zoneIndex >= 0) then {
 		private _mapMarker = (A3E_ExtractionPositions # _zoneIndex) # 4;
@@ -151,6 +157,16 @@ if (_speakerIndex >= 0) then {
 {
 	_x setVariable ["State", "Evac"];
 } forEach _pickUpVehicles;
+
+if (EOT_isActive) exitWith {
+	// Everybody on board escapes, but the mission goes on for the others
+	sleep 45;
+	if (call _isLost) then {
+		call EOT_fnc_losePickup;
+	} else {
+		[_boardedVehicles] call EOT_fnc_departPickup;
+	};
+};
 
 sleep 10;
 ["Task complete: Rendezvous with allied forces.", "PLAIN"] remoteExec ["titleText", 0];

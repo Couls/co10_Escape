@@ -18,3 +18,7 @@ force force ace_medical_treatment_locationSurgicalKit = 0;
 force force ace_medical_treatment_allowSelfStitch = 1;
 // Enemies drop dead or fight on: unconscious AI would linger and eat the unit budget
 force force ace_medical_statemachine_AIUnconsciousness = false;
+// Nobody runs out of breath, as without ACE
+force force ace_advanced_fatigue_enabled = false;
+// LAMBS, if loaded: sightings travel over the radio nets of Escape 2.0 and nowhere else
+force force lambs_main_radioDisabled = true;

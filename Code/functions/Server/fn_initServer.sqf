@@ -89,6 +89,7 @@ waitUntil {
 	call A3E_fnc_createCrashSites;
 };
 call DUO_fnc_init;
+call EOT_fnc_startServer;
 call A3E_fnc_SearchLeaderInit;
 [] spawn A3E_fnc_initVillages;
 call A3E_fnc_initTraps;

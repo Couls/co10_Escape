@@ -1,6 +1,10 @@
 /* Turns collected intel into places on the map. Each piece of intel reveals a different place. */
 params ["_intelCount"];
 
+if (EOT_isActive && {_intelCount > 0}) then {
+	call EOT_fnc_readDocuments;
+};
+
 private _unknownPlaces = (missionNamespace getVariable ["A3E_POIs", []]) select {
 	_x params ["_marker", "_type", "_color", "_position", "_isHidden", "_isUnknown", "_accuracy", "_isInIntel"];
 	_isInIntel && {_isHidden || _isUnknown}

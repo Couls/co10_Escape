@@ -344,6 +344,67 @@ class CfgFunctions
 			class updateGroup {};
 		};
 	};
+	// Escape 2.0. Each file defines the functions of one topic; coreInit loads them all
+	class EOT
+	{
+		class Core
+		{
+			file = "EOT\Core";
+			class coreInit {
+				preInit = 1;
+			};
+			class coreNetwork {};
+			class coreAI {};
+			class coreClock {};
+			class corePlacement {};
+		};
+		class Radio
+		{
+			file = "EOT\Radio";
+			class radioRules {};
+			class radioQueue {};
+			class radioNets {};
+			class radioReceiver {};
+			class radioRequests {};
+			class radioChatter {};
+		};
+		class Memory
+		{
+			file = "EOT\Memory";
+			class memoryStore {};
+			class memoryLooks {};
+			class memoryObserver {};
+			class memoryWitness {};
+			class memoryExposure {};
+		};
+		class Operations
+		{
+			file = "EOT\Operations";
+			class opsSites {};
+			class opsLeads {};
+			class opsPickup {};
+			class opsExits {};
+		};
+		class Custody
+		{
+			file = "EOT\Custody";
+			class custodyChallenge {};
+			class custodyIdCheck {};
+			class custodyJail {};
+			class custodyBreakout {};
+			class custodyClothing {};
+		};
+		class UI
+		{
+			file = "EOT\UI";
+			class uiStrips {};
+			class uiCaptions {};
+			class uiActions {};
+			class uiHolds {};
+			class uiRadioPanel {};
+			class uiInput {};
+		};
+	};
 	class ATR
 	{
 		class Revive

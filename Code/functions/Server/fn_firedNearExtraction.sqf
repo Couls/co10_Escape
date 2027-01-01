@@ -8,5 +8,8 @@ if ((_signals arrayIntersect _parentTypes) isEqualTo []) exitWith {};
 
 diag_log format ["fn_firedNearExtraction: %1 called extraction %2 of type %3", _ammo, _markerNumber, _extractionType];
 deleteVehicle _extractionPoint;
+if (EOT_isActive) exitWith {
+	[_markerNumber, _extractionType] call EOT_fnc_startPickup;
+};
 [_markerNumber, _extractionType] spawn A3E_fnc_RunExtraction;
 [leader (call A3E_fnc_getPlayerGroup), "Stay sharp! Extraction should be on its way."] remoteExec ["groupChat", 0];

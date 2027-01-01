@@ -57,6 +57,9 @@ private _groups = (_zone get "serializedgroups") apply {
 			[_soldier] call A3E_fnc_watchCivilian;
 		} else {
 			[_soldier] call DUO_fnc_setSoldierSkill;
+			if ((_x get "witnessId") != "") then {
+				[_soldier, _x get "witnessId"] call EOT_fnc_restoreWitness;
+			};
 		};
 		if ("vehicleIndex" in _x) then {
 			[_soldier, _vehicles # (_x get "vehicleIndex"), _x get "vehicleRole"] call _takeSeat;

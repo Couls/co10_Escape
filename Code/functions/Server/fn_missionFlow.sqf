@@ -47,9 +47,10 @@ if(isServer) then {
 	_trigger setTriggerTimeout [0, 0, 0, true];
 	A3E_fnc_InlineEverybodyUnconscious = {
 		private _playerStillUp = ([] call A3E_fnc_GetPlayers) findIf {
-			!(_x getVariable ["AT_Revive_isUnconscious", false])
+			// Escape 2.0: a prisoner who is knocked out comes round by himself
+			!(_x getVariable ["AT_Revive_isUnconscious", false]) || {(_x getVariable ["EOT_custody", ""]) != ""}
 		};
-		_playerStillUp < 0
+		_playerStillUp < 0 && {!(call EOT_fnc_hasAnyoneEscaped)}
 	};
 	_trigger setTriggerStatements["A3E_EscapeHasStarted && ([] call A3E_fnc_InlineEverybodyUnconscious)", "missionNamespace setvariable [""a3e_var_Escape_AllPlayersDead"",true,true];[] spawn A3E_FNC_FailTasks;", ""];
 	

@@ -9,7 +9,11 @@ private _squadCounts = createHashMapFromArray [
 	["AMMODEPOT", 3],
 	["MOTORPOOL", 3],
 	["MORTAR", 2],
-	["ROADBLOCK", 2]
+	["ROADBLOCK", 2],
+	["AIRFIELD", 4],
+	["AIRSTRIP", 2],
+	["HARBOUR", 2],
+	["JAILHOUSE", 1]
 ];
 private _squadCount = _squadCounts getOrDefault [_zone get "type", 3];
 

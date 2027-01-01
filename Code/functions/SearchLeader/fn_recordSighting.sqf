@@ -9,6 +9,11 @@ if (_seenAt isEqualTo [0, 0, 0]) then {
 	_seenAt = getPosASL _reported;
 	_error = 60;
 };
+if (EOT_isActive) then {
+	// Escape 2.0: headquarters gets a rounded place, and remembers the clothes and the vehicle
+	_seenAt = [_seenAt] call EOT_fnc_quantizePosition;
+	[_reporter, _reported, _seenAt, (_error max 8) min 150] call EOT_fnc_rememberSighting;
+};
 
 private _headquarters = [side group _reporter] call DUO_fnc_findHeadquarters;
 [_headquarters, _seenAt, _error] call A3E_fnc_createKnownPosition;

@@ -17,4 +17,5 @@ private _date = date;
 _date set [3, _hour];
 _date set [4, 0];
 [_date] call BIS_fnc_setDate;
-setTimeMultiplier A3E_Param_TimeMultiplier;
+// Escape 2.0: on Altis, 0 stands for a day and a night of fixed length, see EOT_fnc_updateClock
+setTimeMultiplier ([A3E_Param_TimeMultiplier, 6] select (A3E_Param_TimeMultiplier == 0));

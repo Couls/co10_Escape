@@ -42,6 +42,7 @@ private _serializedGroups = [];
 				private _soldier = [_x] call _describeObject;
 				_soldier set ["loadout", getUnitLoadout [_x, false]];
 				_soldier set ["rank", rank _x];
+				_soldier set ["witnessId", _x getVariable ["EOT_witnessId", ""]];
 				if (!isNull objectParent _x) then {
 					_vehicles pushBackUnique objectParent _x;
 					_soldier set ["vehicleIndex", _vehicles find objectParent _x];

@@ -20,16 +20,22 @@ if (_isOnFoot) then {
 	[_reporter, "acts_listeningtoradio_loop"] remoteExec ["playMoveNow", _reporter];
 };
 
-private _finishedAt = time + (missionNamespace getVariable ["A3E_var_ReportTime", 10]);
-waitUntil {
-	sleep 1;
-	!alive _reporter || {time >= _finishedAt}
+private _isThrough = true;
+if (EOT_isActive) then {
+	// Escape 2.0: the report goes over the air, where it can be stopped and overheard
+	_isThrough = [_reporter, _player] call EOT_fnc_transmitSighting;
+} else {
+	private _finishedAt = time + (missionNamespace getVariable ["A3E_var_ReportTime", 10]);
+	waitUntil {
+		sleep 1;
+		!alive _reporter || {time >= _finishedAt}
+	};
 };
 [_reporter, false] remoteExec ["setRandomLip", 0];
 
 // Another animation means that something interrupted him
 private _radioAnimations = ["acts_listeningtoradio_in", "acts_listeningtoradio_loop", "acts_listeningtoradio_out"];
-private _wasInterrupted = !alive _reporter || {_isOnFoot && {!((animationState _reporter) in _radioAnimations)}};
+private _wasInterrupted = !_isThrough || {!alive _reporter} || {_isOnFoot && {!((animationState _reporter) in _radioAnimations)}};
 if (_wasInterrupted) exitWith {
 	"STOPPED"
 };
