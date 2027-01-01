@@ -19,6 +19,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] A double click or Tune changes the channel, and the mode that is on is lit.
 - [ ] The lower part speaks: what, as whom, where, send. All of it fits above the edge of the screen. When they ask for the
       word, the radio opens by itself with the three answers.
+- [ ] The last four messages are all there in full: the newest is on top, and the mouse wheel reaches the end of the oldest. Try
+      it after long reports, at 4:3 too. The list stays where you scrolled it until a new message comes.
 - [ ] The bars on its screen match those of the strip, and a message shows up in it while it is open.
 - [ ] Being arrested or knocked out closes it. So does losing the radio.
 - [ ] After a call for pickup it offers two landing zones, also to a player without a radio.
