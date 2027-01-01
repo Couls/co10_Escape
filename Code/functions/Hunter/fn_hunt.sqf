@@ -71,6 +71,6 @@ _group setVariable ["DUO_orderTime", time];
 _group setVariable ["DUO_arrived", 0];
 _group setVariable ["DUO_moveUntil", time + 45 + _travelTime];
 
-private _onArrival = "if (isServer) then {(group this) setVariable ['DUO_arrived', time]};";
+private _onArrival = "(group this) setVariable ['DUO_arrived', time]";
 private _waypoint = [_group, _destination, "MOVE", _formation, _speedMode, "AWARE", _onArrival] call A3E_fnc_move;
 _waypoint setWaypointTimeout _waitAtDestination;

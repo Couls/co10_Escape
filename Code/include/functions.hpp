@@ -50,7 +50,9 @@ class CfgFunctions
 		};
 		class AI
 		{
+			class occupyBuilding {};
 			class guardWithVehicle {};
+			class followRoutine {};
 			class RandomPatrolRoute {};
 			class EngageReportedGroup {};
 			class InCombat {};
@@ -59,7 +61,6 @@ class CfgFunctions
 			class Patrol {};
 			class MilitaryTrafficPatrol {};
 			class Guard {};
-			class GuardBuilding {};
 			class Flee {};
 			class FireArtillery {};
 			class CallCAS {};
@@ -73,22 +74,17 @@ class CfgFunctions
 			class ExtractionChopper {};
 			class SpawnGarisson {};
 			class onEnemyDetected {};
-			class PatrolBuildings {};
-			class MoveInBuilding {};
 			class CivilianCommuter {};
 			class Stroll {};
-			class Occupy {};
 			class resumeTask {};
 			class SeekShelter {};
 			//class SearchBuilding {};
 		};
 		class Garrison
 		{
-			class GetBuildingPositions {};
+			class findBuildingNearby {};
 			class GetBuildingPositionsInMarker {};
 			class GetRndBuilding {};
-			class GetRndBuildingPosition {};
-			class GetRndBuildingWithPositions {};
 
 		};
 		class Debug
