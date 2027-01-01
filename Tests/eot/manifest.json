@@ -45,7 +45,13 @@
   "open_ground_is_crossed_in_turns",
   "nobody_bounds_at_close_range",
   "ground_floor_comes_first",
-  "directions_meet_at_north"
+  "directions_meet_at_north",
+  "only_enemy_is_he",
+  "one_of_several_is_one_of_them",
+  "several_are_counted",
+  "split_team_is_described",
+  "team_in_one_place_is_not_split",
+  "several_enemies_allow_earlier_repeats"
  ],
  "probes": {
   "core_boot": [
@@ -82,7 +88,9 @@
    "witness_remembers_a_face",
    "memory_dies_with_the_witness",
    "wanted_vehicle_is_forgotten_in_time",
-   "alerts_have_a_limit"
+   "alerts_have_a_limit",
+   "rifle_on_the_back_does_not_end_a_surrender",
+   "raised_hands_are_not_lost_from_sight"
   ],
   "combat_tactics": [
    "house_known_by_its_walls",

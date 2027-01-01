@@ -94,7 +94,7 @@ Altis only. Other maps in the repository play without it.
 
 **Radio.** Local Watch is short range. Sector Command and Ops / Transit go through the masts at the communications centres, and blowing one up leaves a blind spot. Scanning shows which channels are in use and never changes yours. A net changes its channel only for a reason, such as a captured radio, and warns twice before it does. A speaker lets teammates listen, and guards within 12 m as well.
 
-**Calls in a fight.** They travel over Local Watch: contact, pinning, flanking with the direction they come from, smoke, falling back and regrouping, losses, losing you, and searching. Soldiers also call out what they see you do: going into a house, taking cover, running, getting into a vehicle, smoke, grenades, somebody going down. Only a soldier who sees it can call it. These calls tell you something, but they never tell headquarters anything.
+**Calls in a fight.** They travel over Local Watch: contact, pinning, flanking with the direction they come from, smoke, falling back and regrouping, losses, losing you, and searching. Soldiers also call out what they see you do: going into a house, taking cover, running, getting into a vehicle, smoke, grenades, somebody going down. They count you: "Three of them are running, heading north!", "One of them is down, two left!", "They have split up: two north, one east!". A squad also says when somebody raises his hands. Only a soldier who sees it can call it. These calls tell you something, but they never tell headquarters anything.
 
 **Squads in a fight.** Besides pinning and flanking, a squad of four or more can:
 
@@ -174,7 +174,7 @@ Villages hold at most two squads, where co10 adds more the larger the village is
 
 ## Limits of this fork
 
-- Escape 2.0 has only been checked by reading and parsing its code (`Tests/eot/`). It has not been run in the game yet, with or without mods.
+- Escape 2.0 has run on a dedicated server, with and without LAMBS, where 39 of 41 checks passed. The other two need a headless client, which didn't connect. The checks with a human player, alone and in a team, are not complete.
 - Only the two Altis missions are built and tested. Files for other maps and mods are still in the repository, but haven't been played with the new code.
 - As of 1 January 2027, a hosted game has been tested with one real player and the normal mode. The war-torn mode has only been tested automatically, and a game with two real players hasn't been tested.
 - Later changes in co10 take more work to merge, because many shared files were rewritten.

@@ -45,7 +45,12 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Shoot the gunner of an emplacement: in a fight somebody else takes over the gun.
 - [ ] With LAMBS: flankers and entry teams don't stop half way. With two players, no more than one squad assaults at once.
 
+- [ ] Raise your hands in front of a squad in a fight: "He's giving up!", and nobody says that he lost sight of you.
+- [ ] Two or more players: calls say "one of them" or a number, and report you when you split up.
+
 **Guards**
+- [ ] Surrender with a rifle on your back, in a uniform: the guard says once that you keep your hands up, comes over and
+      arrests you. Shoot instead, and they shoot back.
 - [ ] A challenge shows in amber at the bottom centre while radio traffic is showing at the left.
 - [ ] Hands up: ID check. Standing still: last warning, then arrest. Running: one shot into the air, then real ones.
 - [ ] A witness stares for about two seconds before he speaks, and stepping out of sight helps.

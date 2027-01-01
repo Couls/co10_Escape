@@ -63,4 +63,10 @@ private _check = {
 ["nobody_bounds_at_close_range", ([false, 20, 6, 0] call EOT_fnc_chooseAssault) == ""] call _check;
 ["ground_floor_comes_first", ([[[0, 0, 3], [9, 0, 0], [5, 0, 0]], [0, 0, 0]] call EOT_fnc_orderRooms) isEqualTo [[5, 0, 0], [9, 0, 0], [0, 0, 3]]] call _check;
 ["directions_meet_at_north", [358, 3] call EOT_fnc_isSameDirection && {!([0, 20] call EOT_fnc_isSameDirection)}] call _check;
+["only_enemy_is_he", ([1, 1] call EOT_fnc_callForm) == 0] call _check;
+["one_of_several_is_one_of_them", ([1, 4] call EOT_fnc_callForm) == 1] call _check;
+["several_are_counted", ([3, 4] call EOT_fnc_callForm) == 2] call _check;
+["split_team_is_described", ([[0, 5, 90]] call EOT_fnc_describeSpread) == "two north, one east"] call _check;
+["team_in_one_place_is_not_split", ([[20, 25, 30]] call EOT_fnc_describeSpread) == ""] call _check;
+["several_enemies_allow_earlier_repeats", ([15, 15, 2, 2, EOT_callRepeatTimeMany] call EOT_fnc_mayCallOut) == "NOW"] call _check;
 diag_log "EOT_RULE|DONE|";

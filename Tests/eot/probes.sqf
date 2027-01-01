@@ -104,6 +104,23 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	};
 	["disguise_challenge_runner", "alerts_have_a_limit", count (EOT_memory get "alerts") == EOT_maxAlerts] call _assert;
 
+	_guard = [_ground getPos [20, 0]] call _spawnGuard;
+	_player addWeaponGlobal "arifle_MX_F";
+	private _surrender = [_player] call EOT_fnc_playerState;
+	_surrender set ["isSurrendering", true];
+	_surrender set ["challenge", createHashMapFromArray [["guard", _guard], ["phase", "DEMAND"], ["startedAt", time], ["position", getPosATL _player], ["seenAt", time]]];
+	[_player, _surrender] call EOT_fnc_updateChallenge;
+	["disguise_challenge_runner", "rifle_on_the_back_does_not_end_a_surrender", ((_surrender get "challenge") getOrDefault ["phase", "ENDED"]) == "COMPLIED", _surrender get "challenge"] call _assert;
+	_player setCaptive true;
+	_guard setVariable ["EOT_isHeld", false];
+	[group _guard, [_guard]] call EOT_fnc_callOutLost;
+	["disguise_challenge_runner", "raised_hands_are_not_lost_from_sight", ((group _guard) getVariable ["EOT_standDownUntil", 0]) > time] call _assert;
+	_player setCaptive false;
+	_player removeWeaponGlobal "arifle_MX_F";
+	_surrender set ["isSurrendering", false];
+	_surrender set ["challenge", createHashMap];
+	deleteVehicle _guard;
+
 	// --- Fighting ---
 	private _house = ((nearestObjects [A3E_StartPos, ["House"], 3000]) select {[_x] call EOT_fnc_canBeCleared}) # 0;
 	private _rooms = _house buildingPos -1;
