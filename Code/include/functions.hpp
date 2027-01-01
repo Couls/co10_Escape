@@ -269,6 +269,33 @@ class CfgFunctions
 
 		};
 	};
+	class DUO
+	{
+		class Hunter
+		{
+			class clientInit {};
+			class command {};
+			class cover {};
+			class estimate {};
+			class fallBack {};
+			class fight {};
+			class fit {};
+			class groups {};
+			class heard {};
+			class hunt {};
+			class init {};
+			class maySpawn {};
+			class nearby {};
+			class rally {};
+			class regroup {};
+			class release {};
+			class report {};
+			class searchCell {};
+			class skill {};
+			class smoke {};
+			class think {};
+		};
+	};
 	class drn
 	{
 		class DRN

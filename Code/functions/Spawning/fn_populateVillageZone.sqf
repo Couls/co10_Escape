@@ -34,7 +34,14 @@ switch (_spawnCount) do
 
 private _edgeSum2 = ((getMarkerSize _marker # 0)+(getMarkerSize _marker # 1))/2;
 private _patrolCount = ceil(_patrolsPerSqmSqrt * sqrt(_area))+round(_edgeSum2/100);
-systemchat str _patrolCount;
+// Escape Duo: Altis packs villages so tightly that several wake at once. Two players get
+// at most two squads per village, and a quiet one when enough enemies are already near.
+if (!isNil "DUO_enabled") then {
+	_patrolCount = _patrolCount min 2;
+	private _near = call DUO_fnc_nearby;
+	if (_near > DUO_maxInfantry * 0.6) then { _patrolCount = 1 };
+	if (_near > DUO_maxInfantry) then { _patrolCount = selectRandom [0, 0, 1] };
+};
 private _groups = [];
 
 //General purpose patrol groups
@@ -52,9 +59,10 @@ for "_x" from 1 to _patrolCount do {
 
 
 //Spawn some civilians
-if(_patrolCount > 2) then {
+private _life = ceil(_patrolsPerSqmSqrt * sqrt(_area))+round(_edgeSum2/100); // civilians follow village size, not the number of squads
+if(_life > 2) then {
 
-	private _count = (_patrolCount)+selectRandom[-4,-3,-3,-2,-2,-2,-1,-1,0,0,0,0,0,1,1,1,1];
+	private _count = (_life)+selectRandom[-4,-3,-3,-2,-2,-2,-1,-1,0,0,0,0,0,1,1,1,1];
 	_count = 0 max _count;
 
 	for "_x" from 1 to (_count) do {

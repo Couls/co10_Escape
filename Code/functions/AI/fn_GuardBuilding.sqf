@@ -1,5 +1,7 @@
 private["_group","_markername","_searchRange","_oncomplete","_destinationPos","_waypoint","_leader","_players"];
 params["_group",["_markerName","noMarker"]];
+// Escape Duo: the commander has this group
+if ((_group getVariable ["DUO_role", ""]) != "" || {time < (_group getVariable ["DUO_fallBackUntil", 0])}) exitWith {};
 
 if(!isserver) then {
 	diag_log "Escape Warning: AI patrol script executed locally.";

@@ -20,6 +20,8 @@ AT_Revive_Camera = 1;
 
 [] call A3E_fnc_addUserActions;
 
+[] spawn DUO_fnc_clientInit;
+
 removeAllAssignedItems player;
 removeAllWeapons player;
 removeAllItems player;

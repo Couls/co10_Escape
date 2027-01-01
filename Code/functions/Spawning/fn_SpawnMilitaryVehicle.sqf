@@ -10,6 +10,11 @@ if (_side == A3E_VAR_Side_Ind ) then {
 	_possibleVehicles = a3e_arr_Escape_MilitaryTraffic_EnemyVehicleClasses_Ind;
 };
 
+// Escape Duo: no roaming armour until the players can answer it or have had time to prepare
+if (time < (missionNamespace getVariable ["DUO_armorGrace", 0]) && {(call A3E_fnc_GetPlayers) findIf {secondaryWeapon _x != ""} < 0}) then {
+	private _soft = _possibleVehicles select {!(_x isKindOf "Tank") && {!(_x isKindOf "Wheeled_APC_F")}};
+	if (_soft isNotEqualTo []) then { _possibleVehicles = _soft };
+};
 private _vehicleType = selectRandom _possibleVehicles;
 
 private _road = roadAt _pos;

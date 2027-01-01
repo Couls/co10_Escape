@@ -13,6 +13,8 @@ if(!(isNull _static)) then {
 	_unit = _group createUnit [_infantryType, getpos _static, [], 0, "FORM"];    
 	_unit assignAsGunner _static;
 	_unit moveInGunner _static;
+	// Escape Duo: gunners across the island sleep until a player is near. Mortars stay awake to answer fire missions.
+	if (!(_static isKindOf "StaticMortar")) then { _group enableDynamicSimulation true };
 } else {
 	_unit = objNull;
 };

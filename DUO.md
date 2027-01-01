@@ -1,0 +1,34 @@
+# Escape Duo
+
+A fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape) for two players on Altis, built for RHS and ACE, with a new enemy AI. This is not the official mission, so please don't report its problems to the co10 authors.
+
+## What is different
+
+**The enemy only knows what it has seen, heard or been told.**
+
+- A squad that spots you needs time on the radio. Kill the man calling it in and only squads within shouting distance find out.
+- Gunshots carry by how loud the weapon really is. Suppressed and subsonic weapons barely carry at all.
+- Bodies left in the open get found, and raise the alarm.
+- The commander guesses where you went from your last heading. The guess gets worse with time, so breaking contact and changing direction works.
+
+**Squads have roles.** One follows your trail, one gets ahead of you and lies in wait, one sweeps the other side. They search likely hiding places, not your real position.
+
+**Squads fight as squads.** Part of a squad pins you while the rest goes round the side that hides them best. Small squads team up. A beaten squad throws smoke, falls back and joins another.
+
+**Clever does not mean deadly.** Aim and tactics are set separately, so a higher difficulty does not turn everyone into a sniper.
+
+**Sized for two.** Fewer, smaller groups; no new patrols in the middle of a fight or just after one; no roaming armour early on unless you carry a launcher. ACE treatment is open to both players, and you get a minute if you are both down.
+
+All the numbers are in `Code/duo_config.sqf`.
+
+## Building
+
+`./build.py --install` builds the missions and copies them into Arma 3's `MPMissions` folder. It needs only Python 3 and works on Mac, Windows and Linux.
+
+Mods for the main version: CBA_A3, ace, RHSAFRF, RHSUSAF, RHSGREF, RHSSAF. Both players need the same mods and the same version of Arma 3.
+
+## Licence and credits
+
+Released under the [APL-SA licence](https://www.bohemia.net/community/licenses/arma-public-license-share-alike), like co10 Escape: non-commercial, Arma only, same licence for anything built on it.
+
+Original mission by Engima of Östgöta Ops. Ported to Arma 3 by Vormulac and HyperZ. co10 Escape by Captain P. Star (NeoArmageddon) and Scruffy; see `readme.md` for the full list of contributors.

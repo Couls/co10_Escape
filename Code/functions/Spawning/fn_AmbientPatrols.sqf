@@ -46,7 +46,7 @@ private _group = _x;
 //Remove deletes entries from array
 _groups = _groups select {!(isNull _x)};
 
-if(count(_groups)<_maxAmbientGroups) then {
+if(count(_groups)<_maxAmbientGroups && {call DUO_fnc_maySpawn}) then {
 
 	//Get a spawnpos around the players
 	private _spawnpos = [_MinSpawnCircleDistance,_MaxSpawnCircleDistance] call A3E_fnc_GetCircularSpawnPos;

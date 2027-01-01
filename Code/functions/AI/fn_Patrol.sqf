@@ -1,5 +1,7 @@
 private["_group","_markername","_searchRange","_oncomplete","_destinationPos","_waypoint","_leader","_players"];
 params["_group",["_markerName","noMarker"]];
+// Escape Duo: the commander has this group
+if ((_group getVariable ["DUO_role", ""]) != "" || {time < (_group getVariable ["DUO_fallBackUntil", 0])}) exitWith {};
 if(!isserver) then {
 	diag_log "Escape Warning: AI patrol script executed locally.";
 };
@@ -37,17 +39,15 @@ if(_markerName != "noMarker") then {
 
 } else {
 	_leader = (leader _group);
-	_searchRange = 3000;
-	_players = [] call A3E_fnc_GetPlayers;
-	_destinationPos = [_players,_searchRange] call a3e_fnc_RandomPatrolPos;
-	if(str _destinationPos == "[0,0,0]") then {
-		_destinationPos = getpos _leader;
-	};
-	
-
-	while {(_destinationPos distance _leader)>(_searchRange*1.5) && _counter<50} do {
-			_destinationPos = [_players,_searchRange] call a3e_fnc_RandomPatrolPos;
-			_counter = _counter + 1;
+	// Escape Duo: patrol around where the group started. Upstream centred every
+	// patrol on a real player position, so enemies drifted towards you for no reason.
+	_searchRange = 700;
+	private _area = _group getVariable ["DUO_area", getPosATL _leader];
+	_group setVariable ["DUO_area", _area];
+	_destinationPos = _area getPos [_searchRange * sqrt (random 1), random 360];
+	while {surfaceIsWater _destinationPos && _counter<50} do {
+		_destinationPos = _area getPos [_searchRange * sqrt (random 1), random 360];
+		_counter = _counter + 1;
 	};
 	_oncomplete = "if(isserver) then {[group this,nil] spawn a3e_fnc_Patrol;};";
 };

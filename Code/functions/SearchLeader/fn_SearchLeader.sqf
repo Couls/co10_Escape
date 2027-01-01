@@ -33,7 +33,7 @@ if(count(_knownPositions)==0) then {
 	//How many are troops are idling
 	private _sad = (_groups select {(_x getvariable ["A3E_TaskState","IDLE"]) == "SAD"});
 	private _patrolsWithoutHome = _patrols select {_x getvariable ["a3e_homeMarker","noMarker"] == "noMarker"};
-	if(count(_sad)<=count(_patrols)) then {
+	if(!(missionNamespace getVariable ["DUO_enabled",false]) && {count(_sad)<=count(_patrols)}) then {
 		if(count(_patrolsWithoutHome)>0) then {
 			//There should be more patrols engaging. Command one to a known position!
 			private _kpos = (selectRandom _knownPositions);

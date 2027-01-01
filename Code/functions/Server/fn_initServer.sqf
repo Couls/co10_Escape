@@ -241,6 +241,9 @@ _playerGroup = [] call A3E_fnc_GetPlayerGroup;
 //Start the player detection script
 [] call A3E_fnc_PlayerDetection;
 
+// Escape Duo: enemy commander and group tactics
+[] call DUO_fnc_init;
+
 
 // Start garbage collector
 //[_playerGroup, 750, A3E_Debug] spawn drn_fnc_CL_RunGarbageCollector;

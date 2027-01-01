@@ -6,19 +6,19 @@ private _area = _zone get "zonearea";
 private _side = _zone getorDefault ["side",A3E_VAR_Side_Ind];
 private _type = _zone get "type";
 
-_patrolCount = 4;
+_patrolCount = 3;
 switch(_type) do {
 	case "COMCENTER": {
-		_patrolCount = 6;
+		_patrolCount = 4;
 	};
 	case "MORTAR": {
 		_patrolCount = 2;
 	};
 	case "AMMODEPOT": {
-		_patrolCount = 4;
+		_patrolCount = 3;
 	};
 	case "MOTORPOOL": {
-		_patrolCount = 5;
+		_patrolCount = 3;
 	};
 	case "ROADBLOCK": {
 		_patrolCount = 2;
