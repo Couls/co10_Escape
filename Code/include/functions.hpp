@@ -11,21 +11,18 @@ class CfgFunctions
 				recompile = 0;
 	#endif
 			};
-			class GetSideColor {};
 			class RandomSpawnPos {};
 			class KeyDown {};
-			class RandomPatrolPos {};
 			class WriteParamBriefing {};
 			class findFlatArea{};
 			class findFlatAreaNear{};
 			class RotatePosition{};
-			class GetEnemyCount{};
 			class systemChat {};
-			class groupChat {};
 			class addUserActions {};
 			class Hijack {};
 			class HealAtBuilding {};
 			class GetPlayers {};
+			class findNightVision {};
 			class GetRandomPlayer {};
 			class GetPlayerGroup {};
 			class CallRandomFunction {};
@@ -41,62 +38,40 @@ class CfgFunctions
 			class cleanupTerrain {};
 			class handleRating {};
 			class handleScore {};
-			class CheckCampDistance {};
 			class FireSmokeFX {};
 			class initArsenal {};
 			class toggleEarplugs {};
-			class initVillageMarkers {};
 			class loadLocalClasses {};
 		};
 		class AI
 		{
-			class RandomPatrolRoute {};
-			class EngageReportedGroup {};
-			class InCombat {};
 			class Move {};
-			class Search {};
-			class SearchDrone {};
-			class LeafletDrone {};
 			class Patrol {};
 			class MilitaryTrafficPatrol {};
 			class Guard {};
-			class GuardBuilding {};
 			class Flee {};
 			class FireArtillery {};
 			class CallCAS {};
-			class OrderSearch {};
 			class SetTaskState {};
 			class GetTaskState {};
-			class AquaticPatrol {};
 			class AddStaticGunner {};
-			class ExtractionBoat {};
-			class ExtractionCar {};
-			class ExtractionChopper {};
-			class SpawnGarisson {};
-			class onEnemyDetected {};
-			class PatrolBuildings {};
-			class MoveInBuilding {};
+			class followRoutine {};
+			class guardWithVehicle {};
+			class ExtractionVehicle {};
+			class fleeFromStrike {};
+			class occupyBuilding {};
+			class scareCivilian {};
 			class CivilianCommuter {};
 			class Stroll {};
-			class Occupy {};
-			class resumeTask {};
-			class SeekShelter {};
 			//class SearchBuilding {};
 		};
 		class Garrison
 		{
-			class GetBuildingPositions {};
-			class GetBuildingPositionsInMarker {};
-			class GetRndBuilding {};
-			class GetRndBuildingPosition {};
-			class GetRndBuildingWithPositions {};
-
+			class findBuildingNearby {};
 		};
 		class Debug
 		{
-			//class unit_debug_marker {};
 			class drawMapLine {};
-			class TrackGroup {};
 			class TrackGroup_Add {};
 			class TrackGroup_Update {};
             class DebugMsg {};
@@ -118,9 +93,6 @@ class CfgFunctions
 			class NearestObjectDis {};
 			class GetCircularSpawnPos {};
 			class RandomMarkerPos {};
-			class calcMarkerArea {};
-			class getBuildingsInMarker {};
-			class getSideColor {};
 		};
 		class Server
 		{
@@ -141,14 +113,17 @@ class CfgFunctions
 			class UpdateLocationMarker {};
 			class createExtractionPoint {};
 			class runExtraction {};
-			class runExtractionBoat {};
-			class runExtractionCar {};
-			class runExtractionHeli {};
 			class firedNearExtraction {};
 			class weather {};
 			class FindSpawnRoad {};
 			class EndMissionServer {};
 			class SelectExtractionZone {};
+			class findDispersedPositions {};
+			class addCentreArmour {};
+			class setTimeOfDay {};
+			class createPrisonGuards {};
+			class startEscape {};
+			class watchEscapeStart {};
 			class RoadBlocks {};
 			class MissionFlow {};
 			class createStartpos {};
@@ -157,10 +132,7 @@ class CfgFunctions
 		};
 		class Spawning
 		{
-			//class initPatrolZone {};
 			class initVillages {};
-			//class activatePatrolZone {};
-			//class deactivatePatrolZone {};
 			class onEnemySoldierSpawn {};
 			class onCivilianSpawn {};
 			class spawnPatrol {};
@@ -168,14 +140,17 @@ class CfgFunctions
 			class spawnCivilianVehicle {};
 			class spawnCivilianStroller {};
 			class getDynamicSquadsize {};
-			class findSpawnPosBuilding {};
 			class populateVillageZone {};
 			class populateLocationZone {};
 			class AmbientPatrols {};
+			class maintainRoamingGroups {};
+			class removeDistantGroups {};
 			class MilitaryTraffic {};
 			class CivilianCommuters {};
 			class onEnemyGroupSpawn {};
 			class onCivilianGroupSpawn {};
+			class addSupplyCrate {};
+			class watchCivilian {};
 			class OnVehicleSpawn {};
 		};
 		class Zones
@@ -226,12 +201,6 @@ class CfgFunctions
 			class MortarSite_VN_US1 {};
 			class MortarSite_VN_NVA1 {};
 			class MortarSite_spe1 {};
-			class Roadblock {};
-			class Roadblock2 {};
-			class Roadblock3 {};
-			class Roadblock4 {};
-			class Roadblock_VN1 {};
-			class Roadblock_VN2 {};
 			class isoTemplateStore {};
 			class isoTemplateRestore {};
 			class LoadTemplates {};
@@ -247,14 +216,10 @@ class CfgFunctions
 		};
 		class Statistics
 		{
-			class StartStatistics {};
 			class LoadStatistics {};
 			class WriteStatisticsToBriefing {};
 			class SaveStatistics {};
 			class ParseStatistics {};
-			class PingStatistics {};
-			class StartSession {};
-			class EndSession {};
 		};
 		class Searchleader
 		{
@@ -263,32 +228,120 @@ class CfgFunctions
 			class ReportToHQ {};
 			class SearchLeader {};
 			class SearchLeaderInit {};
-			class SearchLeaderRadio {};
 			class CreateKnownPosition {};
-			class onPlayerSpotted {};
-
+			class reportPlayer {};
+			class reportWarCriminal {};
 		};
 	};
-	class drn
+	class DUO
 	{
-		class DRN
+		class Support
 		{
-			class AmbientInfantry {};
-			class MoveInfantryGroup {};
-			class MonitorEmptyGroups {};
-			class PopulateLocation {};
-			class DepopulateLocation {};
-			class InitGuardedLocations {};
-			class InsertionTruck {};
-			class MilitaryTraffic {};
-			class MoveVehicle {};
-			class MotorizedSearchGroup {};
-			class SearchChopper {};
-			class SearchGroup {};
-			class PopulateAquaticPatrol {};
-			class DepopulateAquaticPatrol {};
-			class InitAquaticPatrolMarkers {};
-			class GarrisonUnits {};
+			class addSupport {};
+			class callSupport {};
+			class canSeePlayers {};
+			class chooseSupport {};
+			class chooseSupportContact {};
+			class circleOver {};
+			class createAircraft {};
+			class createPassengers {};
+			class driveToUnloading {};
+			class dropSquad {};
+			class fillDoorSeats {};
+			class findAircraftBase {};
+			class findLatestSighting {};
+			class findUnloadingPosition {};
+			class giveOrder {};
+			class hasUnloaded {};
+			class isAircraftLost {};
+			class isArmourAllowed {};
+			class isGunshipAllowed {};
+			class isSearchOver {};
+			class isSupportPossible {};
+			class lookForPlayers {};
+			class ownVehicleTypes {};
+			class releaseToCommander {};
+			class removeWhenFar {};
+			class searchArea {};
+			class sendAirdrop {};
+			class sendCivilianCar {};
+			class sendFlyover {};
+			class sendHome {};
+			class sendRoutineTraffic {};
+			class sendSearchAircraft {};
+			class sendSquadOnFoot {};
+			class sendTruck {};
+			class soldierTypes {};
+			class unload {};
+			class updateAircraft {};
+			class updateAirdrop {};
+			class updateCivilianCar {};
+			class updateFlyover {};
+			class updateSupport {};
+			class updateTruck {};
+			class writeOff {};
+		};
+		class Down
+		{
+			class addReviveAction {};
+			class findDownedTeammate {};
+			class getUp {};
+			class goDown {};
+			class initAceRevive {};
+			class lockDownedView {};
+			class respawnDowned {};
+			class reviveTeammate {};
+		};
+		class Hunter
+		{
+			class ableSoldiers {};
+			class advanceOnRivals {};
+			class assignRole {};
+			class attackRivals {};
+			class canSpawnPatrol {};
+			class checkForBodies {};
+			class chooseContact {};
+			class chooseSearchPosition {};
+			class chooseSide {};
+			class clientInit {};
+			class collectAmmunition {};
+			class countNearbyEnemies {};
+			class countPlayers {};
+			class createHeadquarters {};
+			class enemyGroups {};
+			class estimatePlayerPosition {};
+			class fallBack {};
+			class fight {};
+			class findClosestSeen {};
+			class findCover {};
+			class findHeadquarters {};
+			class findHunterCandidates {};
+			class findKnownPlayer {};
+			class findKnownRival {};
+			class findPositionAhead {};
+			class flank {};
+			class forgetOldEvents {};
+			class hearingRange {};
+			class hunt {};
+			class init {};
+			class isBattleNearby {};
+			class noteBattle {};
+			class reactToNoise {};
+			class regroup {};
+			class rememberBody {};
+			class reportContact {};
+			class reportNoise {};
+			class restoreNormalBehaviour {};
+			class resumeOrders {};
+			class returnToPatrol {};
+			class scaleToPlayers {};
+			class setSoldierSkill {};
+			class shoutForHelp {};
+			class splitForFlanking {};
+			class takeFightingPosition {};
+			class throwSmoke {};
+			class updateCommander {};
+			class updateGroup {};
 		};
 	};
 	class ATR
@@ -309,16 +362,6 @@ class CfgFunctions
 			file = "Revive\functions\HSC";
 			#include "..\Revive\functions\HSC\hsc.hpp"
 #endif
-		};
-	};
-	class ace
-	{
-		class ace
-		{
-			class HandleUnconscious {};
-			class ATCam {};
-			class CaptiveHandle {};
-			class GroundHandler {};
 		};
 	};
 };

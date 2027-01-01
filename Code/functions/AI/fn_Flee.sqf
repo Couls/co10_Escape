@@ -1,22 +1,5 @@
-private["_group","_targetposition","_searchRange","_oncomplete","_destinationPos","_waypoint","_homeMarker"];
-if(!isserver) exitwith {};
+/* A squad runs somewhere and goes back to its patrol afterwards. */
+params ["_group", "_position"];
 
-_group = _this select 0;
-_targetposition = _this select 1;
-
-_oncomplete = "";
-
-
-[_group,"FLEE"] call a3e_fnc_SetTaskState;
-
-
-	
-_oncomplete = "if(isserver) then {[group this] spawn a3e_fnc_Patrol;};";
-
-
-
-_waypoint = [_group,_targetposition,"MOVE","LINE","FULL","AWARE",_oncomplete] call a3e_fnc_move;
-
-if(!isNil("_waypoint")) then {
-	_waypoint setWaypointTimeout [0, 0, 0];
-};
+[_group, "FLEE"] call A3E_fnc_SetTaskState;
+[_group, _position, "MOVE", "LINE", "FULL", "AWARE", "[group this] spawn A3E_fnc_Patrol"] call A3E_fnc_move;

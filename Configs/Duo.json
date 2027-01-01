@@ -1,0 +1,25 @@
+{
+	"replace" :
+		{
+			"VERSION" : "0.1 (fork of co10 Escape 1.10)",
+			"MISSION" : "Escape Duo",
+			"MISSION_FULL" : "Escape Duo"
+		},
+	"Missions" : [
+		{
+			"island" : "Altis",
+			"sqm" : "Altis",
+			"mod" : "RHS d",
+			"name" : "co10_Escape_Duo_RHS_ACE",
+			"require" : ["ace_main", "ace_medical"],
+			"replace" : { "PLAYERUNIT_2" : "rhsusf_army_ucp_medic", "PLAYERUNIT_10" : "rhsusf_army_ucp_javelin" }
+		},
+		{
+			"island" : "Altis",
+			"sqm" : "Altis",
+			"mod" : "Vanilla",
+			"name" : "co10_Escape_Duo_Vanilla",
+			"replace" : { "PLAYERUNIT_2" : "B_medic_F", "PLAYERUNIT_10" : "B_soldier_AT_F" }
+		}
+	]
+}

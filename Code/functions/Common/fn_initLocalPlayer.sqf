@@ -20,6 +20,8 @@ AT_Revive_Camera = 1;
 
 [] call A3E_fnc_addUserActions;
 
+[] spawn DUO_fnc_clientInit;
+
 removeAllAssignedItems player;
 removeAllWeapons player;
 removeAllItems player;
@@ -63,10 +65,11 @@ AT_Revive_Camera = A3E_Param_ReviveView;
 
 //If no ACE use ATR revive
 if (isClass(configFile >> "CfgPatches" >> "ACE_Medical")) then {
-	player setVariable ["ACE_Revive_isUnconscious", false, true];
+	[] call DUO_fnc_initAceRevive;
 } else {
 	call ATR_FNC_ReviveInit;
 };
+[] spawn DUO_fnc_lockDownedView;
 
 call compile preprocessFile "Scripts\AT\dronehack_init.sqf";
 

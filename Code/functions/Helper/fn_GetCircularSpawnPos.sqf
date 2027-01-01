@@ -1,6 +1,9 @@
 params[["_minDis",1000],["_maxDis",2000],["_mode","NONE"]];
 private _list = [] call A3E_fnc_GetPlayers;
 
+// Escape Duo: with everybody dead there is no position to spawn around
+if (_list isEqualTo []) exitWith {[]};
+
 private _return = [];
 
 

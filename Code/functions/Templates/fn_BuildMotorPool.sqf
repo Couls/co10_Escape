@@ -17,6 +17,7 @@ _staticWeaponClasses  = [_this, 2, []] call bis_fnc_param;
 _parkedVehicleClasses = [_this, 3, []] call bis_fnc_param;
 _parkedArmorClasses   = [_this, 4, []] call bis_fnc_param;
 _staticAAClasses      = [_this, 5, []] call bis_fnc_param;
+private _gunnerSide = _this param [6, A3E_VAR_Side_Opfor];
 
 
 _fnc_CreateObject = {
@@ -44,7 +45,7 @@ _fnc_CreateObject = {
         _aaemplacement = createVehicle [_staticAA, _newpos, [], 0, "CAN_COLLIDE"];
         _aaemplacement setDir (_realDir + 180);
         _aaemplacement attachTo [_object,[4.7,1.3,1.2]];
-        [_aaemplacement,east] spawn A3E_fnc_AddStaticGunner; 
+        [_aaemplacement, _gunnerSide] spawn A3E_fnc_AddStaticGunner; 
     };
     // Object Facing and Vector Up script
     _object setDir _realDir;
@@ -565,7 +566,7 @@ if (count _staticWeaponClasses > 0) then {
     _guns = _staticWeaponClasses;
     _gun = selectRandom _guns;
     _static = [_gun, _pos, _dir, _centerPos, _rotateDir] call _fnc_CreateObject;
-	[_static,A3E_VAR_Side_Opfor] spawn A3E_fnc_AddStaticGunner; 
+	[_static, _gunnerSide] spawn A3E_fnc_AddStaticGunner; 
 };
 
 // Armor

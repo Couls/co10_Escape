@@ -14,7 +14,7 @@ if(count(_movePos)==0) exitwith {
 	};
 };
 
-private _waypoint = [_group,_movePos,"MOVE","COLUMN","NORMAL","AWARE","[group this] spawn A3E_fnc_CivilianCommuter;"] call A3E_FNC_Move;
+private _waypoint = [_group,_movePos,"MOVE","COLUMN","NORMAL","AWARE","[group this] spawn A3E_fnc_CivilianCommuter"] call A3E_FNC_Move;
 
 if(!isNil("_waypoint")) then {
 	_waypoint setWaypointTimeout [0, 10, 30];

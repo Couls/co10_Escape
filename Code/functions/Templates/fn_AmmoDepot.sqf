@@ -216,99 +216,18 @@
     
     // Weapons
     
-    private ["_weapons", "_weaponMagazines", "_box", "_weaponCount"];
 
     // Basic Weapon Box
     
-    _weapons = [];
-    _weaponMagazines = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotBasicWeapons - 1) do {
-        private ["_handGunItem", "_weaponClassName", "_probabilityOfPrecence", "_minCount", "_maxCount", "_magazines", "_magazinesPerWeapon"];
-        
-        _handGunItem = a3e_arr_AmmoDepotBasicWeapons select _i;
-        
-        _weaponClassName = _handGunItem select 0;
-        _probabilityOfPrecence = _handGunItem select 1;
-        _minCount = _handGunItem select 2;
-        _maxCount = _handGunItem select 3;
-        _magazines = _handGunItem select 4;
-        _magazinesPerWeapon = _handGunItem select 5;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _weaponCount = floor (_minCount + random (_maxCount - _minCount));
-             if(typeName _weaponClassName == "STRING") then {
-				_weapons pushBack [_weaponClassName, _weaponCount];
-			};
-            
-            for "_j" from 0 to (count _magazines) - 1 do {
-                _weaponMagazines pushBack [_magazines select _j, _weaponCount * _magazinesPerWeapon];
-            };
-        };
-    };
-    
-    if (count _weapons > 0 || count _weaponMagazines > 0) then {
-        //_box = "Box_East_Wps_F" createVehicle [(_middlePos select 0) - 3, (_middlePos select 1) + 0, 0];
-        _box = createVehicle ["Box_East_Wps_F", [(_middlePos select 0) - 3, (_middlePos select 1) + 0, 0], [], 0, "CAN_COLLIDE"];
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addWeaponCargoGlobal _x;
-        } foreach _weapons;
-        
-        {
-            _box addMagazineCargoGlobal _x;
-        } foreach _weaponMagazines;
-    };
+    [{
+	createVehicle ["Box_East_Wps_F", [(_middlePos select 0) - 3, (_middlePos select 1) + 0, 0], [], 0, "CAN_COLLIDE"]
+}, a3e_arr_AmmoDepotBasicWeapons] call A3E_fnc_addSupplyCrate;
 
     // Special Weapon Box
     
-    _weapons = [];
-    _weaponMagazines = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotSpecialWeapons - 1) do {
-        private ["_handGunItem", "_weaponClassName", "_probabilityOfPrecence", "_minCount", "_maxCount", "_magazines", "_magazinesPerWeapon"];
-        
-        _handGunItem = a3e_arr_AmmoDepotSpecialWeapons select _i;
-        
-        _weaponClassName = _handGunItem select 0;
-        _probabilityOfPrecence = _handGunItem select 1;
-        _minCount = _handGunItem select 2;
-        _maxCount = _handGunItem select 3;
-        _magazines = _handGunItem select 4;
-        _magazinesPerWeapon = _handGunItem select 5;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _weaponCount = floor (_minCount + random (_maxCount - _minCount));
-             if(typeName _weaponClassName == "STRING") then {
-				_weapons pushBack [_weaponClassName, _weaponCount];
-			};
-            
-            for "_j" from 0 to (count _magazines) - 1 do {
-                _weaponMagazines pushBack [_magazines select _j, _weaponCount * _magazinesPerWeapon];
-            };
-        };
-    };
-    
-    if (count _weapons > 0 || count _weaponMagazines > 0) then {
-        //_box = "Box_East_WpsLaunch_F" createVehicle [(_middlePos select 0) + 3, (_middlePos select 1) + 0, 0];
-        _box = createVehicle ["Box_East_WpsLaunch_F", [(_middlePos select 0) + 3, (_middlePos select 1) + 0, 0], [], 0, "CAN_COLLIDE"];
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addWeaponCargoGlobal _x;
-        } foreach _weapons;
-        
-        {
-            _box addMagazineCargoGlobal _x;
-        } foreach _weaponMagazines;
-    };
+    [{
+	createVehicle ["Box_East_WpsLaunch_F", [(_middlePos select 0) + 3, (_middlePos select 1) + 0, 0], [], 0, "CAN_COLLIDE"]
+}, a3e_arr_AmmoDepotSpecialWeapons] call A3E_fnc_addSupplyCrate;
 
 	if((A3E_Param_Waffelbox)==1) then {
 		_box = createVehicle [a3e_additional_weapon_box_1, [(_middlePos select 0) + 0, (_middlePos select 1) + 3, 0], [], 0, "CAN_COLLIDE"];
@@ -318,196 +237,27 @@
 	 };
     // Ordnance
     
-    _weapons = [];
-    _weaponMagazines = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotOrdnance - 1) do {
-        private ["_handGunItem", "_weaponClassName", "_probabilityOfPrecence", "_minCount", "_maxCount", "_magazines", "_magazinesPerWeapon"];
-        
-        _handGunItem = a3e_arr_AmmoDepotOrdnance select _i;
-        
-        _weaponClassName = _handGunItem select 0;
-        _probabilityOfPrecence = _handGunItem select 1;
-        _minCount = _handGunItem select 2;
-        _maxCount = _handGunItem select 3;
-        _magazines = _handGunItem select 4;
-        _magazinesPerWeapon = _handGunItem select 5;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _weaponCount = floor (_minCount + random (_maxCount - _minCount));
-             if(typeName _weaponClassName == "STRING") then {
-				_weapons pushBack [_weaponClassName, _weaponCount];
-			};
-            
-            for "_j" from 0 to (count _magazines) - 1 do {
-                _weaponMagazines pushBack [_magazines select _j, _weaponCount * _magazinesPerWeapon];
-            };
-        };
-    };
-    
-    if (count _weapons > 0 || count _weaponMagazines > 0) then {
-        //_box = "Box_East_WpsSpecial_F" createVehicle [(_middlePos select 0) + 0, (_middlePos select 1) - 3, 0];
-        _box = createVehicle ["Box_East_WpsSpecial_F", [(_middlePos select 0) + 0, (_middlePos select 1) - 3, 0], [], 0, "CAN_COLLIDE"];
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addWeaponCargoGlobal _x;
-        } foreach _weapons;
-        
-        {
-            _box addMagazineCargoGlobal _x;
-        } foreach _weaponMagazines;
-    };
+    [{
+	createVehicle ["Box_East_WpsSpecial_F", [(_middlePos select 0) + 0, (_middlePos select 1) - 3, 0], [], 0, "CAN_COLLIDE"]
+}, a3e_arr_AmmoDepotOrdnance] call A3E_fnc_addSupplyCrate;
     
     // Vehicle
     
-    _weapons = [];
-    _weaponMagazines = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotVehicle - 1) do {
-        private ["_handGunItem", "_weaponClassName", "_probabilityOfPrecence", "_minCount", "_maxCount", "_magazines", "_magazinesPerWeapon"];
-        
-        _handGunItem = a3e_arr_AmmoDepotVehicle select _i;
-        
-        _weaponClassName = _handGunItem select 0;
-        _probabilityOfPrecence = _handGunItem select 1;
-        _minCount = _handGunItem select 2;
-        _maxCount = _handGunItem select 3;
-        _magazines = _handGunItem select 4;
-        _magazinesPerWeapon = _handGunItem select 5;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _weaponCount = floor (_minCount + random (_maxCount - _minCount));
-             if(typeName _weaponClassName == "STRING") then {
-				_weapons pushBack [_weaponClassName, _weaponCount];
-			};
-            
-            for "_j" from 0 to (count _magazines) - 1 do {
-                _weaponMagazines pushBack [_magazines select _j, _weaponCount * _magazinesPerWeapon];
-            };
-        };
-    };
-	
-	 _items = [];
-	 for "_i" from 0 to (count a3e_arr_AmmoDepotVehicleItems - 1) do {
-        private ["_item", "_itemClassName", "_probabilityOfPrecence", "_minCount", "_maxCount"];
-        
-        _item = a3e_arr_AmmoDepotVehicleItems select _i;
-        
-        _itemClassName = _item select 0;
-        _probabilityOfPrecence = _item select 1;
-        _minCount = _item select 2;
-        _maxCount = _item select 3;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _itemCount = floor (_minCount + random (_maxCount - _minCount));
-            _items pushback [_itemClassName, _itemCount];
-        };
-    };
-	
-	
-    if (count _weapons > 0 || count _weaponMagazines > 0 || count _items > 0) then {
-        //_box = "Box_NATO_AmmoVeh_F" createVehicle [(_middlePos select 0) + 0, (_middlePos select 1) + 0, 0];
-        _box = createVehicle ["Box_NATO_AmmoVeh_F", [(_middlePos select 0) + 0, (_middlePos select 1) + 0, 0], [], 0, "CAN_COLLIDE"];
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addWeaponCargoGlobal _x;
-        } foreach _weapons;
-        
-        {
-            _box addMagazineCargoGlobal _x;
-        } foreach _weaponMagazines;
-		{
-            _box addBackpackCargoGlobal [_x,4];
-        } foreach a3e_arr_AmmoDepotVehicleBackpacks;
-		{
-            _box addItemCargoGlobal _x;
-        } foreach _items;
-    };
+    [{
+	createVehicle ["Box_NATO_AmmoVeh_F", [(_middlePos select 0) + 0, (_middlePos select 1) + 0, 0], [], 0, "CAN_COLLIDE"]
+}, a3e_arr_AmmoDepotVehicle, a3e_arr_AmmoDepotVehicleItems, a3e_arr_AmmoDepotVehicleBackpacks] call A3E_fnc_addSupplyCrate;
     
     // Items
 
-    _weapons = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotItems - 1) do {
-        private ["_item", "_itemClassName", "_probabilityOfPrecence", "_minCount", "_maxCount"];
-        
-        _item = a3e_arr_AmmoDepotItems select _i;
-        
-        _itemClassName = _item select 0;
-        _probabilityOfPrecence = _item select 1;
-        _minCount = _item select 2;
-        _maxCount = _item select 3;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _itemCount = floor (_minCount + random (_maxCount - _minCount));
-            _weapons pushBack [_itemClassName, _itemCount];
-        };
-    };
-    
-    if (count _weapons > 0) then {
-        //_box = "Box_East_Wps_F" createVehicle [(_middlePos select 0) + 0, (_middlePos select 1) + 3, 0];
-        _box = createVehicle ["Box_East_Wps_F", [(_middlePos select 0) + 3, (_middlePos select 1) - 3, 0], [], 0, "CAN_COLLIDE"];
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addItemCargoGlobal _x;
-        } foreach _weapons;
-    };
+    [{
+	createVehicle ["Box_East_Wps_F", [(_middlePos select 0) + 3, (_middlePos select 1) - 3, 0], [], 0, "CAN_COLLIDE"]
+}, [], a3e_arr_AmmoDepotItems] call A3E_fnc_addSupplyCrate;
 
     // Launchers
     
-    _weapons = [];
-    _weaponMagazines = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotLaunchers - 1) do {
-        private ["_handGunItem", "_weaponClassName", "_probabilityOfPrecence", "_minCount", "_maxCount", "_magazines", "_magazinesPerWeapon"];
-        
-        _handGunItem = a3e_arr_AmmoDepotLaunchers select _i;
-        
-        _weaponClassName = _handGunItem select 0;
-        _probabilityOfPrecence = _handGunItem select 1;
-        _minCount = _handGunItem select 2;
-        _maxCount = _handGunItem select 3;
-        _magazines = _handGunItem select 4;
-        _magazinesPerWeapon = _handGunItem select 5;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _weaponCount = floor (_minCount + random (_maxCount - _minCount));
-            _weapons set [count _weapons, [_weaponClassName, _weaponCount]];
-            
-            for "_j" from 0 to (count _magazines) - 1 do {
-                _weaponMagazines set [count _weaponMagazines, [_magazines select _j, _weaponCount * _magazinesPerWeapon]];
-            };
-        };
-    };
-    
-    if (count _weapons > 0 || count _weaponMagazines > 0) then {
-        //_box = "Box_East_WpsLaunch_F" createVehicle [(_middlePos select 0) - 3, (_middlePos select 1) - 3, 0];
-        _box = createVehicle ["Box_East_WpsLaunch_F", [(_middlePos select 0) - 3, (_middlePos select 1) - 3, 0], [], 0, "CAN_COLLIDE"];
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addWeaponCargoGlobal _x;
-        } foreach _weapons;
-        
-        {
-            _box addMagazineCargoGlobal _x;
-        } foreach _weaponMagazines;
-    };
+    [{
+	createVehicle ["Box_East_WpsLaunch_F", [(_middlePos select 0) - 3, (_middlePos select 1) - 3, 0], [], 0, "CAN_COLLIDE"]
+}, a3e_arr_AmmoDepotLaunchers] call A3E_fnc_addSupplyCrate;
 
     // Set markers
     

@@ -7,22 +7,7 @@ if(daytime > 19 OR daytime < 8) then {
 	_nighttime = false;
 };   
 
-//Hopefully fixing BIS broken scripts:
-private _AISkill = 0.1;
-switch (A3E_Param_EnemySkill) do {
-	case 0: { _AISkill = 0.1; };
-	case 1: { _AISkill = 0.2; };
-	case 2: { _AISkill = 0.3; };
-	case 3: { _AISkill = 0.4; };
-	case 4: { _AISkill = 0.5; };
-	default { _AISkill = 0.2; };
-};
-_unit setskill _AISkill;
-_unit setskill ["spotdistance", _AISkill];
-_unit setskill ["aimingaccuracy", _AISkill]; 
-_unit setskill ["aimingshake", _AISkill]; 
-_unit setskill ["spottime", _AISkill];
-_unit setskill ["commanding", _AISkill];
+[_unit] call DUO_fnc_setSoldierSkill;
 
 
 _unit removeItem "FirstAidKit";
@@ -44,16 +29,8 @@ if(random 100 < 70) then {
 	};
 };
 
-private _nvgs = hmd _unit; //NVGoggles
+private _nvgs = [_unit] call A3E_fnc_findNightVision;
 private _missionHasNVGs = missionnamespace getvariable ["A3E_Var_AllowVanillaNightVision", true];
-if (_nvgs isEqualTo "") then {
-	private _cfgWeapons = configFile >> "CfgWeapons";
-	{
-		if (616 == getNumber (_cfgWeapons >> _x >> "ItemInfo" >> "type")) exitWith {
-			_nvgs = _x;
-		};
-	} forEach items _unit;
-};
 if(_nvgs != "") then {
 	if((_nighttime) && (random 100 > 40) || !(_nighttime) && (random 100 > 5) || (A3E_Param_NoNightvision>0)) then {
 		_unit unlinkItem _nvgs;
@@ -132,11 +109,3 @@ if(A3E_Param_UseIntel==1) then {
 
 
 
-//Track kills
-_unit addEventHandler ["Killed", {
-	params ["_unit", "_killer"];
-	if(isPlayer _killer) then {
-		private _killStats = missionNamespace getvariable ["A3E_Kill_Count",0];
-		missionNamespace setvariable ["A3E_Kill_Count",_killStats+1,false];
-	};
-}];

@@ -4,31 +4,22 @@ private _spawnDistance = missionnameSpace getvariable ["A3E_Trap_SpawnDistance",
 private _minSpawnDistance = _spawnDistance/2;
 private _despawnDistance = 2*_spawnDistance;
 private _pathTypes = missionnameSpace getvariable ["A3E_Trap_Pathes" ,["TRACK", "TRAIL"]];
-//Despawn
-private _tmpTraps = []+A3E_Traps;
-{
-	private _trap = _x;
-	if(!alive _trap) then {
-		A3E_Traps deleteAt (A3E_Traps find _trap);
+for "_index" from (count A3E_Traps - 1) to 0 step -1 do {
+	private _trap = A3E_Traps # _index;
+	private _isPlayerNear = (_players findIf {(_x distance _trap) < _despawnDistance}) >= 0;
+	if (!alive _trap || !_isPlayerNear) then {
+		deleteVehicle _trap;
+		A3E_Traps deleteAt _index;
 	};
-	
-	// is one player below despawn distance?
-	private _playerNear = false;
-	{
-		if(_x distance _trap < _despawnDistance) exitWith {
-			_playerNear = true;
-		};
-	} foreach _players;
-	if(!_playerNear) then {
-		A3E_Traps deleteAt (A3E_Traps find _trap);
-		deletevehicle _trap;
-	};
-} foreach _tmpTraps;
+};
 
 if(_maxTraps > count(A3E_Traps)) then
 {
 	private _rndPos = [_players,_minSpawnDistance,_spawnDistance] call A3E_fnc_RandomSpawnPos;
-	private _nearRoads = _rndPos nearRoads 100;
+	private _nearRoads = [];
+	if (_rndPos isNotEqualTo []) then {
+		_nearRoads = _rndPos nearRoads 100;
+	};
 	private _roadSegment = objNull;
 	private _roadStart = [0,0,0];
 	private _roadEnd = [0,0,0];
@@ -86,7 +77,7 @@ if(_maxTraps > count(A3E_Traps)) then
 		
 		} else {
 			//Simple class 
-			private _trap = createMine [_type # 1, _roadCenter, [], 0];
+			private _trap = createMine [_type, _roadCenter, [], 0];
 			_trap setdir _roadDir;
 			A3E_Traps pushBack _trap;
 		};

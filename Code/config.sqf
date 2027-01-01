@@ -17,7 +17,6 @@ a3e_debug_overwrite = false;
 //a3e_debug_MapAndCompass = false;
 //a3e_debug_immortal = false;
 //a3e_debug_lastKnownPosition = false;
-a3e_debug_artillery = false;
 //a3e_debug_aistate = false;
 
 A3E_SystemLog = true;
@@ -29,22 +28,12 @@ a3e_var_artilleryTimeThreshold = 120;
 a3e_var_artillery_cooldown = 600;
 a3e_var_artillery_rounds = 6;
 a3e_var_artillery_dispersion = 80;
-a3e_var_artillery_chance = 10;
-a3e_var_artillery_chance_cooldown = 60;
 a3e_var_artillery_fleeingDistance = 400;
 
 //Default mission values
 
 missionNamespace setvariable["MinSpawnDistance",1500];
 missionNamespace setvariable["MaxSpawnDistance",2000];
-
-//Roadblocks
-missionNamespace setvariable["DebugRoadblocks",false];
-missionNamespace setvariable["MinRoadblockSpawnDistance",1500];
-missionNamespace setvariable["MaxRoadblockSpawnDistance",2000];
-missionNamespace setvariable["MinRoadblockDistance",750];
-missionNamespace setvariable["MaxNumberOfRoadblocks",5];
-
 
 //Crashsites
 missionNamespace setvariable["CrashSiteCountMax",3];

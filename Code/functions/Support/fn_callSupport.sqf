@@ -1,0 +1,41 @@
+/* A headquarters sends one type of support to its latest sighting. */
+params ["_headquarters", "_type"];
+
+private _sighting = [_headquarters] call DUO_fnc_findLatestSighting;
+private _chooseOwn = {
+	params ["_types"];
+	selectRandom ([_headquarters, _types] call DUO_fnc_ownVehicleTypes)
+};
+private _wasSent = switch (_type) do {
+	case "DRONE": {
+		[_headquarters, _type, [a3e_arr_searchdrone] call _chooseOwn, _sighting] call DUO_fnc_sendSearchAircraft
+	};
+	case "TRUCK": {
+		private _truckTypes = a3e_arr_Escape_ReinforcementTruck_vehicleClasses;
+		if (((_headquarters get "sides") # 0) == A3E_VAR_Side_Ind) then {
+			_truckTypes = a3e_arr_Escape_ReinforcementTruck_vehicleClasses_Ind;
+		};
+		[_headquarters, _type, selectRandom _truckTypes, _sighting] call DUO_fnc_sendTruck
+		|| {[_headquarters, _sighting] call DUO_fnc_sendSquadOnFoot}
+	};
+	case "SEARCH_HELICOPTER": {
+		[_headquarters, _type, [a3e_arr_searchChopper] call _chooseOwn, _sighting] call DUO_fnc_sendSearchAircraft
+	};
+	case "AIRDROP": {
+		[_headquarters, [a3e_arr_O_transport_heli + a3e_arr_I_transport_heli] call _chooseOwn, _sighting] call DUO_fnc_sendAirdrop
+	};
+	case "ARMOUR": {
+		[_headquarters, _type, [a3e_arr_Escape_MotorizedSearchGroup_vehicleClasses] call _chooseOwn, _sighting] call DUO_fnc_sendTruck
+	};
+	case "GUNSHIP": {
+		(_headquarters get "supportAvailableAt") set [_type, time + DUO_gunshipCooldown];
+		[_headquarters, _type, [a3e_arr_O_attack_heli] call _chooseOwn, _sighting] call DUO_fnc_sendSearchAircraft
+	};
+	default {false};
+};
+
+if (_wasSent) then {
+	_headquarters set ["nextSupport", time + DUO_supportCooldown];
+} else {
+	_headquarters set ["nextSupport", time + 60];
+};

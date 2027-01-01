@@ -1,5 +1,3 @@
-private _factionsArray = [A3E_VAR_Side_Ind, A3E_VAR_Side_Ind, A3E_VAR_Side_Ind , A3E_VAR_Side_Opfor];
-
 private _minSpawnDistance = (missionNamespace getvariable["A3E_MinRoadblockSpawnDistance",1500]);
 private _maxSpawnDistance = (missionNamespace getvariable["A3E_MaxRoadblockSpawnDistance",2000]);
 private _minDistanceBetweenRoadBlocks = (missionNamespace getvariable["A3E_MinRoadblockDistance", 1500]);
@@ -29,7 +27,12 @@ if(count(_roadConnectedTo) == 0) exitwith {["RoadSegment is has no connected roa
 
 _connectedRoad = _roadConnectedTo select 0;
 
-private _dir = [_roadConnectedTo select 0, _roadConnectedTo  select 1] call BIS_fnc_DirTo;
+// Escape Duo: a dead end has only one neighbour, so measure from the segment itself
+private _otherRoad = _roadSegment;
+if (count _roadConnectedTo > 1) then {
+	_otherRoad = _roadConnectedTo select 1;
+};
+private _dir = [_roadConnectedTo select 0, _otherRoad] call BIS_fnc_DirTo;
 
 _pos = getPos _roadSegment;
 
@@ -47,7 +50,7 @@ private _templatePositions = [_pos,_dir, selectRandom _templatesAvailable]  call
 
 [format["A3E_Roadblock_%1",count(_roadBlocks)],_pos,"hd_warning","ColorRed",false,false] call a3e_fnc_createLocationMarker;
 
-private _side = selectRandom _factionsArray;
+private _side = [] call DUO_fnc_chooseSide;
 private _zoneIndex = [_pos,30,_side,"ROADBLOCK"] call A3E_fnc_initLocationZone;
 
 private _zone = A3E_Zones # _zoneIndex;

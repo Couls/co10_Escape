@@ -1,7 +1,6 @@
 private ["_trigger"];
 
 a3e_var_Escape_AllPlayersDead = false;
-a3e_var_Escape_SearchLeader_civilianReporting = false;
 a3e_var_Escape_MissionComplete = false;
 a3e_var_Escape_MissionFailed_LeftBehind = false;
 	
@@ -14,7 +13,7 @@ if(isServer) then {
 	_trigger setTriggerArea[0, 0, 0, false];
 	_trigger setTriggerActivation["NONE", "PRESENT", false];
 	_trigger setTriggerTimeout [3, 3, 3, true];
-	_trigger setTriggerStatements["a3e_var_Escape_MissionComplete && !a3e_var_Escape_SearchLeader_civilianReporting && !a3e_var_Escape_AllPlayersDead", """end2"" call A3E_fnc_endMissionServer;", ""];
+	_trigger setTriggerStatements["a3e_var_Escape_MissionComplete && (missionNamespace getVariable [""A3E_Warcrime_Score"", 0]) <= 1000 && !a3e_var_Escape_AllPlayersDead", """end2"" call A3E_fnc_endMissionServer;", ""];
 	
 	
 	//Mission win (but failed by killing civilians)
@@ -23,7 +22,7 @@ if(isServer) then {
 	_trigger setTriggerArea[0, 0, 0, false];
 	_trigger setTriggerActivation["NONE", "PRESENT", false];
 	_trigger setTriggerTimeout [3, 3, 3, true];
-	_trigger setTriggerStatements["a3e_var_Escape_MissionComplete &&  (missionNamespace getvariable [""A3E_Warcrime_Score"",0])>1000 && !a3e_var_Escape_AllPlayersDead", """end4"" call A3E_fnc_endMissionServer;", ""];
+	_trigger setTriggerStatements["a3e_var_Escape_MissionComplete && (missionNamespace getVariable [""A3E_Warcrime_Score"", 0]) > 1000 && !a3e_var_Escape_AllPlayersDead", """end4"" call A3E_fnc_endMissionServer;", ""];
 	
 	//Mission failed by MIA
 	_trigger = createTrigger["EmptyDetector", [0,0,0], false];
@@ -45,14 +44,12 @@ if(isServer) then {
 	_trigger setTriggerInterval 2;
 	_trigger setTriggerArea[0, 0, 0, false];
 	_trigger setTriggerActivation["NONE", "PRESENT", false];
-	_trigger setTriggerTimeout [0, 0, 0, false];
+	_trigger setTriggerTimeout [0, 0, 0, true];
 	A3E_fnc_InlineEverybodyUnconscious = {
-		private _return = 	(
-								((([] call A3E_fnc_GetPlayers) findIf {!(_x getVariable ["AT_Revive_isUnconscious",false]);}) == -1) 
-							OR 	((([] call A3E_fnc_GetPlayers) findIf {!(_x getVariable ["ACE_Revive_isUnconscious",false]);}) == -1)
-							);
-		_return;
-	
+		private _playerStillUp = ([] call A3E_fnc_GetPlayers) findIf {
+			!(_x getVariable ["AT_Revive_isUnconscious", false])
+		};
+		_playerStillUp < 0
 	};
 	_trigger setTriggerStatements["A3E_EscapeHasStarted && ([] call A3E_fnc_InlineEverybodyUnconscious)", "missionNamespace setvariable [""a3e_var_Escape_AllPlayersDead"",true,true];[] spawn A3E_FNC_FailTasks;", ""];
 	

@@ -1,8 +1,20 @@
-params["_reporter","_reported"];
-//[format["This is %1 of squad %2. Reporting an enemy at %3. Looks like %4.",name _reporter, str(group _reporter),mapGridPosition _reported,name _reported]] remoteexec ["systemchat",0];
-private _knowledge = _reporter targetKnowledge _reported;
-[(_knowledge select 6),(_knowledge select 5)] call A3E_fnc_CreateKnownPosition;
-[] spawn {
+/* A report about a player has come through. The headquarters of whoever sent it now knows the position. */
+params ["_reporter", "_reported"];
+
+// Escape Duo: look up the vehicle, or players in vehicles are reported at a bogus position (upstream #146)
+private _knowledge = _reporter targetKnowledge (vehicle _reported);
+private _seenAt = _knowledge # 6;
+private _error = _knowledge # 5;
+if (_seenAt isEqualTo [0, 0, 0]) then {
+	_seenAt = getPosASL _reported;
+	_error = 60;
+};
+
+private _headquarters = [side group _reporter] call DUO_fnc_findHeadquarters;
+[_headquarters, _seenAt, _error] call A3E_fnc_createKnownPosition;
+[_headquarters, _seenAt, (_error max 8) min 150, "SIGHT"] call DUO_fnc_reportContact;
+[_headquarters] spawn {
+	params ["_headquarters"];
 	sleep 60;
-	[] call A3E_fnc_PlayerDetection;
+	[_headquarters] call A3E_fnc_PlayerDetection;
 };
