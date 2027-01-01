@@ -13,6 +13,7 @@ if (_players isNotEqualTo [] && {random 1 < 0.65}) then {
 	private _player = selectRandom _players;
 	private _direction = ((leader _group) getDir _player) + random 50 - 25;
 	private _roads = (_player getPos [500 + random 700, _direction]) nearRoads 200;
+	_roads = _roads select {[_x] call EOT_fnc_isDrivable};
 	if (_roads isNotEqualTo []) then {
 		_movePos = getPosATL (selectRandom _roads);
 	};

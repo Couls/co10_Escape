@@ -13,7 +13,8 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyCans.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
 		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Operations\fn_opsPatrol.sqf", "EOT\Combat\fn_combatReactions.sqf",
 		"EOT\Operations\fn_opsMap.sqf", "EOT\Operations\fn_opsLeads.sqf", "EOT\Economy\fn_economyDrivers.sqf",
-		"EOT\Economy\fn_economyRides.sqf", "EOT\Economy\fn_economyBuses.sqf", "EOT\Economy\fn_economyBrawls.sqf"
+		"EOT\Economy\fn_economyRides.sqf", "EOT\Economy\fn_economyBuses.sqf", "EOT\Economy\fn_economyBrawls.sqf",
+		"EOT\Economy\fn_economyTraffic.sqf"
 	];
 };
 
@@ -293,4 +294,22 @@ private _pick = {
 ["calls_go_on_when_no_report_waits", ([[["call", "CALL", 101]], 103, 5] call _pick) isEqualTo ["call", []]] call _check;
 ["own_radio_answers_first_and_always", ([[["call", "CALL", 299], ["answer", "ANSWER", 100]], 300] call _pick) isEqualTo ["answer", ["call"]]] call _check;
 ["empty_queue_shows_nothing", ([[], 100] call _pick) isEqualTo ["", []]] call _check;
+
+// --- Cars on the road a player is on ---
+["a_third_of_the_cars_passes_players", ([9] call EOT_fnc_splitTraffic) isEqualTo [6, 3] && {([14] call EOT_fnc_splitTraffic) isEqualTo [9, 5]} && {([0] call EOT_fnc_splitTraffic) isEqualTo [0, 0]}] call _check;
+["cars_come_less_often_in_the_wild", ([10, true] call EOT_fnc_passFactor) > ([10, false] call EOT_fnc_passFactor) && {([120, false] call EOT_fnc_passFactor) > 1}] call _check;
+["no_car_without_a_road", ([EOT_passRoadReach + 1, false] call EOT_fnc_passFactor) == 0] call _check;
+["who_waited_longest_gets_the_next_car", ([[90, 40, 200], 100] call EOT_fnc_longestWaiting) == 1 && {([[190, 140], 100] call EOT_fnc_longestWaiting) == -1} && {([[], 100] call EOT_fnc_longestWaiting) == -1}] call _check;
+["car_never_appears_in_sight", !([500, false, 0] call EOT_fnc_mayAppear) && {[500, true, 0] call EOT_fnc_mayAppear} && {[EOT_passOpen, false, 0] call EOT_fnc_mayAppear}] call _check;
+["car_never_appears_close_by", !([300, true, 0] call EOT_fnc_mayAppear) && {!([500, true, 25] call EOT_fnc_mayAppear)}] call _check;
+["car_goes_straight_on_at_a_crossing", ([350, "TRACK", [[80, "TRACK"], [5, "TRACK"], [270, "TRACK"]]] call EOT_fnc_chooseRoad) == 1] call _check;
+["track_goes_on_as_a_track", ([0, "TRACK", [[10, "MAIN ROAD"], [30, "TRACK"]]] call EOT_fnc_chooseRoad) == 1] call _check;
+["nobody_turns_round_at_a_dead_end", ([0, "TRACK", [[175, "TRACK"]]] call EOT_fnc_chooseRoad) == -1 && {([0, "TRACK", []] call EOT_fnc_chooseRoad) == -1}] call _check;
+["trucks_stay_on_wide_roads", !([true, ["ROAD", "TRACK"], 8] call EOT_fnc_fitsRoad) && {!([true, ["ROAD"], 4] call EOT_fnc_fitsRoad)} && {[true, ["ROAD", "MAIN ROAD"], 8] call EOT_fnc_fitsRoad} && {[false, ["TRACK"], 3] call EOT_fnc_fitsRoad}] call _check;
+["route_keeps_its_end", ([[[0, 0, 0], [0, 50, 0], [0, 130, 0], [0, 160, 0]], 100] call EOT_fnc_thinRoute) isEqualTo [[0, 130, 0], [0, 160, 0]]] call _check;
+["driver_slows_down_for_people", ([1, 15, false] call EOT_fnc_passSpeed) < ([6, 50, false] call EOT_fnc_passSpeed) && {([6, 50, false] call EOT_fnc_passSpeed) < ([0, 300, false] call EOT_fnc_passSpeed)} && {([0, -10, false] call EOT_fnc_passSpeed) == ([0, 300, false] call EOT_fnc_passSpeed)}] call _check;
+["driver_takes_a_track_slowly", ([0, 300, true] call EOT_fnc_passSpeed) < ([0, 300, false] call EOT_fnc_passSpeed)] call _check;
+["way_is_measured_along_its_bends", ([[10, 100, 0], [[0, 0, 0], [0, 100, 0], [500, 100, 0]]] call EOT_fnc_distanceToWay) == 0] call _check;
+["car_that_has_passed_vanishes_unseen", [600, 0, true, true] call EOT_fnc_mayVanish && {!([600, 0, true, false] call EOT_fnc_mayVanish)} && {!([300, 0, true, true] call EOT_fnc_mayVanish)}] call _check;
+["car_on_its_way_to_players_stays", !([1000, 200, false, true] call EOT_fnc_mayVanish) && {[1000, EOT_wayTooFar + 100, false, true] call EOT_fnc_mayVanish}] call _check;
 diag_log "EOT_RULE|DONE|";

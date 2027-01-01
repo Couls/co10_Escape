@@ -343,6 +343,53 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["rides", "beaten_civilian_wakes_up", [{lifeState _civilian != "INCAPACITATED"}, 40] call _waitFor, lifeState _civilian] call _assert;
 	deleteVehicle _civilian;
 
+	// --- Traffic on a side road ---
+	// Somebody waits beside a side road, and every car that comes past him is counted
+	private _sideRoads = [];
+	{
+		_sideRoads append ((_x nearRoads 400) select {
+			((getRoadInfo _x) # 0) in ["TRACK", "ROAD"] && {[_x] call EOT_fnc_isDrivable} && {count (roadsConnectedTo _x) == 2}
+		});
+	} forEach ([0, 60, 120, 180, 240, 300] apply {A3E_StartPos getPos [2000, _x]});
+	_sideRoads = _sideRoads call BIS_fnc_arrayShuffle;
+	private _plan = [];
+	private _sideRoad = objNull;
+	{
+		_player setPosATL (_x getPos [7, (_x getDir ((roadsConnectedTo _x) # 0)) + 90]);
+		_plan = [_x, 0, [_player]] call EOT_fnc_planPass;
+		if (_plan isNotEqualTo [] && {([getPosATL _player] call EOT_fnc_roadOf) == _x}) exitWith {
+			_sideRoad = _x;
+		};
+	} forEach (_sideRoads select [0, 60]);
+	["traffic", "side_road_has_a_route", !isNull _sideRoad, [count _sideRoads, count _plan]] call _assert;
+	diag_log format ["EOT_MEASURE|side road|%1|%2", getPosATL _player, _plan apply {[_x get "kind", _x get "width", round (_x get "travelled")]}];
+	private _planStart = diag_tickTime;
+	[_sideRoad, 0, [_player]] call EOT_fnc_planPass;
+	diag_log format ["EOT_MEASURE|seconds to plan one route|%1", diag_tickTime - _planStart];
+	_player setCaptive true;
+	_player setVariable ["EOT_custody", nil];
+	_player setVariable ["EOT_nextCarAt", 0];
+	private _knownCars = +EOT_passers;
+	["traffic", "car_is_sent", [{(EOT_passers - _knownCars) isNotEqualTo []}, 60] call _waitFor, count EOT_passers] call _assert;
+	private _newGroup = (EOT_passers - _knownCars) param [0, grpNull];
+	["traffic", "car_starts_far_away", !isNull _newGroup && {(leader _newGroup distance2D _player) > EOT_passStart # 0 - 50}, leader _newGroup distance2D _player] call _assert;
+	private _passedCars = [];
+	private _passedAt = [];
+	private _watchUntil = time + 300;
+	while {time < _watchUntil} do {
+		{
+			if (side group driver _x == civilian && {_passedCars pushBackUnique _x >= 0}) then {
+				_passedAt pushBack round (time - (_watchUntil - 300));
+			};
+		} forEach (_player nearEntities ["Car", 30]);
+		sleep 0.5;
+	};
+	diag_log format ["EOT_MEASURE|cars within 30 m of a side road in 300 s|%1|%2", _passedAt, _passedCars apply {typeOf _x}];
+	["traffic", "cars_pass_within_30_metres", count _passedCars >= 1, _passedAt] call _assert;
+	private _carCount = {!isNull objectParent leader _x} count (A3E_CivilianCommuterGroups + EOT_passers);
+	["traffic", "traffic_keeps_to_its_limit", _carCount <= A3E_MaxCivilianCommutersGroups, _carCount] call _assert;
+	_player setCaptive false;
+
 	// --- Guards who are knocked out, and things that travel with a prisoner ---
 	_player setPosATL _ground;
 	_guard = [_ground getPos [40, 0]] call _spawnGuard;

@@ -1,4 +1,5 @@
-params["_pos"];
+// Escape Duo: a car for a certain road comes with its class and direction
+params["_pos", ["_vehicleType", ""], ["_direction", -1]];
 
 private _possibleVehicles = missionnamespace getvariable ["a3e_arr_Escape_MilitaryTraffic_CivilianVehicleClasses",[]];
 
@@ -7,12 +8,16 @@ if(count(_possibleVehicles) == 0) exitwith {
 	["No civilian vehicle defined.",["Spawning","CivilianCommuters"]] call a3e_fnc_log;
 };
 
-private _vehicleType = selectRandom _possibleVehicles;
+if (_vehicleType == "") then {
+	_vehicleType = selectRandom _possibleVehicles;
+};
 
 private _road = roadAt _pos;
-private _direction = 0;
-if(!isNull _road) then {
-	_direction = getdir _road;
+if (_direction < 0) then {
+	_direction = 0;
+	if(!isNull _road) then {
+		_direction = getdir _road;
+	};
 };
 
 ["Spawning vehicle.",["Spawning","CivilianCommuters"],[_pos, _direction, _vehicleType, civilian]] call a3e_fnc_log;
