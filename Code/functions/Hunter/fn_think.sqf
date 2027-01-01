@@ -54,4 +54,19 @@ if (!isNull _enemy) exitWith {
 	};
 } forEach DUO_bodies;
 
-if ((_grp getVariable ["DUO_role", ""]) != "") then { [_grp, _fit] call DUO_fnc_hunt };
+// Lost them: finish the current move, then pick the old orders up again
+private _role = _grp getVariable ["DUO_role", ""];
+if (_grp getVariable ["DUO_resume", false]) then {
+	private _until = (_grp getVariable ["DUO_nextTactic", 0]) + ([0, 20] select (_role == ""));
+	if (time < _until) exitWith {};
+	_grp setVariable ["DUO_resume", false];
+	_grp setVariable ["DUO_holding", false];
+	_grp setVariable ["DUO_orderTime", -1];
+	_grp setVariable ["DUO_moveUntil", 0];
+	_grp setVariable ["DUO_arrived", 0];
+	if (_role == "") then {
+		if ((_grp getVariable ["A3E_TaskState", ""]) == "GUARD") then { [_grp] call A3E_fnc_Guard } else { [_grp] call A3E_fnc_Patrol };
+	};
+};
+
+if (_role != "" && {!(_grp getVariable ["DUO_resume", false])}) then { [_grp, _fit] call DUO_fnc_hunt };

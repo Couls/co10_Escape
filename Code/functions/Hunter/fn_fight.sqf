@@ -34,6 +34,25 @@ if (time - (_grp getVariable ["DUO_tacticTime", -1e6]) > 60) then {
 	} forEach ((call DUO_fnc_groups) select {_x != _grp && {(leader _x) distance2D _lead < DUO_shoutRange}});
 };
 
+// Drop the old orders, or the leader walks off to his last waypoint in the middle of the fight.
+// Roaming squads that are far away close in first; fn_think resumes the orders afterwards.
+if (count waypoints _grp <= 1) then { _grp addWaypoint [getPosATL _lead, 0] };
+private _wp = [_grp, (count waypoints _grp - 1) min 1];
+private _post = getPosATL _lead;
+private _close = _gap > 300 && {(_grp getVariable ["a3e_homeMarker", "noMarker"]) == "noMarker"};
+if (_close) then { _post = [_enemyPos getPos [220, _enemyPos getDir _lead], 60, _enemyPos] call DUO_fnc_cover };
+if (_close || {!(_grp getVariable ["DUO_holding", false])}) then {
+	_wp setWaypointPosition [_post, 0];
+	_wp setWaypointType (["HOLD", "MOVE"] select _close);
+	_wp setWaypointBehaviour "COMBAT";
+	_wp setWaypointSpeed "FULL";
+	_wp setWaypointTimeout [0, 0, 0];
+	_wp setWaypointStatements ["true", ""];
+	_grp setCurrentWaypoint _wp;
+};
+_grp setVariable ["DUO_holding", !_close];
+_grp setVariable ["DUO_resume", true];
+
 // Is somebody else already pinning them?
 private _pinned = (call DUO_fnc_groups) findIf {
 	_x != _grp && {(_x getVariable ["DUO_tactic", ""]) == "FIX"}
