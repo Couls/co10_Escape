@@ -16,6 +16,22 @@ EOT_fnc_jobState = {
 	_state
 };
 
+// [what it pays with, euros] as the owner puts it. Next to goods there is only half of the money
+EOT_fnc_describePay = {
+	params ["_reward", "_pay"];
+	private _extra = switch (_reward) do {
+		case "GOODS": {"something from the shelf"};
+		case "CLOTHES": {"a set of clothes"};
+		case "PAPER": {"a travel pass"};
+		case "LEAD": {"something you should know"};
+		default {""};
+	};
+	if (_extra == "") exitWith {
+		format ["%1 euros", _pay]
+	};
+	format ["%1 euros and %2", _pay, _extra]
+};
+
 // --- Offers ---
 EOT_fnc_offerJobs = {
 	params ["_hub"];
@@ -26,7 +42,16 @@ EOT_fnc_offerJobs = {
 	for "_number" from count _openJobs to _wantedCount - 1 do {
 		private _target = [_hub] call EOT_fnc_chooseJobTarget;
 		if (count _target > 0) then {
-			[_hub, _target, selectRandom ["DELIVERY", "SUPPLY", "REPAIR", "DRIVE"]] call EOT_fnc_addJob;
+			private _kinds = ["REPAIR", "DRIVE"];
+			// In a few villages there is no room for a counter, so nobody takes anything there
+			if ("COUNTER" in ([_target] call EOT_fnc_planHub)) then {
+				_kinds append ["DELIVERY", "SUPPLY"];
+			};
+			private _reward = selectRandomWeighted EOT_jobRewards;
+			private _job = [_hub, _target, selectRandom _kinds, createHashMapFromArray [["reward", _reward]]] call EOT_fnc_addJob;
+			if (_reward != "CASH") then {
+				_job set ["pay", round ((_job get "pay") / 2)];
+			};
 		};
 	};
 };
@@ -66,6 +91,7 @@ EOT_fnc_addJob = {
 		["holder", ""],
 		["deadline", -1],
 		["state", "OPEN"],
+		["reward", "CASH"],
 		["passenger", objNull]
 	];
 	_job merge [_details, true];
@@ -81,12 +107,12 @@ EOT_fnc_listJobs = {
 	{
 		private _isOffered = (_y get "state") == "OPEN" && {(_y get "origin") == (_hub get "id")};
 		if (_isOffered) then {
-			_rows pushBack ["JOB:" + _x, "Work: " + (_y get "label"), format ["%1 euros", _y get "pay"], true];
+			_rows pushBack ["JOB:" + _x, "Work: " + (_y get "label"), [_y get "reward", _y get "pay"] call EOT_fnc_describePay, true];
 		};
 		private _isDueHere = (_y get "state") == "TAKEN" && {(_y get "target") == (_hub get "id")} && {(_y get "holder") == _playerId} && {(_y get "kind") in ["DELIVERY", "SUPPLY"]};
 		if (_isDueHere) then {
 			private _canHandOver = [_player, _y] call EOT_fnc_hasJobGoods;
-			_rows pushBack ["DONE:" + _x, "Hand over: " + (_y get "label"), ["you don't have it", format ["%1 euros", _y get "pay"]] select _canHandOver, _canHandOver];
+			_rows pushBack ["DONE:" + _x, "Hand over: " + (_y get "label"), ["you don't have it", [_y get "reward", _y get "pay"] call EOT_fnc_describePay] select _canHandOver, _canHandOver];
 		};
 	} forEach EOT_jobs;
 	_rows
@@ -133,7 +159,7 @@ EOT_fnc_takeJob = {
 			[_player, "He waits next to the shop. Stop a vehicle with a free seat beside him."] call EOT_fnc_informPlayer;
 		};
 	};
-	["TOWN", "Work", _target get "place", format ["%1. %2 euros, within %3 minutes.", _job get "label", _job get "pay", round (_duration / 60)], "taken", [_id, _target get "position", "Work"]] call EOT_fnc_addLead;
+	["TOWN", "Work", _target get "place", format ["%1. %2, within %3 minutes.", _job get "label", [_job get "reward", _job get "pay"] call EOT_fnc_describePay, round (_duration / 60)], "taken", [_id, _target get "position", "Work"]] call EOT_fnc_addLead;
 };
 
 EOT_fnc_handOver = {
@@ -149,12 +175,38 @@ EOT_fnc_handOver = {
 	[_player, _job] call EOT_fnc_finishJob;
 };
 
+// The goods of a job that is over are worth nothing, also in the locker of a jailhouse
 EOT_fnc_dropCargo = {
 	params ["_job"];
+	private _pockets = (values EOT_players) apply {_x get "pocket"};
 	{
-		private _pocket = _y get "pocket";
-		_pocket set ["cargo", (_pocket get "cargo") select {(_x get "job") != (_job get "id")}];
-	} forEach EOT_players;
+		_pockets append ((_x get "evidence") apply {_x get "pocket"});
+	} forEach EOT_jails;
+	{
+		_x set ["cargo", (_x get "cargo") select {(_x get "job") != (_job get "id")}];
+	} forEach _pockets;
+};
+
+EOT_fnc_giveReward = {
+	params ["_player", "_job", "_target"];
+	switch (_job get "reward") do {
+		case "GOODS": {
+			private _classes = (EOT_goods apply {[_x # 3] call EOT_fnc_findItemClass}) - [""];
+			if (_classes isNotEqualTo []) then {
+				[_player, "EOT_fnc_receiveItem", [selectRandom _classes]] call EOT_fnc_sendToPlayer;
+			};
+		};
+		case "CLOTHES": {
+			[_player] call EOT_fnc_layOutClothes;
+			[_player, "He has put the clothes on the ground for you."] call EOT_fnc_informPlayer;
+		};
+		case "PAPER": {
+			[_player, ["PASS", name _player, "legit", "", createHashMapFromArray [["expiresAt", time + EOT_passLifetime]]] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
+		};
+		case "LEAD": {
+			[_player, _target] call EOT_fnc_tellRumour;
+		};
+	};
 };
 
 EOT_fnc_finishJob = {
@@ -164,11 +216,12 @@ EOT_fnc_finishJob = {
 	[_job] call EOT_fnc_dropCargo;
 	[_player, _job get "pay"] call EOT_fnc_changeCash;
 	private _target = EOT_hubs get (_job get "target");
+	[_player, _job, _target] call EOT_fnc_giveReward;
 	[_target get "position", 1] call EOT_fnc_changeReputation;
 	if ("contact" in _job) then {
 		[EOT_contacts get (_job get "contact"), _job get "holder", [1, 2] select ((_job get "kind") == "OFFICER")] call EOT_fnc_changeTrust;
 	};
-	if (random 1 < 0.35) then {
+	if ((_job get "reward") == "CASH" && {random 1 < 0.35}) then {
 		[_player, _target] call EOT_fnc_tellRumour;
 	};
 };
