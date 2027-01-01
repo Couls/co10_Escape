@@ -134,6 +134,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	[_squad, units _squad, _house, false] spawn EOT_fnc_clearHouse;
 	["combat_tactics", "rooms_are_searched", [{(units _squad) findIf {private _soldier = _x; _rooms findIf {(_x distance _soldier) < 3} >= 0} >= 0}, EOT_assaultTime] call _waitFor, count _rooms] call _assert;
 	["combat_tactics", "searchers_are_free_again", [{(units _squad) findIf {_x getVariable ["EOT_isLent", false]} < 0}, EOT_assaultTime + 10] call _waitFor] call _assert;
+	["combat_tactics", "entry_is_called_out", "AT_DOOR" in (_squad getVariable ["EOT_lastCalls", createHashMap]), keys (_squad getVariable ["EOT_lastCalls", createHashMap])] call _assert;
 	private _enemyPosition = _ground getPos [150, 0];
 	private _corner = [_ground, _enemyPosition, _enemyPosition getPos [90, 90]] call EOT_fnc_flankCorner;
 	["combat_tactics", "flankers_take_the_long_way", (_corner distance2D _enemyPosition) > 85, _corner distance2D _enemyPosition] call _assert;

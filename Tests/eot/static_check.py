@@ -144,6 +144,28 @@ def check_code(files):
         report("Code", f"{name} is never used")
 
 
+def check_calls():
+    """A call that nobody makes, or one without words, would go unnoticed in the game."""
+    chatter = EOT / "Radio" / "fn_radioChatter.sqf"
+    text = without_comments_and_strings(chatter.read_text(), keep_strings=True)
+    table = text[text.index("EOT_combatCalls ="):text.index("EOT_fightCalls =")]
+    defined = set(re.findall(r'^\t\["(\w+)", \[\d', table, re.MULTILINE))
+    other = text.replace(table, "")
+    start = other.index("EOT_fightCalls =")
+    fight_calls = other[start:other.index("];", start)]
+    for name in set(re.findall(r'"(\w+)"', fight_calls)) - defined:
+        report(chatter, f"EOT_fightCalls names {name}, which does not exist")
+    other = other.replace(fight_calls, "")
+    for file in (REPOSITORY / "Code").rglob("*.sqf"):
+        if file != chatter:
+            other += without_comments_and_strings(file.read_text(errors="replace"), keep_strings=True)
+    for name in sorted(defined):
+        if f'"{name}"' not in other:
+            report(chatter, f"nobody makes the call {name}")
+    for name in sorted(set(re.findall(r'"([A-Z_]+)"[^;\n]*\] call EOT_fnc_callOut(?:Seen|Lambs)?;', other)) - defined - {"IN_VEHICLE"}):
+        report(chatter, f"the call {name} has no words")
+
+
 def check_start():
     for file in (REPOSITORY / "Code/functions").rglob("*.sqf"):
         if "prison" in file.name.lower() and "poloshirt" in file.read_text(errors="replace").lower():
@@ -169,6 +191,7 @@ def main():
     production, tests, ratio = check_sizes(files)
     check_changed_lines()
     check_code(files)
+    check_calls()
     check_start()
     check_manifest()
     print("\n".join(problems) or "No problems.")

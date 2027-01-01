@@ -96,6 +96,7 @@
    "house_known_by_its_walls",
    "rooms_are_searched",
    "searchers_are_free_again",
+   "entry_is_called_out",
    "flankers_take_the_long_way",
    "friend_in_the_line_stops_fire",
    "near_miss_makes_him_move"

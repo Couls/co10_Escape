@@ -38,6 +38,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 **Squads**
 - [ ] Hide in a house after being seen: some soldiers come in, the others shoot at the windows, and you hear them call it.
 - [ ] They clear the rooms and don't get stuck in doors. Afterwards they move on.
+- [ ] While they clear it you hear: going in, going upstairs, found or clear. The calls match where they are.
+- [ ] While they push forward: "Cover us, we move up!", "Your turn!", and that they are close or get no further.
+- [ ] With LAMBS: calls about soldiers who panic, run away or check a body, and "We are pinned down!" under heavy fire.
 - [ ] Hide unseen: a hunting squad sometimes looks into houses where it arrives, and not always into yours.
 - [ ] In the open at 50 to 200 m a squad sometimes comes closer in turns, one half shooting.
 - [ ] Flankers go round in an arc and not across your front.
