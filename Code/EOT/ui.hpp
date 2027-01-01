@@ -52,16 +52,16 @@ class EOT_RadioStrip
 		class Background: EOT_StripText
 		{
 			x = "safezoneX + 0.01 * safezoneW";
-			y = "safezoneY + 0.78 * safezoneH";
+			y = "safezoneY + 0.732 * safezoneH";
 			w = "0.33 * safezoneW";
-			h = "0.10 * safezoneH";
+			h = "0.148 * safezoneH";
 			colorBackground[] = {0.05, 0.07, 0.05, 0.65};
 		};
 		class Call: EOT_StripText
 		{
 			idc = 7001;
 			x = "safezoneX + 0.015 * safezoneW";
-			y = "safezoneY + 0.785 * safezoneH";
+			y = "safezoneY + 0.737 * safezoneH";
 			w = "0.06 * safezoneW";
 			colorText[] = {0.65, 0.9, 0.65, 1};
 		};
@@ -89,14 +89,16 @@ class EOT_RadioStrip
 		{
 			idc = 7005;
 			x = "safezoneX + 0.015 * safezoneW";
-			y = "safezoneY + 0.815 * safezoneH";
+			y = "safezoneY + 0.767 * safezoneH";
 			w = "0.32 * safezoneW";
+			// Four lines. EOT_fnc_pageLength has to fit this width and this size of text
+			h = "0.108 * safezoneH";
 		};
 		class Bar1: EOT_StripText
 		{
 			idc = 7011;
 			x = "safezoneX + 0.305 * safezoneW";
-			y = "safezoneY + 0.803 * safezoneH";
+			y = "safezoneY + 0.755 * safezoneH";
 			w = "0.004 * safezoneW";
 			h = "0.006 * safezoneH";
 		};
@@ -104,28 +106,28 @@ class EOT_RadioStrip
 		{
 			idc = 7012;
 			x = "safezoneX + 0.311 * safezoneW";
-			y = "safezoneY + 0.799 * safezoneH";
+			y = "safezoneY + 0.751 * safezoneH";
 			h = "0.010 * safezoneH";
 		};
 		class Bar3: Bar1
 		{
 			idc = 7013;
 			x = "safezoneX + 0.317 * safezoneW";
-			y = "safezoneY + 0.795 * safezoneH";
+			y = "safezoneY + 0.747 * safezoneH";
 			h = "0.014 * safezoneH";
 		};
 		class Bar4: Bar1
 		{
 			idc = 7014;
 			x = "safezoneX + 0.323 * safezoneW";
-			y = "safezoneY + 0.791 * safezoneH";
+			y = "safezoneY + 0.743 * safezoneH";
 			h = "0.018 * safezoneH";
 		};
 		class Bar5: Bar1
 		{
 			idc = 7015;
 			x = "safezoneX + 0.329 * safezoneW";
-			y = "safezoneY + 0.787 * safezoneH";
+			y = "safezoneY + 0.739 * safezoneH";
 			h = "0.022 * safezoneH";
 		};
 	};

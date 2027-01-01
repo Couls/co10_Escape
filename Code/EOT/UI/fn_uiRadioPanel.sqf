@@ -87,7 +87,16 @@ EOT_fnc_refreshRadioPanel = {
 	if (_recent isEqualTo []) then {
 		_recent = ["<t color='#808080'>Nothing heard yet.</t>"];
 	};
-	(_display displayCtrl 7208) ctrlSetStructuredText parseText (_recent joinString "<br/>");
+	private _recentText = _recent joinString "<br/>";
+	private _window = _display displayCtrl 7208;
+	private _messages = _window controlsGroupCtrl 7218;
+	// As high as its text, so that the window around it can scroll to the end
+	if ((_messages getVariable ["EOT_shownText", ""]) isNotEqualTo _recentText) then {
+		_messages setVariable ["EOT_shownText", _recentText];
+		_messages ctrlSetStructuredText parseText _recentText;
+		_messages ctrlSetPositionH ((ctrlTextHeight _messages) max ((ctrlPosition _window) # 3));
+		_messages ctrlCommit 0;
+	};
 
 	{
 		private _control = _display displayCtrl _x;

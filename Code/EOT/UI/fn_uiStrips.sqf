@@ -1,7 +1,10 @@
 /* The radio strip at the bottom left, and the messages without a speaker. Runs on the machine of the
    player. When a display cannot be created, the text goes to the chat: nothing is ever lost. */
 
-// --- Rule without side effects ---
+EOT_radioMessages = [];
+EOT_isRadioShowing = false;
+
+// --- Rules without side effects ---
 // Cuts a text into pages at spaces. A word longer than a page gets a page of its own
 EOT_fnc_paginate = {
 	params ["_text", "_maximumLength"];
@@ -23,6 +26,44 @@ EOT_fnc_paginate = {
 		_pages pushBack _page;
 	};
 	_pages
+};
+
+/* The letters that fit into the four lines of the radio strip. The text is as high as a part of the screen and
+   the box is as wide as a part of it, so a screen of 4:3 holds 128 and one of 16:9 holds 170 */
+EOT_fnc_pageLength = {
+	params ["_widthToHeight"];
+	floor (_widthToHeight * 96)
+};
+
+/* Chooses what the strip shows next out of all that waits, oldest first, and leaves out what is too old.
+   What the own radio answers comes first, because it is in no log. Then calls in a fight, but after some of them
+   a report has its turn. Returns [the message or [], those that wait on] */
+EOT_fnc_pickMessage = {
+	params ["_waiting", "_currentTime", "_callsInARow"];
+	private _remaining = _waiting select {
+		private _age = _currentTime - (_x # 7);
+		switch (_x # 6) do {
+			case "CALL": {_age <= EOT_callLifetime};
+			case "REPORT": {_age <= EOT_messageLifetime};
+			default {true};
+		}
+	};
+	private _order = ["ANSWER", "CALL", "REPORT"];
+	if (_callsInARow >= EOT_callsBeforeReport) then {
+		_order = ["ANSWER", "REPORT", "CALL"];
+	};
+	private _index = -1;
+	{
+		private _kind = _x;
+		if (_index < 0) then {
+			_index = _remaining findIf {(_x # 6) == _kind};
+		};
+	} forEach _order;
+	if (_index < 0) exitWith {
+		[[], []]
+	};
+	private _next = _remaining deleteAt _index;
+	[_next, _remaining]
 };
 
 // Opens a strip on its own layer unless it is open already, and returns its display or displayNull
@@ -56,7 +97,7 @@ EOT_fnc_escapeMarkup = {
 };
 
 /* [net, channel, call index, text, bars, where from, mode, is it urgent]. A call index of 0 is for the
-   receiver itself. Calls in a fight go before everything else that waits */
+   receiver itself. The message waits for its turn and never ends the one on the screen */
 EOT_fnc_showRadio = {
 	params ["_netName", "_channel", "_callIndex", "_text", "_bars", "_origin", "_mode", ["_isUrgent", false]];
 	private _call = format ["CH%1", _channel];
@@ -67,31 +108,36 @@ EOT_fnc_showRadio = {
 	if (_origin != "") then {
 		_source = "FROM " + toUpperANSI _origin;
 	};
-	private _messages = missionNamespace getVariable ["EOT_radioMessages", []];
-	private _message = [_netName, _call, _bars, _source, _mode, [_text, 120] call EOT_fnc_paginate, _isUrgent, time];
-	private _place = count _messages;
-	if (_isUrgent) then {
-		private _firstOrdinary = _messages findIf {!(_x # 6)};
-		if (_firstOrdinary >= 0) then {
-			_place = _firstOrdinary;
+	private _kind = ["REPORT", "CALL"] select _isUrgent;
+	if (_callIndex == 0) then {
+		_kind = "ANSWER";
+	};
+	private _widthToHeight = (safezoneW / pixelW) / (safezoneH / pixelH);
+	private _pages = [_text, [_widthToHeight] call EOT_fnc_pageLength] call EOT_fnc_paginate;
+	private _message = [_netName, _call, _bars, _source, _mode, _pages, _kind, time];
+	// Inside isNil nothing else runs in between, so no message gets lost while the strip closes
+	isNil {
+		EOT_radioMessages pushBack _message;
+		if (!EOT_isRadioShowing) then {
+			EOT_isRadioShowing = true;
+			[] spawn EOT_fnc_playRadioMessages;
 		};
 	};
-	EOT_radioMessages = (_messages select [0, _place]) + [_message] + (_messages select [_place, count _messages]);
-	if (missionNamespace getVariable ["EOT_isRadioShowing", false]) exitWith {};
-	EOT_isRadioShowing = true;
-	[] spawn EOT_fnc_playRadioMessages;
 };
 
-// Shows one message after the other, page by page
+// Shows one message after the other, and every page for as long as it takes to read it
 EOT_fnc_playRadioMessages = {
 	disableSerialization;
-	while {EOT_radioMessages isNotEqualTo []} do {
-		(EOT_radioMessages deleteAt 0) params ["_netName", "_call", "_bars", "_source", "_mode", "_pages", "_isUrgent", "_receivedAt"];
-		// Everything comes in on one channel, and an old call would mislead. It is still in the radio log
-		private _lifetime = [EOT_messageLifetime, EOT_callLifetime] select _isUrgent;
-		if ((time - _receivedAt) > _lifetime) then {
-			_pages = [];
+	private _callsInARow = 0;
+	while {EOT_isRadioShowing} do {
+		private _message = [];
+		isNil {
+			([EOT_radioMessages, time, _callsInARow] call EOT_fnc_pickMessage) params ["_next", "_remaining"];
+			_message = _next;
+			EOT_radioMessages = _remaining;
 		};
+		_message params [["_netName", ""], ["_call", ""], ["_bars", 0], ["_source", ""], ["_mode", ""], ["_pages", []], ["_kind", ""]];
+		_callsInARow = [0, _callsInARow + 1] select (_kind == "CALL");
 		{
 			private _display = ["EOT_RadioStrip"] call EOT_fnc_openStrip;
 			if (isNull _display) then {
@@ -107,18 +153,17 @@ EOT_fnc_playRadioMessages = {
 					(_display displayCtrl (7010 + _bar)) ctrlSetBackgroundColor _colour;
 				};
 			};
-			private _shownAt = time;
-			private _readingTime = (2 + (count _x) / 22) min 8;
-			waitUntil {
-				sleep 0.2;
-				private _isUrgentWaiting = (EOT_radioMessages param [0, []]) param [6, false];
-				private _shownTime = time - _shownAt;
-				_shownTime >= _readingTime || {_isUrgentWaiting && {_shownTime >= 2}}
-			};
+			sleep (2 + (count _x) / 22);
 		} forEach _pages;
+		if (_message isEqualTo []) then {
+			["EOT_RadioStrip"] call EOT_fnc_closeStrip;
+			// A message that comes now needs a new strip and not the one that fades out
+			sleep 0.6;
+			isNil {
+				EOT_isRadioShowing = EOT_radioMessages isNotEqualTo [];
+			};
+		};
 	};
-	["EOT_RadioStrip"] call EOT_fnc_closeStrip;
-	EOT_isRadioShowing = false;
 };
 
 // A short note from the game to this player

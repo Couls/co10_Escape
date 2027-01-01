@@ -187,7 +187,18 @@
   "patrol_does_not_leave_one_fight_for_another",
   "patrol_follows_players_who_have_moved_on",
   "fighting_patrol_has_something_to_report",
-  "helpers_count_with_those_they_help"
+  "helpers_count_with_those_they_help",
+  "page_fits_the_narrow_screen",
+  "long_report_fits_on_one_wide_page",
+  "every_word_of_a_long_report_is_on_a_page",
+  "call_goes_before_waiting_reports",
+  "call_from_a_minute_ago_is_not_shown",
+  "report_outlasts_a_busy_minute",
+  "queue_never_runs_minutes_behind",
+  "calls_do_not_lock_out_a_report",
+  "calls_go_on_when_no_report_waits",
+  "own_radio_answers_first_and_always",
+  "empty_queue_shows_nothing"
  ],
  "probes": {
   "core_boot": [
