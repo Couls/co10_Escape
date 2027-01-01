@@ -33,7 +33,8 @@ if (_isOnFoot) then {
 };
 sleep (50 + random 50);
 if (!alive _civilian) exitWith {};
-_civilian setUnitPos "AUTO";
+// Escape 2.0: shopkeepers and others who wait for the players stand up again
+_civilian setUnitPos (_civilian getVariable ["EOT_stance", "AUTO"]);
 _civilian setVariable ["A3E_IsScared", false];
 _group setBehaviour "SAFE";
 _group setSpeedMode "LIMITED";

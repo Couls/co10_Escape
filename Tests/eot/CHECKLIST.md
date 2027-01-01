@@ -100,6 +100,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 
 **Jailhouse and false calls**
 - [ ] Booking, three questions, then the yard without cuffs by day. Leave it unseen: no report. Leave it seen: alarm.
+- [ ] The fence of the yard has no gap, also on a slope, and does not cut into a house. The gate does not open by itself.
+- [ ] Out through a hole in the wire, with a guard's key, and with a bribe. After each, the other prisoners follow through the same gap.
+- [ ] The other prisoners stand and walk, also after shots nearby, and stop when you talk to them.
 - [ ] Knock out a guard from behind, without mods and with ACE. He lies there, lives, and gets up again.
 - [ ] Stop the transport: your gear and envelopes are in the vehicle.
 - [ ] Speak for a silenced post, and for one that lives. Answer the question for the word with and without a codebook.

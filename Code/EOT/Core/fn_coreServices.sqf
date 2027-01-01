@@ -15,6 +15,7 @@ EOT_fnc_createServices = {
 		["LOCKER", [EOT_fnc_viewLocker, EOT_fnc_useLocker, [""]]],
 		["TIMETABLE", [EOT_fnc_viewTimetable, EOT_fnc_useTimetable, [""]]],
 		["INSPECTOR", [EOT_fnc_viewInspector, EOT_fnc_useInspector, [""]]],
+		["WIRE", [EOT_fnc_viewWire, EOT_fnc_useWire, ["", "YARD"]]],
 		["INMATE", [EOT_fnc_viewInmate, EOT_fnc_useInmate, ["", "YARD"]]],
 		["QUESTIONS", [EOT_fnc_viewQuestions, EOT_fnc_useQuestions, ["JAILED"]]],
 		["SPOOF", [EOT_fnc_viewSpoof, EOT_fnc_useSpoof, [""]]],

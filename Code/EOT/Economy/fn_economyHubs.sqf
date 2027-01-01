@@ -364,6 +364,8 @@ EOT_fnc_createCivilian = {
 	_civilian setPosATL _position;
 	_civilian setDir _direction;
 	_civilian disableAI "MOVE";
+	_civilian setUnitPos "UP";
+	_civilian setVariable ["EOT_stance", "UP"];
 	_group setBehaviour "CARELESS";
 	_group enableDynamicSimulation true;
 	[_civilian] call A3E_fnc_onCivilianSpawn;

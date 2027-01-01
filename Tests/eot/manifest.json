@@ -133,6 +133,9 @@
   "enough_money_buys_a_favour",
   "second_bribe_costs_more",
   "yard_is_for_quiet_days",
+  "fence_closes_every_side",
+  "fence_has_one_gate",
+  "corner_of_a_turned_yard_is_inside",
   "denial_against_a_fact_is_a_lie",
   "silence_gives_nothing_away",
   "shift_changes_at_dusk_and_dawn",
@@ -235,6 +238,10 @@
   "contacts_custody": [
    "knocked_out_guard_lives",
    "he_wakes_up_again",
+   "most_jailhouses_have_a_yard",
+   "yard_is_fenced",
+   "nobody_walks_through_the_fence",
+   "prisoners_stand",
    "gear_moves_from_truck_to_locker",
    "wire_bursts_tyres_of_this_version"
   ],

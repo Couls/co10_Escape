@@ -228,7 +228,10 @@ EOT_bribePrices = createHashMapFromArray [["MINOR", 70], ["MAJOR", 170], ["HEAVY
 // --- Life in a jailhouse -------------------------------------------------------------------
 EOT_bookingTime = 12;                  // seconds under the eyes of a guard
 EOT_questionTime = 15;                 // seconds to answer each of the three questions
-EOT_yardRadius = 12;                   // metres
+EOT_yardHalf = 7.75;                   // metres from the middle of the yard to its fence, which is one piece of wire
+EOT_yardSlope = [1, 2];                // metres of difference in height across it, and on the second try
+EOT_fenceTypes = createHashMapFromArray [["WIRE", ["Land_Mil_WiredFence_F"]], ["SHORT", ["Land_New_WiredFence_5m_F"]], ["GATE", ["Land_Mil_WiredFence_Gate_F"]]];
+EOT_wireTimes = [30, 10];              // seconds for a hole: with bare hands, and with a tool
 EOT_distractionTime = 15;              // seconds that guards look at somebody who makes noise
 EOT_knockoutTimes = [[35, 50], [60, 90]]; // seconds: with bare hands, and with a tool
 EOT_jailReserve = 3;                   // guards who can still take over a shift

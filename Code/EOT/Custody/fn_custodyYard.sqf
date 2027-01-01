@@ -14,6 +14,33 @@ EOT_fnc_judgeStory = {
 	["HOLDS", "CAUGHT"] select (_answer == "DENY" && _hasFact)
 };
 
+/* The fence around a yard: [[what, length, metres right, metres ahead, direction], ...] seen from its middle.
+   Gaps are smaller than a man. Lengths are those that the camps of co10 use for the same pieces */
+EOT_fnc_layFence = {
+	private _half = EOT_yardHalf;
+	private _quarter = _half / 2;
+	[
+		["WIRE", _half, -_quarter, _half, 0],
+		["WIRE", _half, _quarter, _half, 0],
+		["WIRE", _half, _half, _quarter, 90],
+		["WIRE", _half, _half, -_quarter, 90],
+		["WIRE", _half, _quarter, -_half, 180],
+		["WIRE", _half, -_quarter, -_half, 180],
+		["SHORT", 5, -_half, 2.5 - _half, 270],
+		["GATE", 10, -_half, 2.5, 270]
+	]
+};
+
+EOT_fnc_isInYard = {
+	params ["_position", "_centre", "_direction"];
+	private _offsetX = (_position # 0) - (_centre # 0);
+	private _offsetY = (_position # 1) - (_centre # 1);
+	private _right = _offsetX * cos _direction - _offsetY * sin _direction;
+	private _ahead = _offsetX * sin _direction + _offsetY * cos _direction;
+	// One metre more than the wire, or leaning on it would count as leaving
+	abs _right < EOT_yardHalf + 1 && {abs _ahead < EOT_yardHalf + 1}
+};
+
 // --- The stay ---
 // Once a second for everybody in a jailhouse. Returns true while the guards are busy with him
 EOT_fnc_updateStay = {
@@ -161,14 +188,209 @@ EOT_fnc_arePapersClean = {
 };
 
 // --- The yard ---
-// A free spot near the building: a position, or []
+// The middle of the yard near the building, or [] where there is no room. Its direction is in "yardDirection"
 EOT_fnc_yardOf = {
 	params ["_jail"];
 	if !("yard" in _jail) then {
-		private _pad = [_jail get "position", 14, 45, 3] call EOT_fnc_findPad;
-		_jail set ["yard", _pad param [0, []]];
+		([_jail get "position"] call EOT_fnc_findYard) params ["_yard", "_direction"];
+		_jail set ["yard", _yard];
+		_jail set ["yardDirection", _direction];
+		if (_yard isEqualTo []) then {
+			diag_log format ["Escape 2.0: no room for a yard at %1. Prisoners stay in the cell.", _jail get "position"];
+		};
 	};
 	_jail get "yard"
+};
+
+/* Level ground for the whole fence, without roads, water, houses and walls. Trees and bushes are no
+   obstacle, because they are cleared. Returns [position, direction], or [[], 0] */
+EOT_fnc_findYard = {
+	params ["_centre"];
+	private _radius = EOT_yardHalf * 1.42;
+	private _roads = [_centre, 150] call EOT_fnc_readRoads;
+	private _found = [[], 0];
+	{
+		private _maximumSlope = _x;
+		for "_distance" from (_radius + 8) to 110 step 6 do {
+			for "_bearing" from 0 to 345 step 15 do {
+				private _candidate = _centre getPos [_distance, _bearing];
+				private _isUsable = [_candidate, _radius, _roads] call EOT_fnc_isClearOfRoads
+					&& {[_candidate, _radius, _maximumSlope] call EOT_fnc_isYardGround};
+				if (_isUsable) exitWith {
+					_found = [_candidate, _bearing];
+				};
+			};
+			if ((_found # 0) isNotEqualTo []) exitWith {};
+		};
+		if ((_found # 0) isNotEqualTo []) exitWith {};
+	} forEach EOT_yardSlope;
+	_found
+};
+
+EOT_fnc_isYardGround = {
+	params ["_position", "_radius", "_maximumDifference"];
+	private _points = [_position] + ([0, 45, 90, 135, 180, 225, 270, 315] apply {_position getPos [_radius, _x]});
+	if (_points findIf {surfaceIsWater _x} >= 0) exitWith {
+		false
+	};
+	private _heights = _points apply {getTerrainHeightASL _x};
+	if ((selectMax _heights) - (selectMin _heights) > _maximumDifference) exitWith {
+		false
+	};
+	private _walls = nearestTerrainObjects [_position, ["WALL", "FENCE", "POWER LINES", "RUIN", "STACK"], _radius + 1, false, true];
+	private _buildings = (_position nearObjects ["Building", 45]) + (_position nearObjects ["ReammoBox_F", _radius + 1]);
+	_walls isEqualTo [] && {_buildings findIf {[_x, _position, _radius] call EOT_fnc_isInFootprint} < 0}
+};
+
+EOT_fnc_isPersonInYard = {
+	params ["_person", "_jail"];
+	[getPosATL _person, [_jail] call EOT_fnc_yardOf, _jail get "yardDirection"] call EOT_fnc_isInYard
+};
+
+// --- The fence ---
+EOT_fnc_raiseFence = {
+	params ["_jail"];
+	private _yard = [_jail] call EOT_fnc_yardOf;
+	private _yardDirection = _jail get "yardDirection";
+	{
+		_x hideObjectGlobal true;
+	} forEach (nearestTerrainObjects [_yard, ["TREE", "SMALL TREE", "BUSH", "ROCK", "ROCKS", "HIDE"], EOT_yardHalf * 1.42 + 1, false, true]);
+	private _pieces = [];
+	{
+		_x params ["_what", "", "_right", "_ahead", "_direction"];
+		private _type = [EOT_fenceTypes get _what] call EOT_fnc_pickClass;
+		if (_type == "") then {
+			continue;
+		};
+		private _position = [
+			(_yard # 0) + _right * cos _yardDirection + _ahead * sin _yardDirection,
+			(_yard # 1) - _right * sin _yardDirection + _ahead * cos _yardDirection,
+			0
+		];
+		private _piece = createVehicle [_type, _position, [], 0, "CAN_COLLIDE"];
+		_piece setDir (_yardDirection + _direction);
+		_piece setPosATL _position;
+		_piece setVectorUp (surfaceNormal _position);
+		private _label = ["Fence", "Gate"] select (_what == "GATE");
+		[_piece, "WIRE", _label, createHashMapFromArray [["jail", _jail], ["isGate", _what == "GATE"]]] call EOT_fnc_addService;
+		if (_what == "GATE") then {
+			_jail set ["gate", _piece];
+			_jail set ["isGateOpen", false];
+			[_piece, true] call EOT_fnc_lockGate;
+		};
+		_pieces pushBack _piece;
+	} forEach (call EOT_fnc_layFence);
+	_jail set ["fence", _pieces];
+};
+
+EOT_fnc_lowerFence = {
+	params ["_jail"];
+	{
+		[_x] call EOT_fnc_removeService;
+		deleteVehicle _x;
+	} forEach (_jail getOrDefault ["fence", []]);
+	_jail set ["fence", []];
+};
+
+// Arma's own door actions do not work while it is locked
+EOT_fnc_lockGate = {
+	params ["_gate", "_isLocked"];
+	for "_door" from 1 to 2 do {
+		_gate setVariable [format ["bis_disabled_Door_%1", _door], parseNumber _isLocked, true];
+	};
+};
+
+EOT_fnc_openGate = {
+	params ["_jail"];
+	private _gate = _jail getOrDefault ["gate", objNull];
+	if (isNull _gate) exitWith {};
+	_jail set ["isGateOpen", true];
+	[_gate, false] call EOT_fnc_lockGate;
+	private _doors = (animationNames _gate) select {
+		"door" in toLowerANSI _x && {"rot" in toLowerANSI _x || {"move" in toLowerANSI _x}}
+	};
+	// A gate that cannot swing open is taken away
+	if (_doors isEqualTo []) exitWith {
+		[_gate] call EOT_fnc_removePiece;
+	};
+	{
+		_gate animate [_x, 1];
+	} forEach _doors;
+	[_gate] call EOT_fnc_removeService;
+};
+
+// Every guard of a jailhouse has the key of its gate
+EOT_fnc_takeJailKey = {
+	params ["_player", "_guard"];
+	private _jails = EOT_jails select {
+		((_x get "position") distance2D _guard) < 130
+	};
+	if (_jails isEqualTo []) exitWith {};
+	([_player] call EOT_fnc_playerState) set ["jailKey", (_jails # 0) get "position"];
+	[_player, "He has the key of the yard on his belt. Now you have it."] call EOT_fnc_informPlayer;
+};
+
+EOT_fnc_removePiece = {
+	params ["_piece"];
+	[_piece] call EOT_fnc_removeService;
+	deleteVehicle _piece;
+};
+
+EOT_fnc_hasCutter = {
+	params ["_player"];
+	([_player] call EOT_fnc_playerState) getOrDefault ["hasTool", false]
+	|| {[_player] call EOT_fnc_hasToolKit}
+	|| {"ACE_wirecutter" in items _player}
+};
+
+EOT_fnc_viewWire = {
+	params ["_player", "_service"];
+	private _jail = _service get "jail";
+	private _hasCutter = [_player] call EOT_fnc_hasCutter;
+	private _duration = EOT_wireTimes select _hasCutter;
+	private _lines = [["With your bare hands this takes a long time.", "With this tool it is quick work."] select _hasCutter, "Don't let a guard see it."];
+	private _rows = [["CUT", "Make a hole in the wire", format ["%1 s", _duration], true]];
+	if (_service get "isGate") then {
+		private _key = ([_player] call EOT_fnc_playerState) getOrDefault ["jailKey", []];
+		private _hasKey = _key isEqualTo (_jail get "position");
+		_lines = ["A heavy lock. The guards carry the key."];
+		_rows = [["OPEN", "Unlock it", ["you have no key", ""] select _hasKey, _hasKey]];
+	};
+	[["Fence of the yard", "Gate of the yard"] select (_service get "isGate"), _lines, _rows]
+};
+
+EOT_fnc_useWire = {
+	params ["_player", "_service", "_row"];
+	if (_row == "OPEN") exitWith {
+		[_service get "jail"] call EOT_fnc_openGate;
+	};
+	private _duration = EOT_wireTimes select ([_player] call EOT_fnc_hasCutter);
+	[_player, "Make a hole in the wire", "unbind", _duration, _service get "object", {
+		params ["", "_task", "_share"];
+		if (_share >= 1) then {
+			[_task get "anchor"] call EOT_fnc_removePiece;
+		};
+	}, createHashMapFromArray [["isForbidden", true]]] call EOT_fnc_offerTask;
+};
+
+// A guard who sees somebody at the wire warns him once. The second time the yard is over for him
+EOT_fnc_watchWork = {
+	params ["_player", "_custody"];
+	private _state = [_player] call EOT_fnc_playerState;
+	private _task = _state get "task";
+	if (!(_task getOrDefault ["isForbidden", false]) || {(_task get "startedAt") < 0}) exitWith {};
+	private _jail = _custody get "jail";
+	if (time < (_jail getOrDefault ["lookAwayUntil", -1])) exitWith {};
+	private _witnesses = ([_player, 60] call EOT_fnc_findGuards) select {
+		[_x, _player] call EOT_fnc_canSee
+	};
+	if (_witnesses isEqualTo []) exitWith {};
+	[_player, _state] call EOT_fnc_endTask;
+	if (_custody getOrDefault ["isWarned", false]) then {
+		_custody set ["isStrict", true];
+	};
+	_custody set ["isWarned", true];
+	[_player, _witnesses # 0, "Away from the fence!", true] call EOT_fnc_sayToPlayer;
 };
 
 EOT_fnc_goToYard = {
@@ -183,7 +405,20 @@ EOT_fnc_goToYard = {
 	[_player, "EOT_fnc_playCut", ["In the yard"]] call EOT_fnc_sendToPlayer;
 	[_player, _yard] remoteExec ["setPosATL", _player];
 	private _guard = _custody get "guard";
-	_guard setPosATL (_yard getPos [7, random 360]);
+	// He stands in the yard with them. That is where a prisoner can reach him, and his key
+	_guard setPosATL (_yard getPos [4, random 360]);
+	[_guard] remoteExec ["doStop", _guard];
+	[_custody get "jail"] call EOT_fnc_mendFence;
+};
+
+// Nobody is let out into a yard with a hole in its fence
+EOT_fnc_mendFence = {
+	params ["_jail"];
+	private _pieces = _jail getOrDefault ["fence", []];
+	private _isWhole = count _pieces == count (call EOT_fnc_layFence) && {_pieces findIf {!alive _x} < 0};
+	if (_isWhole && {!(_jail getOrDefault ["isGateOpen", false])}) exitWith {};
+	[_jail] call EOT_fnc_lowerFence;
+	[_jail] call EOT_fnc_raiseFence;
 };
 
 EOT_fnc_goToCell = {
@@ -196,6 +431,7 @@ EOT_fnc_goToCell = {
 	_custody set ["loosened", 0];
 	[_player, "EOT_fnc_playCut", ["Back in the cell"]] call EOT_fnc_sendToPlayer;
 	[_player, _cell] remoteExec ["setPosATL", _player];
+	(_custody get "guard") setPosATL (_cell getPos [3, random 360]);
 };
 
 // Once a second for everybody in a yard
@@ -204,11 +440,11 @@ EOT_fnc_updateYard = {
 	// His own machine needs a moment to put him there
 	if (time < (_custody get "yardSince") + 4) exitWith {};
 	private _jail = _custody get "jail";
-	private _yard = [_jail] call EOT_fnc_yardOf;
 	private _isArmed = [_player] call EOT_fnc_hasVisibleWeapon;
-	if ((_player distance2D _yard) > EOT_yardRadius || _isArmed) exitWith {
+	if (_isArmed || {!([_player, _jail] call EOT_fnc_isPersonInYard)}) exitWith {
 		[_player, _custody, _isArmed] call EOT_fnc_leaveYard;
 	};
+	[_player, _custody] call EOT_fnc_watchWork;
 	private _isStillAllowed = [[] call EOT_fnc_isDaylight, [_jail get "position"] call EOT_fnc_isPostAlert, _custody getOrDefault ["isStrict", false]] call EOT_fnc_mayUseYard;
 	private _hasGuard = [_custody get "guard", _player] call EOT_fnc_isGuardPresent;
 	if (!_isStillAllowed && _hasGuard) then {
@@ -259,10 +495,37 @@ EOT_fnc_updateJails = {
 			} forEach _inmates;
 			_jail set ["inmates", []];
 		};
+		if (_isNear && {(_jail getOrDefault ["fence", []]) isEqualTo []} && {([_jail] call EOT_fnc_yardOf) isNotEqualTo []}) then {
+			[_jail] call EOT_fnc_raiseFence;
+		};
+		if (_isFar) then {
+			[_jail] call EOT_fnc_lowerFence;
+		};
 		if (_isNear) then {
+			[_jail, _players] call EOT_fnc_strollInmates;
 			[_jail] call EOT_fnc_updateShift;
 		};
 	} forEach EOT_jails;
+};
+
+// They walk up and down on their own, and stop when somebody comes to talk
+EOT_fnc_strollInmates = {
+	params ["_jail", "_players"];
+	private _yard = [_jail] call EOT_fnc_yardOf;
+	{
+		private _inmate = _x;
+		private _visitors = _players select {(_x distance _inmate) < 3};
+		if (_visitors isNotEqualTo []) then {
+			[_inmate] remoteExec ["doStop", _inmate];
+			[_inmate, _visitors # 0] remoteExec ["doWatch", _inmate];
+		} else {
+			if (alive _inmate && {time > (_inmate getVariable ["EOT_nextStroll", 0])}) then {
+				_inmate setVariable ["EOT_nextStroll", time + 10 + random 25];
+				[_inmate, objNull] remoteExec ["doWatch", _inmate];
+				[_inmate, _yard getPos [random (EOT_yardHalf - 2), random 360]] remoteExec ["doMove", _inmate];
+			};
+		};
+	} forEach (_jail getOrDefault ["inmates", []]);
 };
 
 EOT_fnc_wakeInmates = {
@@ -277,6 +540,10 @@ EOT_fnc_wakeInmates = {
 	};
 	for "_number" from 1 to (2 + floor random 3) do {
 		private _inmate = [_yard getPos [2 + random 5, random 360], random 360] call EOT_fnc_createCivilian;
+		_inmate enableAI "MOVE";
+		(group _inmate) setSpeedMode "LIMITED";
+		// Shots are nothing new to them. Otherwise they would lie on the ground for minutes, like villagers
+		_inmate setVariable ["A3E_IsScared", true];
 		private _temper = selectRandomWeighted ["WILLING", 0.45, "OPPORTUNIST", 0.4, "INFORMANT", 0.15];
 		private _details = createHashMapFromArray [["jail", _jail], ["temper", _temper], ["isEnlisted", false], ["name", selectRandom EOT_contactNames]];
 		// Somebody from the resistance who was caught sits here with the others
@@ -386,6 +653,8 @@ EOT_fnc_bribeJailer = {
 	private _result = [_player, _guards # 0, "HEAVY", false] call EOT_fnc_offerBribe;
 	if (_result == "TAKEN") exitWith {
 		_jail set ["lookAwayUntil", time + 120];
+		[_jail] call EOT_fnc_openGate;
+		[_player, "The gate is open. You have two minutes."] call EOT_fnc_informPlayer;
 		[_player, _evidence, _index] call EOT_fnc_takeEvidence;
 	};
 	_envelope set ["cash", _pocket get "cash"];
@@ -406,6 +675,7 @@ EOT_fnc_runTogether = {
 		alive _inmate && {_joins || {(_service getOrDefault ["temper", ""]) == "OPPORTUNIST"}}
 	};
 	if (_runners isEqualTo []) exitWith {};
+	private _yard = [_jail] call EOT_fnc_yardOf;
 	private _guards = [_player, 80] call EOT_fnc_findGuards;
 	{
 		private _inmate = _x;
@@ -414,9 +684,8 @@ EOT_fnc_runTogether = {
 			[_service get "contact", _player] call EOT_fnc_freeContact;
 		};
 		[_inmate] call EOT_fnc_removeService;
-		_inmate enableAI "MOVE";
 		(group _inmate) setSpeedMode "FULL";
-		_inmate doMove (_inmate getPos [600, (_player getDir _inmate) + 60 * _forEachIndex]);
+		[_inmate, getPosATL _player, (_yard getDir _player) - 60 + 40 * _forEachIndex] spawn EOT_fnc_runThroughGap;
 		private _guard = _guards param [_forEachIndex, objNull];
 		if (!isNull _guard) then {
 			[_guard, _inmate] remoteExec ["doWatch", _guard];
@@ -428,6 +697,20 @@ EOT_fnc_runTogether = {
 	[_jail get "position", 1] call EOT_fnc_changeReputation;
 	if (_isSeen && {_guards isNotEqualTo []}) then {
 		["LOCAL", _guards # 0, format ["%1 prisoners run from the yard, in all directions!", 1 + count _runners]] call EOT_fnc_transmit;
+	};
+};
+
+// The player has just come through the hole or the gate, so that is where the others get out as well
+EOT_fnc_runThroughGap = {
+	params ["_inmate", "_gap", "_direction"];
+	[_inmate, _gap] remoteExec ["doMove", _inmate];
+	private _giveUpAt = time + 20;
+	waitUntil {
+		sleep 0.5;
+		!alive _inmate || {(_inmate distance2D _gap) < 3} || {time > _giveUpAt}
+	};
+	if (alive _inmate) then {
+		[_inmate, _gap getPos [600, _direction]] remoteExec ["doMove", _inmate];
 	};
 };
 

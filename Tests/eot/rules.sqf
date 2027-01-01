@@ -174,6 +174,20 @@ private _ticket = ["TICKET", "legit", "", -1, "PORT1"] call _paper;
 
 // --- Yard, shifts and false radio calls ---
 ["yard_is_for_quiet_days", [true, false, false] call EOT_fnc_mayUseYard && {!([false, false, false] call EOT_fnc_mayUseYard)} && {!([true, true, false] call EOT_fnc_mayUseYard)} && {!([true, false, true] call EOT_fnc_mayUseYard)}] call _check;
+private _fence = call EOT_fnc_layFence;
+private _sideLength = {
+	params ["_direction"];
+	private _length = 0;
+	{
+		if ((_x # 4) == _direction) then {
+			_length = _length + (_x # 1);
+		};
+	} forEach _fence;
+	_length
+};
+["fence_closes_every_side", [0, 90, 180, 270] findIf {([_x] call _sideLength) < 2 * EOT_yardHalf - 0.6} < 0] call _check;
+["fence_has_one_gate", {(_x # 0) == "GATE"} count _fence == 1] call _check;
+["corner_of_a_turned_yard_is_inside", [[7, 7, 0], [0, 0, 0], 0] call EOT_fnc_isInYard && {!([[9.8, 0, 0], [0, 0, 0], 0] call EOT_fnc_isInYard)} && {[[9.8, 0, 0], [0, 0, 0], 45] call EOT_fnc_isInYard}] call _check;
 ["denial_against_a_fact_is_a_lie", (["DENY", true] call EOT_fnc_judgeStory) == "CAUGHT"] call _check;
 ["silence_gives_nothing_away", (["SILENT", true] call EOT_fnc_judgeStory) == "HOLDS" && {(["DENY", false] call EOT_fnc_judgeStory) == "HOLDS"}] call _check;
 ["shift_changes_at_dusk_and_dawn", [true, false, true, 2] call EOT_fnc_isShiftDue && {!([true, true, true, 2] call EOT_fnc_isShiftDue)}] call _check;

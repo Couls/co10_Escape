@@ -41,7 +41,7 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 - **Some people are only known by name.** Smugglers, the resistance and dealers remember what you did for them, and somebody else takes over when they are gone.
 - **Vehicles that are reported again and again are hunted:** wire across the road, cars that ram you, launchers, patrol boats, a helicopter. All of them go by the last report, never by where you really are.
 - **Lie on the radio** (Ctrl+Shift+X). Speak for a post that has gone silent, send the hunters elsewhere, or answer for the registry while a teammate stands at the desk. They ask for a code word when they doubt you.
-- In a jailhouse you are booked, questioned and, by day, let out into the yard. Other prisoners run with you, and one of them may talk. Knock a guard out from behind.
+- In a jailhouse you are booked, questioned and, by day, let out into a fenced yard. Cut the wire, or knock a guard out from behind and take the key. Other prisoners run with you, and one of them may talk.
 - Anything that takes time is a key you hold: cuffs, clothes, and calling for pickup. Let go and it stops.
 - Nobody runs out of breath, and by default a day lasts 45 minutes and a night 15.
 

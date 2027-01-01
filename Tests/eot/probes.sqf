@@ -244,6 +244,22 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["contacts_custody", "knocked_out_guard_lives", alive _guard && {lifeState _guard == "INCAPACITATED"}, [alive _guard, lifeState _guard]] call _assert;
 	["contacts_custody", "he_wakes_up_again", [{alive _guard && {lifeState _guard != "INCAPACITATED"}}, 40] call _waitFor, lifeState _guard] call _assert;
 	deleteVehicle _guard;
+	private _yards = EOT_jails select {([_x] call EOT_fnc_yardOf) isNotEqualTo []};
+	["contacts_custody", "most_jailhouses_have_a_yard", count _yards >= count EOT_jails - 1, [count _yards, count EOT_jails]] call _assert;
+	private _jail = _yards # 0;
+	[_jail] call EOT_fnc_mendFence;
+	["contacts_custody", "yard_is_fenced", count (_jail get "fence") == count (call EOT_fnc_layFence), (_jail get "fence") apply {typeOf _x}] call _assert;
+	private _yardCentre = AGLToASL (_jail get "yard");
+	private _openSides = [0, 90, 180, 270] select {
+		private _outside = AGLToASL ((_jail get "yard") getPos [EOT_yardHalf + 2, (_jail get "yardDirection") + _x + 15]);
+		(lineIntersectsSurfaces [_yardCentre vectorAdd [0, 0, 1], _outside vectorAdd [0, 0, 1], objNull, objNull, true, 1, "GEOM", "NONE"]) isEqualTo []
+	};
+	["contacts_custody", "nobody_walks_through_the_fence", _openSides isEqualTo [], _openSides] call _assert;
+	private _inmate = [_jail get "yard", 0] call EOT_fnc_createCivilian;
+	sleep 2;
+	["contacts_custody", "prisoners_stand", stance _inmate == "STAND", stance _inmate] call _assert;
+	deleteVehicle _inmate;
+	[_jail] call EOT_fnc_lowerFence;
 	private _truck = createVehicle [a3e_arr_Escape_ReinforcementTruck_vehicleClasses_Ind # 0, _ground getPos [60, 90], [], 0, "NONE"];
 	private _box = createVehicle ["Box_NATO_Equip_F", _ground getPos [70, 90], [], 0, "NONE"];
 	[_truck] call EOT_fnc_emptyCargo;

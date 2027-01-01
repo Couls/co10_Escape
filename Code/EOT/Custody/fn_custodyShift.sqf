@@ -37,7 +37,11 @@ EOT_fnc_updateShift = {
 	params ["_jail"];
 	[_jail] call EOT_fnc_logOf;
 	private _position = _jail get "position";
-	private _guards = [_position, 60] call EOT_fnc_findGuards;
+	private _hasYard = ([_jail] call EOT_fnc_yardOf) isNotEqualTo [];
+	// Nobody can walk up to the one who stands inside the fence
+	private _guards = ([_position, 60] call EOT_fnc_findGuards) select {
+		!_hasYard || {!([_x, _jail] call EOT_fnc_isPersonInYard)}
+	};
 	private _isDay = [] call EOT_fnc_isDaylight;
 	private _isQuiet = _guards isNotEqualTo [] && {_guards findIf {behaviour _x == "COMBAT" || {_x getVariable ["EOT_isHeld", false]}} < 0};
 	if !([_jail get "isDayShift", _isDay, _isQuiet, _jail get "reserve"] call EOT_fnc_isShiftDue) exitWith {};
