@@ -208,20 +208,6 @@ class Params
 		livechanges = 1;
 		default = 0;
 	};
-	class A3E_Param_Spacer4
-    {
-            title = "==================== Statistic Settings ====================";
-            values[] = {0};
-            texts[] = {""};
-            default = 0;
-	};
-	class A3E_Param_SendStatistics
-	{
-		title="Send statistics at mission end";
-		values[]={0,1};
-		texts[]={"No", "Yes"};
-		default = 0;
-	};
 	class A3E_Param_Spacer5
     {
             title = "==================== DLC Settings ====================";

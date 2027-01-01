@@ -10,8 +10,6 @@ if (_needsHealing) then {
 	[_revivedPlayer, 0.2 + random 0.2, "LeftArm", "bullet"] call ace_medical_fnc_addDamageToUnit;
 };
 
-private _reviveCount = missionNamespace getVariable ["A3E_Revive_Count", 0];
-missionNamespace setVariable ["A3E_Revive_Count", _reviveCount + 1, true];
 
 // A moment to get back on their feet before the enemy notices them
 sleep 3;
