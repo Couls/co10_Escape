@@ -29,7 +29,8 @@ EOT_fnc_startChallenge = {
 	[_guard, true] call EOT_fnc_holdGuard;
 	[_guard, _player] remoteExec ["doWatch", _guard];
 	_player setVariable ["EOT_isChallenged", true, true];
-	[_player, _guard, "Halt! Hands up, and show me your papers!", true] call EOT_fnc_sayToPlayer;
+	private _demand = ["Halt! Hands up, and show me your papers!", "Keep your hands up! Don't move!"] select (_state get "isSurrendering");
+	[_player, _guard, _demand, true] call EOT_fnc_sayToPlayer;
 };
 
 EOT_fnc_endChallenge = {
@@ -58,8 +59,10 @@ EOT_fnc_updateChallenge = {
 	private _vehicle = vehicle _player;
 	private _hasBolted = (_player distance (_challenge get "position")) > EOT_boltDistance && {(_guard distance _player) > EOT_arrestDistance};
 	private _isComplying = _state get "isSurrendering" && {abs speed _vehicle < 3};
+	// A rifle on the back of somebody with raised hands is no threat. It is taken from him at the arrest
+	private _isArmed = !(_state get "isSurrendering") && {[_player] call EOT_fnc_hasVisibleWeapon};
 	private _phase = _challenge get "phase";
-	private _nextPhase = [_phase, time - (_challenge get "startedAt"), _isComplying, _hasBolted, [_player] call EOT_fnc_hasVisibleWeapon] call EOT_fnc_nextChallengePhase;
+	private _nextPhase = [_phase, time - (_challenge get "startedAt"), _isComplying, _hasBolted, _isArmed] call EOT_fnc_nextChallengePhase;
 	_challenge set ["phase", _nextPhase];
 	private _hasChanged = _nextPhase != _phase;
 
@@ -156,7 +159,10 @@ EOT_fnc_requestHands = {
 	params [["_player", objNull, [objNull]], ["_areRaised", false, [false]]];
 	if !([_player, "hands", 0.5] call EOT_fnc_acceptRequest) exitWith {};
 	if ([_player] call EOT_fnc_isDown || {(_player getVariable ["EOT_custody", ""]) != ""}) exitWith {};
-	([_player] call EOT_fnc_playerState) set ["isSurrendering", _areRaised];
+	private _state = [_player] call EOT_fnc_playerState;
+	if (_areRaised isEqualTo (_state get "isSurrendering")) exitWith {};
+	_state set ["isSurrendering", _areRaised];
+	[_player, ["HANDS_DOWN", "HANDS_UP"] select _areRaised] call EOT_fnc_callOutSeen;
 };
 
 // Without a challenge, the closest guard who sees the raised hands comes over

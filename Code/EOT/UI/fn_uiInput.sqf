@@ -22,7 +22,14 @@ EOT_fnc_initInput = {
 		params ["", "", "_vehicle"];
 		[_vehicle] call EOT_fnc_inspectVehicle;
 	}];
-	player addEventHandler ["FiredMan", {call EOT_fnc_watchThrow}];
+	player addEventHandler ["FiredMan", {
+		call EOT_fnc_watchThrow;
+		// Whoever shoots has not surrendered
+		if (call EOT_fnc_areHandsUp) then {
+			EOT_hasHandsUp = false;
+			[player, false] remoteExecCall ["EOT_fnc_requestHands", 2];
+		};
+	}];
 	// Hands in cuffs do not open bags
 	player addEventHandler ["InventoryOpened", {
 		EOT_isCuffed
