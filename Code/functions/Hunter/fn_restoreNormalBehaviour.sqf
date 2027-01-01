@@ -1,5 +1,6 @@
 /* Undoes everything a retreat or a flanking run switched off. */
 params ["_group", "_soldiers"];
+[_soldiers, false] call EOT_fnc_lendSoldiers;
 
 {
 	_x enableAI "AUTOCOMBAT";

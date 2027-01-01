@@ -32,6 +32,8 @@ if (_enemyDistance < 250 && {random 1 < 0.5}) then {
 // Arma's soldiers stop to shoot whenever they have a target, so flankers run blind first
 // and fight once they are round the side
 _group enableAttack false;
+[_flankers, true] call EOT_fnc_lendSoldiers;
+private _corner = [getPosATL _leader, _enemyPosition, _flankPosition] call EOT_fnc_flankCorner;
 {
 	_x disableAI "AUTOCOMBAT";
 	_x disableAI "TARGET";
@@ -42,16 +44,18 @@ _group enableAttack false;
 	_x setUnitPos "UP";
 	_x forceSpeed -1;
 	_x doWatch objNull;
-	_x doMove (_flankPosition getPos [2 + random 7, random 360]);
+	_x doMove (_corner getPos [2 + random 7, random 360]);
 } forEach _flankers;
 
-private _runTime = ((((_flankers # 0) distance2D _flankPosition) / 4) + 10) max 25 min 75;
+private _runDistance = ((_flankers # 0) distance2D _corner) + (_corner distance2D _flankPosition);
+private _runTime = ((_runDistance / 4) + 10) max 25 min 90;
 _group setVariable ["DUO_nextTactic", time + _runTime + 8];
 _group setVariable ["DUO_flankers", _flankers];
 
-[_group, _flankers, _flankPosition, _enemyPosition, _runTime] spawn {
-	params ["_group", "_flankers", "_flankPosition", "_enemyPosition", "_runTime"];
+[_group, _flankers, _flankPosition, _enemyPosition, _runTime, _corner] spawn {
+	params ["_group", "_flankers", "_flankPosition", "_enemyPosition", "_runTime", "_corner"];
 	private _giveUpAt = time + _runTime;
+	[_flankers, _corner, _flankPosition, _giveUpAt] call EOT_fnc_turnCorner;
 	waitUntil {
 		sleep 1;
 		private _flankerStillRunning = _flankers findIf {

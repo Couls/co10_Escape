@@ -23,6 +23,9 @@ if (_isAmbushOver) then {
 	_group setVariable ["DUO_role", _role];
 };
 
+// Escape 2.0: look into a house here before moving on
+if (_hasArrived && {!_isFreshReport} && {[_group, _ableSoldiers] call EOT_fnc_searchHouse}) exitWith {};
+
 private _destination = [];
 private _waitAtDestination = [4, 8, 14];
 private _speedMode = "NORMAL";

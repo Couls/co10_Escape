@@ -32,6 +32,7 @@ _group setVariable ["DUO_tactic", "FALLBACK"];
 _group setVariable ["DUO_groupToJoin", _groupToJoin];
 _group setVariable ["DUO_fallBackUntil", time + 90];
 _group enableAttack false;
+[_ableSoldiers, true] call EOT_fnc_lendSoldiers;
 _group setCombatMode "GREEN";
 _group setBehaviour "AWARE";
 [_group, _destination, "MOVE", "COLUMN", "FULL", "AWARE", ""] call A3E_fnc_move;

@@ -2,6 +2,7 @@
    pin and flank when strong enough, otherwise pin while another group moves round. */
 params ["_group", "_ableSoldiers", "_enemy", "_enemyPosition"];
 if (time < (_group getVariable ["DUO_nextTactic", 0])) exitWith {};
+[_group] call EOT_fnc_newTactic;
 
 private _leader = leader _group;
 private _enemyDistance = _leader distance2D _enemyPosition;
@@ -28,7 +29,13 @@ if (_isNewFight) then {
 	[_group, _enemyPosition] call EOT_fnc_callOutContact;
 };
 [_group, _enemyPosition] call DUO_fnc_takeFightingPosition;
+[_group, _ableSoldiers, _enemyPosition] call EOT_fnc_manGun;
+if ([_group, _ableSoldiers, _enemy, _enemyPosition] call EOT_fnc_startAssault) exitWith {};
 
+// Escape 2.0: whoever was sent to a gun stays there
+_ableSoldiers = _ableSoldiers select {
+	!(_x getVariable ["EOT_isGunner", false])
+};
 ([_group, _ableSoldiers, _enemyPosition] call DUO_fnc_splitForFlanking) params ["_baseOfFire", "_flankers"];
 private _tactic = "FIX";
 if (_baseOfFire isEqualTo []) then {
@@ -40,7 +47,7 @@ _group setVariable ["DUO_tacticTime", time];
 private _aimPosition = AGLToASL (_enemyPosition vectorAdd [0, 0, 0.8]);
 {
 	_x doWatch _enemyPosition;
-	if (_enemyDistance > 30 && {random 1 < 0.75}) then {
+	if (_enemyDistance > 30 && {random 1 < 0.75} && {[_x, _enemyPosition] call EOT_fnc_isLineClear}) then {
 		_x doSuppressiveFire _aimPosition;
 	};
 } forEach _baseOfFire;

@@ -17,6 +17,24 @@ EOT_headingStep = 45;                  // degrees
 EOT_searchOrders = 3;                  // squads Escape 2.0 may send out at once, next to those of the commander
 EOT_searchOrderTime = 180;             // seconds until such a squad returns to its own orders
 
+// --- Fighting ---------------------------------------------------------------------------
+EOT_maxAssaults = [1, 3];              // squads that assault at once, for 2 and for 10 players
+EOT_assaultStrength = 4;               // soldiers a squad needs for it
+EOT_assaultTime = 75;                  // seconds until an assault is broken off
+EOT_houseRange = 150;                  // metres to a house that a squad clears...
+EOT_houseChance = 0.7;                 // ...and the chance that it does, each time it decides
+EOT_doorDistance = 4;                  // metres round a house that still count as inside
+EOT_maxRooms = 12;
+EOT_boundRange = [45, 220];            // metres to the enemy between which a squad pushes forward in turns
+EOT_boundChance = 0.35;
+EOT_boundLength = 28;                  // metres of one leg
+EOT_boundLegs = 6;
+EOT_searchChance = 0.6;                // chance that hunters search a house where they arrive
+EOT_searchDistance = 35;               // metres
+EOT_searchedTime = 600;                // seconds until the same house is searched again
+EOT_coverDistance = 12;                // metres a soldier goes for cover when bullets come close
+EOT_gunDistance = 60;                  // metres to an empty gun that somebody takes over
+
 // --- Memory -----------------------------------------------------------------------------
 EOT_maxWitnesses = 256;
 EOT_maxAlerts = 12;

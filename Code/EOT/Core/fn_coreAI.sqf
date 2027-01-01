@@ -70,11 +70,13 @@ EOT_fnc_sendSearch = {
 	[_candidates # 0, _targetGrid, _alert get "radius", _alert get "revision"] call EOT_fnc_orderSearch
 };
 
-// LAMBS would fight the squad tactics of this mission, so it leaves these groups to them
+/* Every squad has one boss, so LAMBS leaves its tactics to this mission. What its soldiers do by themselves,
+   such as dodging, taking cover and storming a close enemy, stays on. */
 EOT_fnc_registerGroup = {
 	params ["_group"];
 	if (!EOT_isActive) exitWith {};
 	_group setVariable ["lambs_danger_disableGroupAI", true, true];
+	[_group] call EOT_fnc_watchNearMisses;
 };
 
 // A guard who deals with somebody stands still and does not shoot. This state belongs to the machine that

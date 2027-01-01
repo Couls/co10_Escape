@@ -368,6 +368,14 @@ class CfgFunctions
 			class radioRequests {};
 			class radioChatter {};
 		};
+		class Combat
+		{
+			file = "EOT\Combat";
+			class combatTactics {};
+			class combatHouses {};
+			class combatMovement {};
+			class combatReactions {};
+		};
 		class Memory
 		{
 			file = "EOT\Memory";
