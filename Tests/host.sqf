@@ -1,8 +1,8 @@
 // Hosted multiplayer: does the mission start, do shots reach the commander, and what happens on going down and dying?
-(format ["host started multiplayer=%1 server=%2 dedicated=%3", isMultiplayer, isServer, isDedicated]) call DUO_T_note;
+(format ["host started multiplayer=%1 server=%2 dedicated=%3", isMultiplayer, isServer, isDedicated]) call DUO_test_note;
 waitUntil {!isNil "DUO_enabled" && {!isNull player}};
 waitUntil {sleep 0.5; player getVariable ["A3E_PlayerInitializedServer", false]};
-(format ["player ready type=%1 slots=%2 players=%3", typeOf player, playableSlotsNumber west, count (call BIS_fnc_listPlayers)]) call DUO_T_note;
+(format ["player ready type=%1 slots=%2 players=%3", typeOf player, playableSlotsNumber west, count (call BIS_fnc_listPlayers)]) call DUO_test_note;
 call compile preprocessFileLineNumbers "Tests\hearing.sqf";
 sleep 3;
 
@@ -27,7 +27,7 @@ sleep 3;
 private _contactsBefore = count DUO_contacts;
 player forceWeaponFire [currentMuzzle player, currentWeaponMode player];
 sleep 18;
-(format ["shot with %1: contacts %2 -> %3, alert=%4, squad role=%5", primaryWeapon player, _contactsBefore, count DUO_contacts, round DUO_alert, _squad getVariable ["DUO_role", ""]]) call DUO_T_note;
+(format ["shot with %1: contacts %2 -> %3, alert=%4, squad role=%5", primaryWeapon player, _contactsBefore, count DUO_contacts, round DUO_alert, _squad getVariable ["DUO_role", ""]]) call DUO_test_note;
 {
 	deleteVehicle _x;
 } forEach units _squad;
@@ -40,9 +40,9 @@ private _describePlayer = {
 if (isClass (configFile >> "CfgPatches" >> "ace_medical")) then {
 	[player, true, 15, true] call ace_medical_fnc_setUnconscious;
 	sleep 5;
-	("knocked out" call _describePlayer) call DUO_T_note;
+	("knocked out" call _describePlayer) call DUO_test_note;
 	sleep 16;
-	("awake again" call _describePlayer) call DUO_T_note;
+	("awake again" call _describePlayer) call DUO_test_note;
 };
 
 private _bodyBefore = player;
@@ -50,7 +50,7 @@ private _deathPosition = getPosATL player;
 player setDamage 1;
 for "_check" from 1 to 4 do {
 	sleep 4;
-	((format ["%1 s after death", _check * 4]) call _describePlayer) call DUO_T_note;
+	((format ["%1 s after death", _check * 4]) call _describePlayer) call DUO_test_note;
 };
-(format ["after death: new body=%1, %2 m from where he died, weapon=%3", player != _bodyBefore, round (player distance2D _deathPosition), primaryWeapon player]) call DUO_T_note;
-"scenario finished" call DUO_T_note;
+(format ["after death: new body=%1, %2 m from where he died, weapon=%3", player != _bodyBefore, round (player distance2D _deathPosition), primaryWeapon player]) call DUO_test_note;
+"scenario finished" call DUO_test_note;

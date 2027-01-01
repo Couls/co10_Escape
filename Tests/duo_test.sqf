@@ -1,18 +1,39 @@
 // Test build only (build.py --test). Records script errors and what the enemy does.
-DUO_T_log = [];
-DUO_T_errors = [];
-DUO_T_save = {
-	// The Mac port writes no .rpt and does not save missionProfileNamespace, so use the profile.
-	// Tests/run.sh restores the profile file afterwards.
-	profileNamespace setVariable ["DUO_T_errors", DUO_T_errors];
-	profileNamespace setVariable ["DUO_T_log", DUO_T_log];
+// The Mac port writes no .rpt and does not save missionProfileNamespace, so the results go
+// through the player profile. Tests/run.sh restores that file afterwards.
+DUO_test_log = [];
+DUO_test_errors = [];
+
+DUO_test_save = {
+	profileNamespace setVariable ["DUO_test_errors", DUO_test_errors];
+	profileNamespace setVariable ["DUO_test_log", DUO_test_log];
 	saveProfileNamespace;
 };
+
+DUO_test_show = {
+	private _lines = DUO_test_errors + DUO_test_log;
+	private _latestLines = _lines select [((count _lines) - 9) max 0, 9];
+	hintSilent ((_latestLines joinString "\n") select [0, 1400]);
+};
+
+DUO_test_note = {
+	DUO_test_log pushBack format ["T%1|%2", round time, _this];
+	call DUO_test_show;
+	call DUO_test_save;
+};
+
 addMissionEventHandler ["ScriptError", {
-	params ["_text", "_file", "_line"];
-	private _entry = format ["ERR|%1|%2|%3", _text, _file, _line];
-	if !(_entry in DUO_T_errors) then { DUO_T_errors pushBack _entry; call DUO_T_show; call DUO_T_save };
+	params ["_message", "_file", "_line"];
+	private _entry = format ["ERR|%1|%2|%3", _message, _file, _line];
+	if !(_entry in DUO_test_errors) then {
+		DUO_test_errors pushBack _entry;
+		call DUO_test_show;
+		call DUO_test_save;
+	};
 }];
-DUO_T_show = { hintSilent ((((DUO_T_errors + DUO_T_log) select [((count DUO_T_errors + count DUO_T_log) - 9) max 0, 9]) joinString "\n") select [0, 1400]) };
-DUO_T_note = { DUO_T_log pushBack format ["T%1|%2", round time, _this]; call DUO_T_show; call DUO_T_save };
-[] spawn compile preprocessFileLineNumbers (["Tests\scenario.sqf", "Tests\host.sqf"] select (DUO_T_phase == "host"));
+
+private _script = "Tests\scenario.sqf";
+if (DUO_test_phase == "host") then {
+	_script = "Tests\host.sqf";
+};
+[] spawn compile preprocessFileLineNumbers _script;

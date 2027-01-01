@@ -6,7 +6,7 @@
 		private _ammo = getText (configFile >> "CfgMagazines" >> _magazine >> "ammo");
 		private _openRange = [_weapon, _ammo] call DUO_fnc_hearingRange;
 		private _suppressedRange = [_weapon, _ammo, _suppressor] call DUO_fnc_hearingRange;
-		(format ["hearing %1: %2 m, with %3: %4 m", _weapon, round _openRange, _suppressor, round _suppressedRange]) call DUO_T_note;
+		(format ["hearing %1: %2 m, with %3: %4 m", _weapon, round _openRange, _suppressor, round _suppressedRange]) call DUO_test_note;
 	};
 } forEach [
 	["hgun_P07_F", "muzzle_snds_L"],
