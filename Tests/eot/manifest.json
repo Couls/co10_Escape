@@ -234,7 +234,23 @@
   "calls_do_not_lock_out_a_report",
   "calls_go_on_when_no_report_waits",
   "own_radio_answers_first_and_always",
-  "empty_queue_shows_nothing"
+  "empty_queue_shows_nothing",
+  "a_third_of_the_cars_passes_players",
+  "cars_come_less_often_in_the_wild",
+  "no_car_without_a_road",
+  "who_waited_longest_gets_the_next_car",
+  "car_never_appears_in_sight",
+  "car_never_appears_close_by",
+  "car_goes_straight_on_at_a_crossing",
+  "track_goes_on_as_a_track",
+  "nobody_turns_round_at_a_dead_end",
+  "trucks_stay_on_wide_roads",
+  "route_keeps_its_end",
+  "driver_slows_down_for_people",
+  "driver_takes_a_track_slowly",
+  "way_is_measured_along_its_bends",
+  "car_that_has_passed_vanishes_unseen",
+  "car_on_its_way_to_players_stays"
  ],
  "probes": {
   "core_boot": [
@@ -369,6 +385,13 @@
    "taxi_gets_there",
    "beaten_civilian_lives",
    "beaten_civilian_wakes_up"
+  ],
+  "traffic": [
+   "side_road_has_a_route",
+   "car_is_sent",
+   "car_starts_far_away",
+   "cars_pass_within_30_metres",
+   "traffic_keeps_to_its_limit"
   ],
   "contacts_custody": [
    "knocked_out_guard_lives",

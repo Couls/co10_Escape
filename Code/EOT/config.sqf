@@ -214,6 +214,26 @@ EOT_rideStuckTime = 20;                // seconds without getting any further
 EOT_rideGiveUpTime = 300;              // seconds until a taxi or a bus that does not find its way goes home
 EOT_driverTellsShare = 0.5;            // share of the drivers who report somebody the army looks for
 
+// --- Cars on the road a player is on. Also used on maps without Escape 2.0 ---------------------
+EOT_passShare = 0.34;                  // share of the civilian cars that is kept for it
+EOT_passInterval = [100, 160];         // seconds between two cars for a player and whoever is with him
+EOT_passGroup = 300;                   // metres within which players share their cars
+EOT_passRoadReach = 200;               // metres to the road. Further off, no car is sent
+EOT_passOnRoad = 50;                   // beyond this the cars come less often
+EOT_passWild = 1500;                   // metres to the closest village. Beyond this they come half as often
+EOT_passRetry = 20;                    // seconds until the next try when no car could be sent
+EOT_passSpacing = 250;                 // metres around a player in which one such car is enough
+EOT_passQuiet = 45;                    // seconds after a fight close by without new cars
+EOT_passStart = [450, 1200];           // metres along the road where a car may appear out of sight
+EOT_passOpen = 900;                    // metres from every player at which it may also appear in plain sight
+EOT_passBeyond = 900;                  // metres along the road that it goes on past the player
+EOT_passLeg = 120;                     // metres between two points that the driver has to pass
+EOT_passSpeeds = [70, 45, 30, 10];     // km/h on a road, on a track, near people, and behind somebody in the way
+EOT_passGiveUp = 60;                   // seconds without getting any further
+EOT_passVanish = [500, 1200];          // metres at which a car that has passed is removed: unseen, and in any case
+EOT_wayTooFar = 1000;                  // metres between the players and the way of another car that is of no use
+EOT_truckRoadWidth = 6;                // metres of road that trucks and vans need
+
 // --- Brawls ------------------------------------------------------------------------------------
 EOT_punchMissShare = 0.3;              // with bare hands and seen coming
 EOT_civilianSleep = [120, 200];        // seconds
