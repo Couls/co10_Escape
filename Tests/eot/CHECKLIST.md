@@ -59,6 +59,10 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] A witness stares for about two seconds before he speaks, and stepping out of sight helps.
 
 **Custody**
+- [ ] Answer the guard with [1] or [2]: "You" and your words show first, his reply about three seconds later.
+- [ ] Arrested within 150 m of a jailhouse: you can walk in cuffs, the guard stays behind you and says which way.
+      Stand still, and he says it again. After 45 seconds without getting closer, the rest is skipped.
+- [ ] In the cell you can walk as well, and your hands are not stuck in the air.
 - [ ] The cut to the jailhouse is short, and you arrive inside a building and not in a wall.
 - [ ] The locker holds everything that was taken.
 - [ ] Alone: the cuffs come off while nobody looks. With a teammate near: only once he starts a fight.

@@ -34,6 +34,8 @@
   "running_is_bolting_and_not_refusing",
   "clean_answer_means_release",
   "evidence_means_arrest",
+  "prisoner_may_walk_ahead",
+  "prisoner_who_turns_round_is_bolting",
   "teammate_without_fight_means_waiting",
   "alone_means_solo_breakout",
   "long_text_is_split_at_spaces",
