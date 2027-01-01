@@ -29,7 +29,7 @@ The way through co10's mission still works: break out of the prison, find a map,
 
 | | co10 Escape | Escape Duo |
 |---|---|---|
-| Radio report | 10 seconds. Kill the soldier on the radio to stop it | 8 seconds on the air. Killing him or getting out of his sight for 3 seconds stops it, and you can overhear it |
+| Radio report | 10 seconds. Kill the soldier on the radio to stop it | 8 seconds on the air. Killing him stops it, and you can overhear it. If you carry a weapon, he goes into a house or behind something within 30 m first and tells what he saw before. In the open, getting out of his sight for 3 seconds stops it too |
 | Without a radio report | The sighting stays with that squad | Squads within 300 m hear the shouting and join in |
 | Gunshots | Nearby soldiers may notice, but headquarters never hears of it | Heard as far as the weapon is loud, then reported with an error that grows with distance |
 | Suppressors | No special handling | About a tenth of the noise: roughly 65 m instead of 650 m for a 5.56 rifle |

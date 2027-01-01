@@ -103,6 +103,8 @@ EOT_checkInDelay = [90, 120];          // seconds until silence at a post is not
 EOT_speakerGuardRange = 12;            // metres
 EOT_speakerTeamRange = 10;
 EOT_squelchVolume = 0.12;
+EOT_radioCoverRange = 30;              // metres that somebody goes to speak out of sight
+EOT_radioCoverTime = 12;               // seconds he has to get there
 // Calls between the squads in a fight
 EOT_callTime = 2;                      // seconds to shout one
 EOT_callPause = 4;                     // seconds between two calls of one squad

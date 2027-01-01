@@ -30,6 +30,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 
 - [ ] Get reported: Sector Command describes you, on foot and in a vehicle with its colour and direction, and sends a patrol car
       without weapons. The radio log has the same words.
+- [ ] Get seen with a weapon near houses and near trees: the one who reports goes inside or behind something first. In an open
+      field he kneels. Change clothes while he runs: the report has the old ones.
 - [ ] Hide from the patrol: it answers the calls, goes home, and nothing heavier comes. Kill it: two calls without an answer,
       then backup. Burn its car and let somebody live: he asks for backup himself.
 

@@ -188,7 +188,7 @@ EOT_fnc_answerCall = {
 		case ((_support get "state") == "UNLOADING"): {"We are there. Getting out to have a look."};
 		default {"Still looking. Nothing to report so far."};
 	};
-	["SECTOR", _speakers # 0, _report, createHashMapFromArray [
+	["SECTOR", [_speakers] call EOT_fnc_chooseSpeaker, _report, createHashMapFromArray [
 		["duration", 4],
 		["hasLostCar", _hasLostCar],
 		["headquarters", _headquarters],

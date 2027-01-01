@@ -381,6 +381,7 @@ class CfgFunctions
 			class radioRules {};
 			class radioQueue {};
 			class radioNets {};
+			class radioCover {};
 			class radioReceiver {};
 			class radioRequests {};
 			class radioChatter {};

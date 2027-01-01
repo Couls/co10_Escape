@@ -65,6 +65,9 @@ EOT_fnc_startTransmission = {
 	private _speaker = _transmission get "speaker";
 	if (!isNull _speaker) then {
 		[_speaker] call EOT_fnc_putGrenadesAway;
+		if !(_transmission getOrDefault ["isShout", false]) then {
+			[_speaker] spawn EOT_fnc_coverWhileSpeaking;
+		};
 		[_speaker, ["RadioAmbient2", 60]] remoteExec ["say3D", 0];
 		[_speaker, true] remoteExec ["setRandomLip", 0];
 	};
@@ -156,8 +159,9 @@ EOT_fnc_findFault = {
 		"BROKEN OFF"
 	};
 	private _target = _transmission getOrDefault ["target", objNull];
+	// On his way into cover he does not have to look back
 	if (!isNull _target) then {
-		if ([_speaker, _target] call EOT_fnc_hasSightline) then {
+		if (_speaker getVariable ["EOT_isInRadioCover", false] || {[_speaker, _target] call EOT_fnc_hasSightline}) then {
 			_transmission set ["seenAt", time];
 		};
 	};

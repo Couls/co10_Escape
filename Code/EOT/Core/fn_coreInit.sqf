@@ -24,6 +24,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_radioRules,
 	EOT_fnc_radioQueue,
 	EOT_fnc_radioNets,
+	EOT_fnc_radioCover,
 	EOT_fnc_radioReceiver,
 	EOT_fnc_radioRequests,
 	EOT_fnc_radioChatter,
