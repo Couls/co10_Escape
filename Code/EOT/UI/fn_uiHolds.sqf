@@ -1,20 +1,9 @@
 /* Everything that takes time: the player holds the key that the game shows, and letting go breaks it off.
    The server checks the result, and for the cuffs it keeps the time itself. Client only. */
 
-EOT_breakoutWay = "";
-EOT_loosened = 0;
-
 EOT_fnc_createHolds = {
-	private _timeLeft = EOT_looseningTime - EOT_loosened;
-	private _cuffsLabel = "Work on the cuffs";
-	if (EOT_loosened > 0) then {
-		_cuffsLabel = format ["Go on with the cuffs, %1 seconds left", ceil _timeLeft];
-	};
 	// Name: [label, icon, seconds, priority, when it is offered, what it needs to go on, start, finish, break off]
 	EOT_holds = createHashMapFromArray [
-		["cuffs", [_cuffsLabel, "unbind", _timeLeft max 1, 28, {["SOLO", "WAIT"] call EOT_fnc_canLoosen}, {["SOLO", "WAIT"] call EOT_fnc_canLoosen}, {call EOT_fnc_startLoosening}, {}, {call EOT_fnc_stopLoosening}]],
-		["cuffsInFight", ["Tear the cuffs off, now!", "unbind", (_timeLeft * EOT_rescueLooseningTime / EOT_looseningTime) max 1, 28, {["RESCUE"] call EOT_fnc_canLoosen}, {["RESCUE"] call EOT_fnc_canLoosen}, {call EOT_fnc_startLoosening}, {}, {call EOT_fnc_stopLoosening}]],
-		["slip", ["Slip the cuffs", "unbind", EOT_slipTime, 28, {call EOT_fnc_canSlip}, {call EOT_fnc_canSlip}, {}, {[player] remoteExecCall ["EOT_fnc_requestSlip", 2]}, {}]],
 		["untie", ["Cut your teammate's cuffs", "unbind", EOT_untieTime, 28, {!isNull (call EOT_fnc_cuffedTeammate)}, {!isNull (call EOT_fnc_cuffedTeammate)}, {player playActionNow "PutDown"}, {[player, call EOT_fnc_cuffedTeammate] remoteExecCall ["EOT_fnc_requestUntie", 2]}, {}]],
 		["clothes", ["Change into these clothes", "search", EOT_changingTime, 20, {(call EOT_fnc_nearbyClothes) isNotEqualTo []}, {(call EOT_fnc_nearbyClothes) isNotEqualTo []}, {player playActionNow "PutDown"}, {call EOT_fnc_finishChanging}, {}]],
 		["console", ["Call for pickup", "hack", EOT_pickupHold, 22, {call at_fnc_checkTerminalHack}, {call EOT_fnc_isAtTerminal}, {call EOT_fnc_startConsole}, {call EOT_fnc_finishCall}, {call EOT_fnc_stopConsole}]],
@@ -70,46 +59,70 @@ EOT_fnc_runHold = {
 };
 
 // --- Cuffs ---
+EOT_breakoutWay = "";
+EOT_loosened = 0;
+EOT_cuffsAction = -1;
+EOT_isWorkingOnCuffs = false;
+
 // The server tells which way out there is: SOLO, RESCUE, WAIT for the team, or WATCHED by a guard
 EOT_fnc_setBreakoutWay = {
 	params ["_way"];
 	EOT_breakoutWay = _way;
 };
 
-// How long a hold action takes is fixed once it is in the menu, so the menu is made again
+/* The game's own hold action starts every time with an empty circle. This one looks the same, but shows
+   the work that the server has counted, also while nobody holds the key. */
+EOT_fnc_addCuffsAction = {
+	EOT_cuffsAction = player addAction ["Work on the cuffs", {
+		call EOT_fnc_workOnCuffs;
+	}, nil, 28, true, false, "", "_this == player && {call EOT_fnc_canLoosen}"];
+	call EOT_fnc_drawCuffs;
+	EOT_cuffsAction
+};
+
+EOT_fnc_circleTexture = {
+	params ["_notches"];
+	format ["a3\ui_f\data\IGUI\Cfg\holdactions\progress\progress_%1_ca.paa", _notches]
+};
+
+EOT_fnc_drawCuffs = {
+	private _image = "<img size='3' shadow='0' color='#ffffff' image='%1'/>";
+	private _circle = format [_image, [EOT_loosened] call EOT_fnc_circleTexture];
+	private _icon = format [_image, "\a3\ui_f\data\IGUI\Cfg\holdactions\holdAction_unbind_ca.paa"];
+	private _key = ((actionKeysNames ["Action", 1, "Keyboard"]) splitString """") joinString "";
+	private _hint = format ["<br/><t color='#ffae00'>Hold %1</t> to work on the cuffs", _key];
+	player setUserActionText [EOT_cuffsAction, "Work on the cuffs", _circle, _icon + _hint];
+};
+
 EOT_fnc_setLoosened = {
 	params ["_loosened"];
-	if (_loosened == EOT_loosened) exitWith {};
 	EOT_loosened = _loosened;
-	[] spawn {
-		// The game is still busy with the hold action that has just ended
-		private _giveUpAt = time + 3;
-		waitUntil {
-			!(missionNamespace getVariable ["BIS_fnc_holdAction_running", false]) || {time > _giveUpAt}
-		};
-		call EOT_fnc_createHolds;
-		call EOT_fnc_addActions;
-	};
+	call EOT_fnc_drawCuffs;
 };
 
 EOT_fnc_canLoosen = {
-	["JAILED"] call EOT_fnc_isCustodyPhase && {EOT_loosened < EOT_looseningTime} && {EOT_breakoutWay in _this}
+	["JAILED"] call EOT_fnc_isCustodyPhase
+	&& {EOT_breakoutWay in ["SOLO", "WAIT", "RESCUE"]}
+	&& {!([player] call EOT_fnc_isDown)}
 };
 
-EOT_fnc_canSlip = {
-	["JAILED"] call EOT_fnc_isCustodyPhase && {EOT_loosened >= EOT_looseningTime}
+EOT_fnc_workOnCuffs = {
+	if (EOT_isWorkingOnCuffs) exitWith {};
+	EOT_isWorkingOnCuffs = true;
+	if (EOT_traceInput) then {
+		diag_log format ["EOT_INPUT source=hold verb=cuffs time=%1", time toFixed 1];
+	};
+	[player] remoteExecCall ["EOT_fnc_requestUnfasten", 2];
+	waitUntil {
+		private _isKeyHeld = inputAction "Action" > 0 || {inputAction "ActionContext" > 0};
+		!_isKeyHeld || {!(call EOT_fnc_canLoosen)}
+	};
+	[player] remoteExecCall ["EOT_fnc_requestStopUnfasten", 2];
+	EOT_isWorkingOnCuffs = false;
 };
 
 EOT_fnc_cuffedTeammate = {
 	(allPlayers select {[player, _x] call EOT_fnc_canUntie}) param [0, objNull]
-};
-
-EOT_fnc_startLoosening = {
-	[player] remoteExecCall ["EOT_fnc_requestUnfasten", 2];
-};
-
-EOT_fnc_stopLoosening = {
-	[player] remoteExecCall ["EOT_fnc_requestStopUnfasten", 2];
 };
 
 // --- Clothes ---

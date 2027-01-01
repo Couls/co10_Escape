@@ -35,7 +35,7 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 - The radio opens as a handset of its own (Ctrl+Shift+O), with a list of channels, a signal meter and the last messages.
 - Squads clear houses room by room, push forward in turns while the other half shoots, and go round you in an arc. Hunters look into houses on their way. You hear all of it on the radio. [LAMBS Danger](https://github.com/nk3nny/LambsDanger) is optional: with it, single soldiers react even better.
 - Put on civilian clothes from a box, a pile or a body. Guards still notice weapons and running, and some of them remember your face.
-- A guard who stops you wants your hands up and your papers. Run, and there is one warning shot. Get arrested, and you end up in a jailhouse with your things in a locker outside. Loosen your cuffs bit by bit and slip them when the moment is right, or let a teammate cut them off.
+- A guard who stops you wants your hands up and your papers. Run, and there is one warning shot. Get arrested, and you end up in a jailhouse with your things in a locker outside. Loosen your cuffs bit by bit, leave the last notch of the circle for the right moment, or let a teammate cut them off.
 - Anything that takes time is a key you hold: cuffs, clothes, and calling for pickup. Let go and it stops.
 - Nobody runs out of breath, and by default a day lasts 45 minutes and a night 15.
 

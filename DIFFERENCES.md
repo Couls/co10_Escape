@@ -110,7 +110,7 @@ Each step has its call: at the door, going upstairs, "He's in here!", clear or b
 
 **Disguise.** What guards remember is clothes, faces and vehicles, not you. A change of clothes only fools those who didn't see it. A wanted vehicle stays wanted for 20 to 30 minutes.
 
-**Custody.** Arrest comes after a challenge, and an ID check can still get you out of it. A jailhouse within 150 m is walked to, with the guard behind you. For one farther away a vehicle comes. Loosening the cuffs takes 25 seconds in which no guard looks. You can stop and go on later, and once they are loose you slip them whenever you like. If teammates within 150 m start a fight, it goes five times as fast. A free teammate next to you cuts them off in two seconds.
+**Custody.** Arrest comes after a challenge, and an ID check can still get you out of it. A jailhouse within 150 m is walked to, with the guard behind you. For one farther away a vehicle comes. Loosening the cuffs takes 24 seconds in which no guard looks, one for each notch of the circle. The notches stay when you stop, so you can leave the last one for the right moment. If teammates within 150 m start a fight, it goes five times as fast. A free teammate next to you cuts them off in two seconds.
 
 **Controls.** The radio is a window, and what takes time is a key you hold.
 

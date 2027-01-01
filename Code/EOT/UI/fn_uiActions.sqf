@@ -107,6 +107,7 @@ EOT_fnc_addActions = {
 		player removeAction _x;
 	} forEach EOT_actionIds;
 	EOT_actionIds = call EOT_fnc_addHolds;
+	EOT_actionIds pushBack (call EOT_fnc_addCuffsAction);
 	{
 		_y params ["_label", "_key", "_priority"];
 		if (_label == "") then {

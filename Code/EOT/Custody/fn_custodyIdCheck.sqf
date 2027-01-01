@@ -147,7 +147,7 @@ EOT_fnc_watchKnockout = {
 			[_player] call EOT_fnc_endChallenge;
 		};
 		if (count _custody > 0) then {
-			[_player, _custody] call EOT_fnc_pauseLoosening;
+			_custody set ["isWorking", false];
 			_custody set ["separatedSince", -1];
 			_custody set ["downSince", time];
 		};

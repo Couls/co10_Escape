@@ -1,6 +1,7 @@
 /* Getting out of the cuffs. Loosening them takes time that nobody is looking, and the work done so far is
-   kept. Loose cuffs stay on until the prisoner slips them. It is quicker while a fight keeps the guards
-   busy, and quickest when a teammate cuts them off. Server only, except for the parts marked as client. */
+   kept, so a prisoner can stop just before the end and wait for a good moment. It is quicker while a fight
+   keeps the guards busy, and quickest when a teammate cuts them off. Server only, except for the parts
+   marked as client. */
 
 // --- Rule without side effects ---
 EOT_fnc_chooseBreakout = {
@@ -12,11 +13,11 @@ EOT_fnc_chooseBreakout = {
 	}
 };
 
-// One more second of work. It is counted in seconds of somebody who is alone
+// One more second of work, counted in notches of the circle that the prisoner sees
 EOT_fnc_loosenCuffs = {
 	params ["_loosened", "_way"];
-	private _speed = [1, EOT_looseningTime / EOT_rescueLooseningTime] select (_way == "RESCUE");
-	(_loosened + _speed) min EOT_looseningTime
+	private _notches = [1, EOT_rescueNotches] select (_way == "RESCUE");
+	(_loosened + _notches) min EOT_cuffNotches
 };
 
 EOT_fnc_breakoutWay = {
@@ -58,7 +59,7 @@ EOT_fnc_requestUnfasten = {
 	if !([_player, "unfasten", 0] call EOT_fnc_acceptRequest) exitWith {};
 	private _custody = ([_player] call EOT_fnc_playerState) get "custody";
 	private _canWork = (_custody getOrDefault ["phase", ""]) == "JAILED" && {!([_player] call EOT_fnc_isDown)};
-	if (_canWork && {(_custody get "loosened") < EOT_looseningTime}) then {
+	if (_canWork) then {
 		_custody set ["isWorking", true];
 	};
 };
@@ -67,25 +68,9 @@ EOT_fnc_requestUnfasten = {
 EOT_fnc_requestStopUnfasten = {
 	params [["_player", objNull, [objNull]]];
 	if !([_player, "stopUnfasten", 0] call EOT_fnc_acceptRequest) exitWith {};
-	[_player, ([_player] call EOT_fnc_playerState) get "custody"] call EOT_fnc_pauseLoosening;
-};
-
-// What is done stays done, and the client shows how much is left
-EOT_fnc_pauseLoosening = {
-	params ["_player", "_custody"];
-	if !(_custody getOrDefault ["isWorking", false]) exitWith {};
-	_custody set ["isWorking", false];
-	[_player, "EOT_fnc_setLoosened", [_custody get "loosened"]] call EOT_fnc_sendToPlayer;
-};
-
-// Loose cuffs come off whenever the prisoner wants, even in front of a guard. That is his own risk
-EOT_fnc_requestSlip = {
-	params [["_player", objNull, [objNull]]];
-	if !([_player, "slip"] call EOT_fnc_acceptRequest) exitWith {};
 	private _custody = ([_player] call EOT_fnc_playerState) get "custody";
-	private _canSlip = (_custody getOrDefault ["phase", ""]) == "JAILED" && {(_custody get "loosened") >= EOT_looseningTime};
-	if (_canSlip && {!([_player] call EOT_fnc_isDown)}) then {
-		[_player] call EOT_fnc_breakLoose;
+	if (count _custody > 0) then {
+		_custody set ["isWorking", false];
 	};
 };
 
@@ -125,20 +110,17 @@ EOT_fnc_breakLoose = {
 	[_player] call EOT_fnc_endCustody;
 };
 
-// Tells the prisoner which way out there is. The key he holds stops working when that changes
+// Tells the prisoner which way out there is. The key he holds stops working while a guard watches him
 EOT_fnc_setWay = {
 	params ["_player", "_custody", "_way"];
-	private _oldWay = _custody getOrDefault ["way", ""];
-	if (_oldWay == _way) exitWith {};
+	if ((_custody getOrDefault ["way", ""]) == _way) exitWith {};
 	_custody set ["way", _way];
-	// A teammate who comes or goes does not interrupt the work, because it is the same key
-	private _isSameHold = _oldWay in ["SOLO", "WAIT"] && {_way in ["SOLO", "WAIT"]};
-	if (!_isSameHold) then {
-		[_player, _custody] call EOT_fnc_pauseLoosening;
+	if (_way == "WATCHED") then {
+		_custody set ["isWorking", false];
 	};
 	[_player, "EOT_fnc_setBreakoutWay", [_way]] call EOT_fnc_sendToPlayer;
 	if (_way == "WAIT") then {
-		[_player, "Your team is close. Loosen the cuffs and wait for them, or let one of them cut you free."] call EOT_fnc_informPlayer;
+		[_player, "Your team is close. Loosen the cuffs almost to the end and wait for them, or let one of them cut you free."] call EOT_fnc_informPlayer;
 	};
 };
 
@@ -162,13 +144,9 @@ EOT_fnc_updateLoosening = {
 	};
 	private _loosened = [_custody get "loosened", _way] call EOT_fnc_loosenCuffs;
 	_custody set ["loosened", _loosened];
-	if (_loosened < EOT_looseningTime) exitWith {};
-
-	if (_way == "RESCUE") then {
+	[_player, "EOT_fnc_setLoosened", [_loosened]] call EOT_fnc_sendToPlayer;
+	if (_loosened >= EOT_cuffNotches) then {
 		[_player] call EOT_fnc_breakLoose;
-	} else {
-		[_player, _custody] call EOT_fnc_pauseLoosening;
-		[_player, "The cuffs are loose. Keep them on, and slip them when the moment is right."] call EOT_fnc_informPlayer;
 	};
 };
 
