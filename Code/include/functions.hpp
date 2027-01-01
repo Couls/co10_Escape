@@ -442,6 +442,7 @@ class CfgFunctions
 			class uiHolds {};
 			class uiRadioPanel {};
 			class uiDrawer {};
+			class uiGenerator {};
 			class uiPlate {};
 			class uiInput {};
 		};

@@ -65,6 +65,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_uiHolds,
 	EOT_fnc_uiRadioPanel,
 	EOT_fnc_uiDrawer,
+	EOT_fnc_uiGenerator,
 	EOT_fnc_uiPlate,
 	EOT_fnc_uiInput
 ];
