@@ -66,6 +66,7 @@ AT_Revive_Camera = A3E_Param_ReviveView;
 //If no ACE use ATR revive
 if (isClass(configFile >> "CfgPatches" >> "ACE_Medical")) then {
 	player setVariable ["ACE_Revive_isUnconscious", false, true];
+	player setVariable ["ACE_Revive_justWoke", false, true];
 } else {
 	call ATR_FNC_ReviveInit;
 };

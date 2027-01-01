@@ -16,5 +16,12 @@ case 1: {
 	}];
 	_unit setVariable ["ACE_Revive_UnitGroundEventID", _eventID, true];
 };
-case 2: {_unit removeEventHandler ["Dammaged", _unit getVariable "ACE_Revive_UnitGroundEventID"];};
+case 2: {
+	// Escape Duo: the handler only exists if the unit was still awake when it went down
+	private _eventID = _unit getVariable ["ACE_Revive_UnitGroundEventID", -1];
+	if (_eventID >= 0) then {
+		_unit removeEventHandler ["Dammaged", _eventID];
+		_unit setVariable ["ACE_Revive_UnitGroundEventID", -1, true];
+	};
+};
 };
