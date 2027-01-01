@@ -153,6 +153,7 @@ EOT_fnc_noteSighting = {
 		["position", _position],
 		["suspect", [_player] call EOT_fnc_describeSuspect],
 		["look", [_player] call EOT_fnc_readLook],
+		["isFighting", behaviour _reporter == "COMBAT" && {[_player] call EOT_fnc_hasVisibleWeapon}],
 		["heading", [getDir vehicle _player] call EOT_fnc_quantizeHeading],
 		["vehicle", objectParent _player]
 	]];

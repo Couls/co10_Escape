@@ -1,5 +1,4 @@
-/* Rules of Escape 2.0 that need no world: numbers and states in, numbers and states out. Runs in SQF-VM["trouble_fades", ([1, 0] call EOT_fnc_heatLevel) == 1 && {([1, 1300] call EOT_fnc_heatLevel) == 0} && {([3, 0] call EOT_fnc_heatLevel) == 2}] call _check;
-
+/* Rules of Escape 2.0 that need no world: numbers and states in, numbers and states out. Runs in SQF-VM
    with Tests/eot/run_rules.sh, and in the game together with probes.sqf. Expected values come from the
    specification. */
 if (isNil "EOT_gridSize") then {
@@ -230,6 +229,45 @@ private _listener = createHashMapFromArray [["channel", _oldChannel], ["knownCha
 ["known_channel_is_no_news", !([[47], [47], 47] call EOT_fnc_isFreshRadio)] call _check;
 ["radio_from_before_the_change_is_no_news", !([[12], [47], 47] call EOT_fnc_isFreshRadio) && {!([[12], [], 47] call EOT_fnc_isFreshRadio)}] call _check;
 ["body_without_a_radio_is_no_news", !([[], [], 47] call EOT_fnc_isFreshRadio)] call _check;
+
+// --- What a district has learned. One step lasts 1200 seconds, and reports within 120 seconds are about one incident ---
+private _levels = {
+	params ["_record"];
+	["loudCiv", "covertCiv", "covertMil", "loudMil", "fuel", "underworld", "jailhouse", "contactHeat"] apply {(_record get _x) get "level"}
+};
+private _district = call EOT_fnc_createAdaptation;
+["quiet_district_has_learned_nothing", count _district == 8 && {([_district] call _levels) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0]}] call _check;
+[_district, "fuel", 100] call EOT_fnc_raiseCategory;
+["report_moves_only_its_own_category", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0]] call _check;
+["record_holds_plain_values", ((_district get "fuel") get "lastAt") == 100 && {((_district get "fuel") get "expiresAt") == 1300} && {count (_district get "fuel") == 3}] call _check;
+[_district, "fuel", 150] call EOT_fnc_raiseCategory;
+["second_report_of_one_incident_only_renews", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0] && {((_district get "fuel") get "expiresAt") == 1350}] call _check;
+[_district, "fuel", 400] call EOT_fnc_raiseCategory;
+[_district, "fuel", 800] call EOT_fnc_raiseCategory;
+["level_has_a_limit", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 2, 0, 0, 0]] call _check;
+[_district, "covertMil", 1000] call EOT_fnc_raiseCategory;
+[_district, 1999] call EOT_fnc_fadeAdaptation;
+["level_lasts_until_it_runs_out", ([_district] call _levels) isEqualTo [0, 0, 1, 0, 2, 0, 0, 0]] call _check;
+[_district, 2000] call EOT_fnc_fadeAdaptation;
+["level_falls_by_one_step", ([_district] call _levels) isEqualTo [0, 0, 1, 0, 1, 0, 0, 0]] call _check;
+[_district, 2200] call EOT_fnc_fadeAdaptation;
+["each_category_fades_by_itself", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0]] call _check;
+[_district, 9000] call EOT_fnc_fadeAdaptation;
+["everything_is_forgotten_in_the_end", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0]] call _check;
+private _eachAlone = (keys _district) select {
+	private _fresh = call EOT_fnc_createAdaptation;
+	[_fresh, _x, 10] call EOT_fnc_raiseCategory;
+	private _sum = 0;
+	{
+		_sum = _sum + _x;
+	} forEach ([_fresh] call _levels);
+	_sum == 1 && {((_fresh get _x) get "level") == 1}
+};
+["no_category_leaks_into_another", count _eachAlone == 8] call _check;
+["clothes_tell_the_loud_ones_apart", (["U_C_Poloshirt_blue", "", ""] call EOT_fnc_loudCategory) == "loudCiv" && {(["U_B_CombatUniform_mcam", "", ""] call EOT_fnc_loudCategory) == "loudMil"}] call _check;
+["attacker_nobody_saw_has_no_category", ([] call EOT_fnc_loudCategory) == ""] call _check;
+["station_is_about_fuel_and_a_shop_is_not", ([true, true, false, ["U_C_Poloshirt_blue"]] call EOT_fnc_crimeCategory) == "fuel" && {([false, true, false, ["U_C_Poloshirt_blue"]] call EOT_fnc_crimeCategory) == "loudCiv"}] call _check;
+["cut_power_is_about_fuel_where_there_are_pumps", ([false, true, true, ["U_B_CombatUniform_mcam"]] call EOT_fnc_crimeCategory) == "fuel" && {([false, false, true, ["U_B_CombatUniform_mcam"]] call EOT_fnc_crimeCategory) == "loudMil"}] call _check;
 
 // --- What is known, and what is on the map ---
 ["hearsay_is_marked_as_such", (["AIR", "unconfirmed", "Aircraft"] call EOT_fnc_markLook) isEqualTo ["c_air", "ColorOrange", "Aircraft?"]] call _check;

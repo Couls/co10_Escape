@@ -165,6 +165,20 @@
   "known_channel_is_no_news",
   "radio_from_before_the_change_is_no_news",
   "body_without_a_radio_is_no_news",
+  "quiet_district_has_learned_nothing",
+  "report_moves_only_its_own_category",
+  "record_holds_plain_values",
+  "second_report_of_one_incident_only_renews",
+  "level_has_a_limit",
+  "level_lasts_until_it_runs_out",
+  "level_falls_by_one_step",
+  "each_category_fades_by_itself",
+  "everything_is_forgotten_in_the_end",
+  "no_category_leaks_into_another",
+  "clothes_tell_the_loud_ones_apart",
+  "attacker_nobody_saw_has_no_category",
+  "station_is_about_fuel_and_a_shop_is_not",
+  "cut_power_is_about_fuel_where_there_are_pumps",
   "hearsay_is_marked_as_such",
   "what_was_seen_is_marked_as_sure",
   "rumours_are_about_what_is_new_and_possible",
@@ -232,6 +246,12 @@
    "alerts_have_a_limit",
    "rifle_on_the_back_does_not_end_a_surrender",
    "raised_hands_are_not_lost_from_sight"
+  ],
+  "district_adaptation": [
+   "report_that_fails_teaches_nothing",
+   "report_moves_one_category",
+   "every_category_can_be_reported",
+   "next_district_learns_nothing"
   ],
   "combat_tactics": [
    "house_known_by_its_walls",

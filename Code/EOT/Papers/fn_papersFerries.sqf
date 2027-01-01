@@ -281,7 +281,7 @@ EOT_fnc_castOff = {
 	params ["_port", "_aboard"];
 	private _ticketKey = [_port] call EOT_fnc_ticketKey;
 	private _inspector = _port get "inspector";
-	private _isAlert = [_port get "shore"] call EOT_fnc_isPostAlert;
+	private _isAlert = [_port get "shore", "underworld"] call EOT_fnc_isPostAlert;
 	{
 		private _playerId = ([_x] call EOT_fnc_playerState) get "id";
 		private _hasPassed = _playerId in (_port get "passengers");
@@ -508,10 +508,11 @@ EOT_fnc_inspectPassenger = {
 	params ["_player", "_port"];
 	private _inspector = _port get "inspector";
 	private _position = getPosATL _player;
-	private _isAlert = [_position] call EOT_fnc_isPostAlert;
+	private _isAlert = [_position, "covertCiv"] call EOT_fnc_isPostAlert;
+	private _isSearching = [_position, "loudCiv"] call EOT_fnc_isPostAlert;
 	private _isKnown = [_inspector, _player] call EOT_fnc_isFaceKnown || {!([_player] call EOT_fnc_isDisguised)};
 	// On alert he also searches people
-	if (!_isKnown && _isAlert && {([_player] call EOT_fnc_findContraband) isNotEqualTo []}) exitWith {
+	if (!_isKnown && _isSearching && {([_player] call EOT_fnc_findContraband) isNotEqualTo []}) exitWith {
 		[_player, _inspector, "What is this? Hands up!", true] call EOT_fnc_sayToPlayer;
 		[_inspector, _player] call EOT_fnc_startChallenge;
 	};

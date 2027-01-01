@@ -226,7 +226,7 @@ EOT_fnc_hearSpoof = {
 	} >= 0;
 	private _action = _transmission get "action";
 	private _isContradicted = _isSeen && {_action in ["DECOY", "HOLDOFF"]};
-	private _isDoubted = _bars <= 2 || {([_position] call EOT_fnc_districtHeat) >= 2};
+	private _isDoubted = _bars <= 2 || {(["covertMil", _position, _transmission get "side"] call EOT_fnc_adaptationLevel) >= 2};
 	private _verdict = [_transmission get "identity", _isOwnerListening, _isContradicted, _isDoubted, _spoofs getOrDefault [_postId, 0]] call EOT_fnc_judgeSpoof;
 	// Twice from the same area within a few minutes is enough for a bearing, believed or not
 	private _sentAt = (_state getOrDefault ["spoofedAt", []]) select {
@@ -416,16 +416,16 @@ EOT_fnc_blowSpoof = {
 	{
 		(_x getOrDefault ["callsigns", createHashMap, true]) deleteAt _postId;
 	} forEach (values EOT_players);
-	[_player, _netId] call EOT_fnc_takeBearing;
-	[getPosATL _player] call EOT_fnc_raiseHeat;
+	[_player, _netId, true] call EOT_fnc_takeBearing;
 	[false] call EOT_fnc_requestShift;
 	EOT_radio set ["baitAt", time + ([120, 300] call EOT_fnc_randomBetween)];
 };
 
 /* Each mast that stands gives a direction, and it is not a good one. Headquarters gets a wide area in that
-   direction and never the place itself. */
+   direction and never the place itself. A district only learns from a call that was found out, and it is the
+   one that the bearing points to. */
 EOT_fnc_takeBearing = {
-	params ["_player", "_netId"];
+	params ["_player", "_netId", ["_isBlown", false]];
 	private _masts = (EOT_radio get "masts") select {
 		_x get "isIntact" && {((_x get "position") distance2D _player) < EOT_uplinkRange}
 	};
@@ -440,8 +440,12 @@ EOT_fnc_takeBearing = {
 	[_netId, objNull, _text, createHashMapFromArray [
 		["isBase", true],
 		["position", _centre],
+		["isBlown", _isBlown],
 		["onSent", {
 			params ["_transmission"];
+			if (_transmission get "isBlown") then {
+				["covertMil", _transmission] call EOT_fnc_adaptDistrict;
+			};
 			["MISSED", _transmission get "position", 0, 800, 480] call EOT_fnc_raiseAlert;
 		}]
 	]] call EOT_fnc_transmit;

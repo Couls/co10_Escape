@@ -52,6 +52,10 @@ EOT_breakoutRadius = 1500;             // metres around the jailhouse in which g
 EOT_stampRange = 250;                  // metres from a player at which vehicles get the plate that the radio knows
 EOT_plateTime = 10;                    // seconds that the card with a plate stays open
 EOT_plateDistance = 18;                // metres at which a number plate can be read
+// What a district learns from reports, each by itself. What they mean is in fn_memoryStore.sqf
+EOT_adaptationCategories = ["loudCiv", "covertCiv", "covertMil", "loudMil", "fuel", "underworld", "jailhouse", "contactHeat"];
+EOT_adaptationTime = 1200;             // seconds until a district calms down by one level
+EOT_adaptationPause = 120;             // seconds within which reports of one category are about the same incident
 // Which alerts are forgotten first when there are too many
 EOT_alertPriority = createHashMapFromArray [["SIGHTING", 1], ["MISSED", 2], ["VEHICLE", 3], ["RUNNER", 4], ["BREAKOUT", 5]];
 
@@ -169,7 +173,6 @@ EOT_propRange = [350, 500];            // metres at which things appear, and dis
 EOT_peopleRange = [600, 850];          // the same for people
 EOT_activeHubs = [8, 10];              // places awake at once: no new ones beyond the first number, never more than the second
 EOT_largeHubArea = 20000;              // square metres of a village marker from which on a town counts as large
-EOT_heatDecay = 1200;                  // seconds until one reported incident is forgotten in a district
 EOT_closedTime = [900, 1800];          // seconds that a shop stays shut after a robbery
 EOT_restockTime = 1200;                // seconds without players until a place has filled up again
 

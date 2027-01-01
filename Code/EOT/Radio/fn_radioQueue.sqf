@@ -277,6 +277,7 @@ EOT_fnc_reportSilence = {
 		["onSent", {
 			params ["_transmission"];
 			["MISSED", _transmission get "position", 0, 300, 600, createHashMapFromArray [["side", _transmission get "side"]]] call EOT_fnc_raiseAlert;
+			["covertMil", _transmission] call EOT_fnc_adaptDistrict;
 			[false] call EOT_fnc_requestShift;
 		}]
 	]] call EOT_fnc_transmit;

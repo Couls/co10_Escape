@@ -58,6 +58,13 @@ EOT_fnc_findJail = {
 	_sortedJails # 0
 };
 
+// The jailhouse whose grounds this is, or an empty map
+EOT_fnc_jailNear = {
+	params ["_position"];
+	private _jail = [_position] call EOT_fnc_findJail;
+	[createHashMap, _jail] select (((_jail get "position") distance2D _position) < EOT_footEscortDistance)
+};
+
 EOT_fnc_arrest = {
 	params ["_player", "_guard", "_reason"];
 	private _state = [_player] call EOT_fnc_playerState;
@@ -104,6 +111,7 @@ EOT_fnc_confiscate = {
 	[_player, "EOT_fnc_loseGear", []] call EOT_fnc_sendToPlayer;
 
 	if (!_hadRadio) exitWith {};
+	[_locker, [([_player] call EOT_fnc_playerState) get "channel"] - [-1]] call EOT_fnc_storeChannels;
 	["LOCAL", _guard, "We took a radio from a prisoner. They have been listening.", createHashMapFromArray [
 		["onSent", {
 			params ["_transmission"];
@@ -111,7 +119,6 @@ EOT_fnc_confiscate = {
 		}]
 	]] call EOT_fnc_transmit;
 };
-	[_locker, [([_player] call EOT_fnc_playerState) get "channel"] - [-1]] call EOT_fnc_storeChannels;
 
 // Client
 EOT_fnc_loseGear = {

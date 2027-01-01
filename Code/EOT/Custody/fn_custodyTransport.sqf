@@ -84,9 +84,10 @@ EOT_fnc_reportLostTransport = {
 	if (alive _guard && {lifeState _guard != "INCAPACITATED"}) then {
 		private _call = ["LOCAL", _guard, format ["Our transport was stopped %1. We need another vehicle and some men.", [_place] call EOT_fnc_describePlace], createHashMapFromArray [
 			["position", _place],
+			["jailPosition", _jailPosition],
 			["onSent", {
 				params ["_transmission"];
-				[_transmission get "position"] call EOT_fnc_raiseHeat;
+				["jailhouse", _transmission, _transmission get "jailPosition"] call EOT_fnc_adaptDistrict;
 				["MISSED", _transmission get "position", 0, 150, 600, createHashMapFromArray [["side", _transmission get "side"]]] call EOT_fnc_raiseAlert;
 			}]
 		]] call EOT_fnc_transmit;

@@ -122,6 +122,30 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	};
 	["disguise_challenge_runner", "alerts_have_a_limit", count (EOT_memory get "alerts") == EOT_maxAlerts] call _assert;
 
+	// --- What a district learns. Nobody lives in this corner of the map ---
+	private _levelsAt = {
+		params ["_place"];
+		EOT_adaptationCategories apply {
+			[_x, _place] call EOT_fnc_adaptationLevel
+		}
+	};
+	private _reportAll = {
+		params ["_isBase", "_categories"];
+		{
+			["LOCAL", objNull, "Test.", createHashMapFromArray [["isBase", _isBase], ["duration", 1], ["position", [200, 200, 0]], ["category", _x], ["onSent", {params ["_transmission"]; [_transmission get "category", _transmission] call EOT_fnc_adaptDistrict}]]] call EOT_fnc_transmit;
+		} forEach _categories;
+		sleep 4;
+	};
+	// Without a speaker and a base station the report breaks off
+	[false, EOT_adaptationCategories] call _reportAll;
+	["district_adaptation", "report_that_fails_teaches_nothing", ([[200, 200, 0]] call _levelsAt) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0], [[200, 200, 0]] call _levelsAt] call _assert;
+	[true, ["fuel"]] call _reportAll;
+	["district_adaptation", "report_moves_one_category", ([[200, 200, 0]] call _levelsAt) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0], [[200, 200, 0]] call _levelsAt] call _assert;
+	[true, EOT_adaptationCategories] call _reportAll;
+	["district_adaptation", "every_category_can_be_reported", ([[200, 200, 0]] call _levelsAt) isEqualTo [1, 1, 1, 1, 1, 1, 1, 1], [[200, 200, 0]] call _levelsAt] call _assert;
+	["district_adaptation", "next_district_learns_nothing", ([[200 + EOT_districtSize, 200, 0]] call _levelsAt) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0]] call _assert;
+	EOT_memory set ["districtAdaptation", createHashMap];
+
 	_guard = [_ground getPos [20, 0]] call _spawnGuard;
 	_player addWeaponGlobal "arifle_MX_F";
 	private _surrender = [_player] call EOT_fnc_playerState;

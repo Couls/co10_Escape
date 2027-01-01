@@ -44,15 +44,14 @@ EOT_fnc_chooseAwake = {
 	_awake
 };
 
-// Trouble that was reported, from 0 (none) to 2 (armed guards and searches)
-EOT_fnc_heatLevel = {
-	params ["_heat", "_elapsed"];
-	private _left = _heat - _elapsed / EOT_heatDecay;
-	switch (true) do {
-		case (_left <= 0): {0};
-		case (_left <= 1): {1};
-		default {2};
-	}
+/* What a district learns from a crime at one of its places. The power only matters for the fuel where there
+   are pumps that need it. */
+EOT_fnc_crimeCategory = {
+	params ["_isStation", "_hasPumps", "_isAboutSupply", "_look"];
+	if (_isStation || {_isAboutSupply && _hasPumps}) exitWith {
+		"fuel"
+	};
+	_look call EOT_fnc_loudCategory
 };
 
 // --- Records ---
@@ -156,29 +155,14 @@ EOT_fnc_findHub = {
 	_found
 };
 
-// --- What a district thinks and does ---
+// --- What people think in a district. What the army has learned there is in fn_memoryStore.sqf ---
 EOT_fnc_districtAt = {
 	params ["_position"];
 	private _name = [_position] call EOT_fnc_districtName;
 	if !(_name in EOT_districts) then {
-		EOT_districts set [_name, createHashMapFromArray [["reputation", 0], ["heat", 0], ["heatAt", time]]];
+		EOT_districts set [_name, createHashMapFromArray [["reputation", 0]]];
 	};
 	EOT_districts get _name
-};
-
-EOT_fnc_districtHeat = {
-	params ["_position"];
-	private _district = [_position] call EOT_fnc_districtAt;
-	[_district get "heat", time - (_district get "heatAt")] call EOT_fnc_heatLevel
-};
-
-// Only for something that was reported. Nobody knows about a crime that nobody saw
-EOT_fnc_raiseHeat = {
-	params ["_position", ["_amount", 1]];
-	private _district = [_position] call EOT_fnc_districtAt;
-	private _left = ((_district get "heat") - (time - (_district get "heatAt")) / EOT_heatDecay) max 0;
-	_district set ["heat", (_left + _amount) min 3];
-	_district set ["heatAt", time];
 };
 
 // From -4 to 4. People talk, but only within their district
@@ -398,7 +382,9 @@ EOT_fnc_wakePeople = {
 	_hub set ["clerk", _clerk];
 	(_hub get "people") pushBack _clerk;
 	[_clerk, "SHOP", "Owner", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
-	if (([_position] call EOT_fnc_districtHeat) >= 2) then {
+	private _isGuarded = (["loudMil", _position] call EOT_fnc_adaptationLevel) >= 2
+		|| {(_hub get "pumps") isNotEqualTo [] && {(["fuel", _position] call EOT_fnc_adaptationLevel) >= 2}};
+	if (_isGuarded) then {
 		[_hub, _position] call EOT_fnc_postGuards;
 	};
 };
@@ -475,22 +461,24 @@ EOT_fnc_findReporter = {
 	_witnesses param [0, objNull]
 };
 
-// [place, player, what is said about it]. Returns false when nobody saw anything
+// [place, player, what is said about it, is it about fuel or power]. Returns false when nobody saw anything
 EOT_fnc_reportCrime = {
-	params ["_hub", "_player", "_offence"];
+	params ["_hub", "_player", "_offence", ["_isAboutSupply", false]];
 	private _reporter = [_hub, _player] call EOT_fnc_findReporter;
 	if (isNull _reporter || {_hub get "isReporting"}) exitWith {
 		false
 	};
 	_hub set ["isReporting", true];
-	[_hub, _reporter, _offence, [_player] call EOT_fnc_describePerson, [_player] call EOT_fnc_readLook] spawn EOT_fnc_callForHelp;
+	private _look = [_player] call EOT_fnc_readLook;
+	private _category = [_hub get "isStation", (_hub get "pumps") isNotEqualTo [], _isAboutSupply, _look] call EOT_fnc_crimeCategory;
+	[_hub, _reporter, _offence, [_player] call EOT_fnc_describePerson, _look, _category] spawn EOT_fnc_callForHelp;
 	true
 };
 
 /* He waits until nobody points a gun at him, and then needs a few seconds on the phone. Turning back to
    him, stopping him or cutting the line in time means that nobody hears of it. */
 EOT_fnc_callForHelp = {
-	params ["_hub", "_reporter", "_offence", "_description", "_look"];
+	params ["_hub", "_reporter", "_offence", "_description", "_look", "_category"];
 	private _phone = _hub getOrDefault ["phone", objNull];
 	// A payphone needs the battery of the place, a cellphone does not
 	private _usesPayphone = !isNull _phone && {random 1 < 0.4};
@@ -510,7 +498,9 @@ EOT_fnc_callForHelp = {
 		private _text = format ["Reports of %1 %2, can anyone report? They describe %3.", _offence, _hub get "place", _description];
 		private _call = ["LOCAL", _reporter, _text, createHashMapFromArray [
 			["hub", _hub],
+			["position", [_hub get "position"] call EOT_fnc_quantizePosition],
 			["look", _look],
+			["category", _category],
 			["usesPayphone", _usesPayphone],
 			["isBroken", {
 				params ["_transmission"];
@@ -519,7 +509,7 @@ EOT_fnc_callForHelp = {
 			}],
 			["onSent", {
 				params ["_transmission"];
-				[_transmission get "hub", _transmission get "look"] call EOT_fnc_receiveCrime;
+				[_transmission] call EOT_fnc_receiveCrime;
 			}]
 		]] call EOT_fnc_transmit;
 		waitUntil {
@@ -533,10 +523,11 @@ EOT_fnc_callForHelp = {
 
 // What they know is the place and the clothes, and not where anybody is now
 EOT_fnc_receiveCrime = {
-	params ["_hub", "_look"];
-	private _position = [_hub get "position"] call EOT_fnc_quantizePosition;
-	["SIGHTING", _position, 0, 150, EOT_lookLifetime call EOT_fnc_randomBetween, createHashMapFromArray [["look", _look]]] call EOT_fnc_raiseAlert;
-	[_position] call EOT_fnc_raiseHeat;
+	params ["_transmission"];
+	private _hub = _transmission get "hub";
+	private _position = _transmission get "position";
+	["SIGHTING", _position, 0, 150, EOT_lookLifetime call EOT_fnc_randomBetween, createHashMapFromArray [["look", _transmission get "look"]]] call EOT_fnc_raiseAlert;
+	[_transmission get "category", _transmission] call EOT_fnc_adaptDistrict;
 	[_position, -2] call EOT_fnc_changeReputation;
 	[_hub, "Closed after the trouble."] call EOT_fnc_closeHub;
 	// Soldiers in the street are bad for everybody who lives by not being noticed

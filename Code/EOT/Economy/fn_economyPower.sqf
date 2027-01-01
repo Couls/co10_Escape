@@ -152,7 +152,7 @@ EOT_fnc_useGenerator = {
 		};
 		case "STOP": {
 			_hub set ["powerState", "OFF"];
-			[_hub, _player, "somebody who cut the power"] call EOT_fnc_reportCrime;
+			[_hub, _player, "somebody who cut the power", true] call EOT_fnc_reportCrime;
 		};
 		case "START": {
 			_hub set ["powerState", "RUNNING"];
@@ -176,7 +176,7 @@ EOT_fnc_useGenerator = {
 				if (_share < 1) exitWith {};
 				private _hub = _task get "hub";
 				_hub set ["powerState", "FAULTY"];
-				[_hub, _player, "sabotage"] call EOT_fnc_reportCrime;
+				[_hub, _player, "sabotage", true] call EOT_fnc_reportCrime;
 			}, _details] call EOT_fnc_offerTask;
 		};
 		case "REPAIR": {
@@ -297,7 +297,7 @@ EOT_fnc_usePump = {
 			params ["_player", "_task", "_share"];
 			if (_share <= 0) exitWith {};
 			private _hub = _task get "hub";
-			[_hub, _player, "somebody breaking into the pumps"] call EOT_fnc_reportCrime;
+			[_hub, _player, "somebody breaking into the pumps", true] call EOT_fnc_reportCrime;
 			if (_share >= 1) then {
 				_hub set ["unlockedUntil", time + 300];
 			};
@@ -346,7 +346,7 @@ EOT_fnc_endPumping = {
 		_hub set ["till", (_hub get "till") + _litres * _price];
 		[_player, -_litres * _price] call EOT_fnc_changeCash;
 	} else {
-		[_hub, _player, "a fuel theft"] call EOT_fnc_reportCrime;
+		[_hub, _player, "a fuel theft", true] call EOT_fnc_reportCrime;
 	};
 };
 

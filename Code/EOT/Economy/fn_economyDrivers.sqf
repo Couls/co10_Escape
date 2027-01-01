@@ -336,7 +336,7 @@ EOT_fnc_receivePhoneCall = {
 	params ["_transmission"];
 	private _position = _transmission get "position";
 	["SIGHTING", _position, 0, 150, EOT_lookLifetime call EOT_fnc_randomBetween, createHashMapFromArray [["look", _transmission get "look"]]] call EOT_fnc_raiseAlert;
-	[_position] call EOT_fnc_raiseHeat;
+	[(_transmission get "look") call EOT_fnc_loudCategory, _transmission] call EOT_fnc_adaptDistrict;
 	if ("vehicleKey" in _transmission) then {
 		private _headquarters = [A3E_VAR_Side_Ind] call EOT_fnc_headquartersOf;
 		private _lifetime = EOT_vehicleLifetime call EOT_fnc_randomBetween;
