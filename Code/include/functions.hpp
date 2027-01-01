@@ -323,22 +323,10 @@ class CfgFunctions
 	{
 		class DRN
 		{
-			class AmbientInfantry {};
-			class MoveInfantryGroup {};
-			class MonitorEmptyGroups {};
-			class PopulateLocation {};
-			class DepopulateLocation {};
-			class InitGuardedLocations {};
 			class InsertionTruck {};
-			class MilitaryTraffic {};
-			class MoveVehicle {};
 			class MotorizedSearchGroup {};
 			class SearchChopper {};
 			class SearchGroup {};
-			class PopulateAquaticPatrol {};
-			class DepopulateAquaticPatrol {};
-			class InitAquaticPatrolMarkers {};
-			class GarrisonUnits {};
 		};
 	};
 	class ATR
