@@ -4,6 +4,7 @@ class CfgFunctions
 	{
 		class Common
 		{
+			class findNightVision {};
 			class BootstrapEscape {
 	#ifndef A3E_EDITOR
 				preInit = 0; // 1 to call the function upon mission start, before objects are initialized. Passed arguments are ["preInit"]
@@ -44,7 +45,6 @@ class CfgFunctions
 			class FireSmokeFX {};
 			class initArsenal {};
 			class toggleEarplugs {};
-			class initVillageMarkers {};
 			class loadLocalClasses {};
 		};
 		class AI
@@ -116,6 +116,10 @@ class CfgFunctions
 		};
 		class Server
 		{
+			class watchEscapeStart {};
+			class startEscape {};
+			class createPrisonGuards {};
+			class setTimeOfDay {};
 			class addCentreArmour {};
 			class findDispersedPositions {};
 			class initServer {
