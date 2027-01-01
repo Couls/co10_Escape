@@ -81,6 +81,7 @@ Tests/run.sh rhs fight "-mod=@cba;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
 - **`stance` is `"UNDEFINED"` inside vehicles,** so conditions on it leave out crews.
 - **The player list can be empty** when everybody is dead. Handle that before using a position from it.
 - **With ACE and without it, being down uses the same flag,** `AT_Revive_isUnconscious`. Check that one and not ACE's own.
+- **Starting the escape makes everybody visible.** co10 clears the captive flag half a second after `A3E_EscapeHasStarted` is set. A test that hides the player has to wait until after that, or the enemy spots them fairly and it looks like cheating.
 - **The Mac version writes no `.rpt` log.** Test results travel through the player profile, which `Tests/run.sh` restores.
 - **Frame rates from tests are rough.** They depend on the display and on whatever else is running.
 
