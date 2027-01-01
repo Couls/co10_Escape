@@ -38,7 +38,14 @@
   "alone_means_solo_breakout",
   "long_text_is_split_at_spaces",
   "day_lasts_45_minutes",
-  "night_lasts_15_minutes"
+  "night_lasts_15_minutes",
+  "small_squad_does_not_assault",
+  "house_is_cleared_and_not_rushed",
+  "far_house_is_left_alone",
+  "open_ground_is_crossed_in_turns",
+  "nobody_bounds_at_close_range",
+  "ground_floor_comes_first",
+  "directions_meet_at_north"
  ],
  "probes": {
   "core_boot": [
@@ -76,6 +83,14 @@
    "memory_dies_with_the_witness",
    "wanted_vehicle_is_forgotten_in_time",
    "alerts_have_a_limit"
+  ],
+  "combat_tactics": [
+   "house_known_by_its_walls",
+   "rooms_are_searched",
+   "searchers_are_free_again",
+   "flankers_take_the_long_way",
+   "friend_in_the_line_stops_fire",
+   "near_miss_makes_him_move"
   ],
   "custody_jailhouse": [
    "jails_have_lockers",

@@ -35,6 +35,16 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Throw smoke in view of them. Kill a squad's leader in mid-sentence: no message.
 - [ ] Two squads at once: calls stay readable, and you can tell the squads apart by name. If it is too much, raise `EOT_callPause`.
 
+**Squads**
+- [ ] Hide in a house after being seen: some soldiers come in, the others shoot at the windows, and you hear them call it.
+- [ ] They clear the rooms and don't get stuck in doors. Afterwards they move on.
+- [ ] Hide unseen: a hunting squad sometimes looks into houses where it arrives, and not always into yours.
+- [ ] In the open at 50 to 200 m a squad sometimes comes closer in turns, one half shooting.
+- [ ] Flankers go round in an arc and not across your front.
+- [ ] Near misses send soldiers behind trees and rocks. Automatic fire brings "We are pinned down!".
+- [ ] Shoot the gunner of an emplacement: in a fight somebody else takes over the gun.
+- [ ] With LAMBS: flankers and entry teams don't stop half way. With two players, no more than one squad assaults at once.
+
 **Guards**
 - [ ] A challenge shows in amber at the bottom centre while radio traffic is showing at the left.
 - [ ] Hands up: ID check. Standing still: last warning, then arrest. Running: one shot into the air, then real ones.

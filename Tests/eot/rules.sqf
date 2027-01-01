@@ -7,7 +7,7 @@ if (isNil "EOT_gridSize") then {
 		call compile preprocessFileLineNumbers _x;
 	} forEach [
 		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioChatter.sqf",
-		"EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
+		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf",
 		"EOT\UI\fn_uiStrips.sqf"
 	];
@@ -56,4 +56,11 @@ private _check = {
 ["long_text_is_split_at_spaces", (["aaa bbb ccc", 7] call EOT_fnc_paginate) isEqualTo ["aaa bbb", "ccc"]] call _check;
 ["day_lasts_45_minutes", ([12, 6, 18] call EOT_fnc_clockSpeed) == 16] call _check;
 ["night_lasts_15_minutes", ([2, 6, 18] call EOT_fnc_clockSpeed) == 48] call _check;
+["small_squad_does_not_assault", ([true, 60, 3, 0] call EOT_fnc_chooseAssault) == ""] call _check;
+["house_is_cleared_and_not_rushed", ([true, 60, 6, 0] call EOT_fnc_chooseAssault) == "HOUSE"] call _check;
+["far_house_is_left_alone", ([true, 300, 6, 0] call EOT_fnc_chooseAssault) == ""] call _check;
+["open_ground_is_crossed_in_turns", ([false, 120, 6, 0] call EOT_fnc_chooseAssault) == "BOUND"] call _check;
+["nobody_bounds_at_close_range", ([false, 20, 6, 0] call EOT_fnc_chooseAssault) == ""] call _check;
+["ground_floor_comes_first", ([[[0, 0, 3], [9, 0, 0], [5, 0, 0]], [0, 0, 0]] call EOT_fnc_orderRooms) isEqualTo [[5, 0, 0], [9, 0, 0], [0, 0, 3]]] call _check;
+["directions_meet_at_north", [358, 3] call EOT_fnc_isSameDirection && {!([0, 20] call EOT_fnc_isSameDirection)}] call _check;
 diag_log "EOT_RULE|DONE|";

@@ -25,7 +25,7 @@ TESTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPOSITORY))
 import build  # noqa: E402
 
-TIME_LIMIT = 300
+TIME_LIMIT = 480
 SERVER_CONFIG = """hostname = "EscapeProbe";
 password = "{password}";
 maxPlayers = 4;

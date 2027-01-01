@@ -104,6 +104,37 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	};
 	["disguise_challenge_runner", "alerts_have_a_limit", count (EOT_memory get "alerts") == EOT_maxAlerts] call _assert;
 
+	// --- Fighting ---
+	private _house = ((nearestObjects [A3E_StartPos, ["House"], 3000]) select {[_x] call EOT_fnc_canBeCleared}) # 0;
+	private _rooms = _house buildingPos -1;
+	["combat_tactics", "house_known_by_its_walls", ([_rooms # 0] call EOT_fnc_houseAt) isEqualTo _house && {isNull ([_house getPos [80, 0]] call EOT_fnc_houseAt) || {([_house getPos [80, 0]] call EOT_fnc_houseAt) != _house}}, typeOf _house] call _assert;
+	private _squad = createGroup A3E_VAR_Side_Ind;
+	_squad setVariable ["DUO_exempt", true];
+	for "_number" from 1 to 6 do {
+		_squad createUnit [a3e_arr_Escape_InfantryTypes_Ind # 0, _house getPos [45, 0], [], 5, "FORM"];
+	};
+	_player setPosATL (_house getPos [400, 0]);
+	[_squad, units _squad, _house, false] spawn EOT_fnc_clearHouse;
+	["combat_tactics", "rooms_are_searched", [{(units _squad) findIf {private _soldier = _x; _rooms findIf {(_x distance _soldier) < 3} >= 0} >= 0}, EOT_assaultTime] call _waitFor, count _rooms] call _assert;
+	["combat_tactics", "searchers_are_free_again", [{(units _squad) findIf {_x getVariable ["EOT_isLent", false]} < 0}, EOT_assaultTime + 10] call _waitFor] call _assert;
+	private _enemyPosition = _ground getPos [150, 0];
+	private _corner = [_ground, _enemyPosition, _enemyPosition getPos [90, 90]] call EOT_fnc_flankCorner;
+	["combat_tactics", "flankers_take_the_long_way", (_corner distance2D _enemyPosition) > 85, _corner distance2D _enemyPosition] call _assert;
+	private _shooter = (units _squad) # 0;
+	{
+		_x disableAI "MOVE";
+		_x setPosATL (_ground getPos [5 + 5 * _forEachIndex, 0]);
+	} forEach units _squad;
+	["combat_tactics", "friend_in_the_line_stops_fire", !([_shooter, _ground getPos [100, 0]] call EOT_fnc_isLineClear) && {[_shooter, _ground getPos [100, 90]] call EOT_fnc_isLineClear}] call _assert;
+	// LAMBS has its own reactions, and then this one stays off
+	_shooter setVariable ["EOT_nextReaction", 0];
+	[_shooter, 1, _player] call EOT_fnc_reactToFire;
+	["combat_tactics", "near_miss_makes_him_move", (_shooter getVariable "EOT_nextReaction") > time] call _assert;
+	{
+		deleteVehicle _x;
+	} forEach units _squad;
+	_player setPosATL _ground;
+
 	// --- Custody ---
 	["custody_jailhouse", "jails_have_lockers", count EOT_jails >= 3 && {EOT_jails findIf {isNull (_x get "locker")} < 0}, count EOT_jails] call _assert;
 	_guard = [_ground getPos [5, 0]] call _spawnGuard;

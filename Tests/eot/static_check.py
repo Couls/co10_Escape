@@ -103,7 +103,7 @@ def check_changed_lines():
 
 def check_code(files):
     defined, used = set(), set()
-    registered = set(re.findall(r"class ((?:core|radio|memory|ops|custody|ui)[A-Z]\w+)", (REPOSITORY / "Code/include/functions.hpp").read_text()))
+    registered = set(re.findall(r"class ((?:core|radio|combat|memory|ops|custody|ui)[A-Z]\w+)", (REPOSITORY / "Code/include/functions.hpp").read_text()))
     for file in [*(REPOSITORY / "Code").rglob("*.sqf"), *EOT.glob("*.hpp")]:
         text = without_comments_and_strings(file.read_text(errors="replace"), keep_strings=True)
         used |= set(re.findall(r"EOT_fnc_\w+", re.sub(r"^EOT_fnc_\w+ =", "", text, flags=re.MULTILINE)))
