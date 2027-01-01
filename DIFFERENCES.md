@@ -125,7 +125,7 @@ A prisoner is booked for 12 seconds and asked three questions. Good papers and n
 
 **Pursuit.** The second report of a vehicle brings wire across a road ahead, the third one cars that ram, and an armed vehicle soldiers with launchers. Each has a limit for each quarter of the map and a pause of 7 to 10 minutes.
 
-**False calls.** They are judged by what the enemy knows, never by chance: a living post protests, somebody who sees you contradicts, an unknown name or a third call under the same one is asked for the code word. Masts give a direction that is 22 to 40 degrees off.
+**False calls.** They are judged by what the enemy knows, never by chance: a living post protests, somebody who sees you contradicts, an unknown name or a third call under the same one is asked for the code word. What they make of it you only hear on that net, and in a blind spot you hear nothing. Masts give a direction that is 22 to 40 degrees off.
 
 **RHS and ACE.** Dealers sell, and pursuers drive, what the lists of the loaded version contain. ACE Refuel has a hose at every pump of the map that never runs dry, so those are closed for ACE as well. ACE would kill soldiers who are knocked out, because this mission lets no wounded ones lie around, so it is allowed for that one soldier only. Shops sell ACE's bandages and water when ACE is loaded, and the actions are also in ACE's self-interaction menu.
 

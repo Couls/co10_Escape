@@ -252,6 +252,7 @@ EOT_provenReasons = ["was recognised", "fits a description", "drives a wanted ve
 EOT_spoofCooldown = [35, 15];          // seconds until the next one, and after one that was broken off
 EOT_spoofsPerName = 2;                 // calls under one name that are believed before they ask for the word
 EOT_callbackTime = 20;                 // seconds to answer
+EOT_replyTime = 3;                     // seconds until the others have answered
 EOT_bearingMemory = 300;               // seconds within which a second call gives a bearing
 EOT_checkInGain = 270;                 // seconds that a silent post gains
 EOT_holdOffTime = 150;                 // seconds that a search for prisoners pauses

@@ -118,12 +118,16 @@ EOT_fnc_viewSpoof = {
 		_bars = [_player, _netId, getPosATL _player] call EOT_fnc_measureSignal;
 	};
 	private _wait = ceil ((_state getOrDefault ["nextSpoof", 0]) - time) max 0;
+	private _isOff = (_state get "radioMode") == "OFF";
 	private _hasBook = count ([_player, _netId] call EOT_fnc_validCodebook) > 0;
 	private _lines = [
 		format ["On %1. Uplink: %2.", ([_state get "channel"] call EOT_fnc_netOnChannel) getOrDefault ["name", "a dead channel"], [_bars] call EOT_fnc_signalWord],
 		format ["You have to speak aloud. It can be heard %1 m away.", EOT_speakerGuardRange],
 		["No codebook: you can't answer if they ask you back.", "You have the codebook of this net."] select _hasBook
 	];
+	if (_isOff) then {
+		_lines = ["The radio is off."];
+	};
 	if (_netId == "OPS") then {
 		_lines pushBack "Nobody gets a boat or an aircraft by asking here.";
 	};
@@ -132,7 +136,7 @@ EOT_fnc_viewSpoof = {
 		["ACTION", "What", (EOT_spoofActions # _actionIndex) # 1, true],
 		["NAME", "As whom", _name, true],
 		["TARGET", "Where", _target # 0, true],
-		["SEND", "Press and speak", ["8 s", format ["wait %1 s", _wait]] select (_wait > 0), _wait == 0 && {_netId != ""}]
+		["SEND", "Press and speak", ["8 s", format ["wait %1 s", _wait]] select (_wait > 0), _wait == 0 && {_netId != ""} && {!_isOff}]
 	]]
 };
 
@@ -182,6 +186,7 @@ EOT_fnc_sendSpoof = {
 		["postId", _postId],
 		["identity", _identity],
 		["position", [_targetPosition] call EOT_fnc_quantizePosition],
+		["targetName", _targetName],
 		["isBroken", {
 			params ["_transmission"];
 			private _player = _transmission get "speaker";
@@ -201,6 +206,15 @@ EOT_fnc_sendSpoof = {
 	]] call EOT_fnc_transmit;
 };
 
+/* What the others think is only heard on their net, like everything else they say. Who has switched his receiver
+   off or stands in a blind spot does not get an answer. */
+EOT_fnc_replyOnNet = {
+	params ["_netId", "_text", ["_options", createHashMap]];
+	private _reply = createHashMapFromArray [["isBase", true], ["duration", EOT_replyTime]];
+	_reply merge [_options, true];
+	[_netId, objNull, _text, _reply] call EOT_fnc_transmit;
+};
+
 // The others make up their minds
 EOT_fnc_hearSpoof = {
 	params ["_transmission"];
@@ -209,11 +223,9 @@ EOT_fnc_hearSpoof = {
 	private _netId = _transmission get "net";
 	private _postId = _transmission get "postId";
 	private _position = getPosATL _player;
-	// Nobody answers somebody whom no mast carries
+	// Nobody answers somebody whom no mast carries. Silence is all he gets
 	private _bars = [_player, _netId, _position] call EOT_fnc_measureSignal;
-	if (_bars <= 0) exitWith {
-		[_player, "Only static. Nobody has heard you."] call EOT_fnc_informPlayer;
-	};
+	if (_bars <= 0) exitWith {};
 	private _spoofs = EOT_radio getOrDefault ["spoofs", createHashMap, true];
 	private _isOwnerListening = _postId != "" && {[_postId] call EOT_fnc_isPostManned};
 	// Somebody has them in sight at this very moment
@@ -238,13 +250,22 @@ EOT_fnc_hearSpoof = {
 			};
 		};
 		case "CALLBACK": {
-			_state set ["callback", createHashMapFromArray [["transmission", _transmission], ["until", time + EOT_callbackTime]]];
-			[_player, "Control here. Say again, who is this? Give me today's word."] call EOT_fnc_informPlayer;
-			[_player, [_player, "SPOOF"] call EOT_fnc_personalService] call EOT_fnc_sendView;
+			// The time to answer starts when the question has been asked
+			[_netId, "Control here. Say again, who is this? Give me today's word.", createHashMapFromArray [
+				["spoof", _transmission],
+				["onSent", {
+					params ["_question"];
+					private _transmission = _question get "spoof";
+					private _player = _transmission get "speaker";
+					if (isNull _player) exitWith {};
+					([_player] call EOT_fnc_playerState) set ["callback", createHashMapFromArray [["transmission", _transmission], ["until", time + EOT_callbackTime]]];
+					[_player, [_player, "SPOOF"] call EOT_fnc_personalService] call EOT_fnc_sendView;
+				}]
+			]] call EOT_fnc_replyOnNet;
 		};
 		default {
 			private _answer = ["Negative. We see them here.", format ["This is %1. Who is using our name?", [_postId] call EOT_fnc_callsignOfPost]] select _isOwnerListening;
-			[_netId, objNull, _answer, createHashMapFromArray [["isBase", true], ["duration", 3]]] call EOT_fnc_transmit;
+			[_netId, _answer] call EOT_fnc_replyOnNet;
 			[_player, _transmission] call EOT_fnc_blowSpoof;
 		};
 	};
@@ -253,7 +274,6 @@ EOT_fnc_hearSpoof = {
 // --- When they believe it ---
 EOT_fnc_believeSpoof = {
 	params ["_transmission"];
-	private _player = _transmission get "speaker";
 	private _postId = _transmission get "postId";
 	private _position = _transmission get "position";
 	private _spoofs = EOT_radio get "spoofs";
@@ -275,8 +295,17 @@ EOT_fnc_believeSpoof = {
 			["MISSED", _position, 0, 200, EOT_decoyTime, _details] call EOT_fnc_raiseAlert;
 		};
 	};
-	private _note = ["Understood, they say. But there was nothing to call off.", "Understood. They believe you."] select _isOfUse;
-	[_player, _note] call EOT_fnc_informPlayer;
+	private _name = "station";
+	if (_postId != "") then {
+		_name = [_postId] call EOT_fnc_callsignOfPost;
+	};
+	private _answer = switch (_transmission get "action") do {
+		case "CHECKIN": {["Understood, %1. We were not waiting for you.", "Good to hear you, %1. Carry on."] select _isOfUse};
+		case "DECOY": {"Understood, %1. All units near %2, have a look there."};
+		case "HOLDOFF": {["%1, there is no check open. Keep the net free.", "Understood, %1. The check is off."] select _isOfUse};
+		default {"Hold on, %1. Help is on its way to %2."};
+	};
+	[_transmission get "net", "Control: " + format [_answer, _name, _transmission get "targetName"]] call EOT_fnc_replyOnNet;
 };
 
 // A post that is silent counts as manned for a while longer
@@ -365,6 +394,7 @@ EOT_fnc_answerCallback = {
 		};
 		default {
 			_state deleteAt "callback";
+			[_transmission get "net", "Control: no word, no answer. That was none of ours. All stations, forget that last call."] call EOT_fnc_replyOnNet;
 			[_player, _transmission] call EOT_fnc_blowSpoof;
 		};
 	};
@@ -394,7 +424,6 @@ EOT_fnc_blowSpoof = {
 	{
 		(_x getOrDefault ["callsigns", createHashMap, true]) deleteAt _postId;
 	} forEach (values EOT_players);
-	[_player, "They don't believe you."] call EOT_fnc_informPlayer;
 	[_player, _netId] call EOT_fnc_takeBearing;
 	[getPosATL _player] call EOT_fnc_raiseHeat;
 	[_netId, false] call EOT_fnc_requestShift;
