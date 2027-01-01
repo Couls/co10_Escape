@@ -1,66 +1,28 @@
-params["_zoneIndex"];
+/* First visit to a military place: adds its guards. */
+params ["_zoneIndex"];
 
 private _zone = A3E_Zones select _zoneIndex;
 private _marker = _zone get "marker";
-private _area = _zone get "zonearea";
-private _side = _zone getorDefault ["side",A3E_VAR_Side_Ind];
-private _type = _zone get "type";
+private _side = _zone getOrDefault ["side", A3E_VAR_Side_Ind];
+private _squadCounts = createHashMapFromArray [
+	["COMCENTER", 4],
+	["AMMODEPOT", 3],
+	["MOTORPOOL", 3],
+	["MORTAR", 2],
+	["ROADBLOCK", 2]
+];
+private _squadCount = _squadCounts getOrDefault [_zone get "type", 3];
 
-_patrolCount = 3;
-switch(_type) do {
-	case "COMCENTER": {
-		_patrolCount = 4;
-	};
-	case "MORTAR": {
-		_patrolCount = 2;
-	};
-	case "AMMODEPOT": {
-		_patrolCount = 3;
-	};
-	case "MOTORPOOL": {
-		_patrolCount = 3;
-	};
-	case "ROADBLOCK": {
-		_patrolCount = 2;
-	};
+// Roadblocks already have the crews of their guns and vehicles
+private _groups = _zone getOrDefault ["groups", []];
+for "_squadNumber" from 1 to _squadCount do {
+	private _position = [_marker] call BIS_fnc_randomPosTrigger;
+	private _squad = [_position, _side, [] call A3E_fnc_getDynamicSquadSize] call A3E_fnc_spawnPatrol;
+	_groups pushBack _squad;
+	// Half of them start inside a building
+	[_squad, "GUARD", _marker, 50] call A3E_fnc_followRoutine;
 };
-
-//private _groups = [];
-//An unpopulated zone already may have units that were spawned in.
-private _groups = _zone getordefault ["groups",[]];
-
-private _buildingsPositions = [_x] call a3e_fnc_getBuildingsInMarker;
-[format["Found %1 enterable Buildings... in Zone %2",count(_buildingsPositions),_zoneIndex],["Spawning","Garisson"],[_buildingsPositions]] call a3e_fnc_log;
-
-//Spawn some random units in the buildings:
-private _guardCount = (2 max (_patrolCount/2)) min count(_buildingsPositions);
-
-private _possibleInfantryTypes = a3e_arr_Escape_InfantryTypes_Ind;
-if(_side == A3E_VAR_Side_Ind) then {
-	_possibleInfantryTypes = a3e_arr_Escape_InfantryTypes_Ind;
+if ((_zone get "type") == "COMCENTER") then {
+	_groups append ([getMarkerPos _marker] call A3E_fnc_addCentreArmour);
 };
-if(_side == A3E_VAR_Side_Opfor) then {
-	_possibleInfantryTypes = a3e_arr_Escape_InfantryTypes;
-};
-
-
-//General purpose patrol groups
-for "_x" from 1 to _patrolCount do {
-	private _pos = [_marker] call BIS_fnc_randomPosTrigger;
-	//private _unitCount = round((missionNamespace getvariable ["A3E_Param_EnemyFrequency",1])*2+(random(2)-1));
-	private _unitCount = [] call a3e_fnc_getDynamicSquadSize;
-	private _grp = [_pos,_side,_unitCount] call A3E_FNC_spawnPatrol;
-	_groups pushBack _grp;
-	//_grp setvariable ["A3E_PatrolZone_Index",_zoneIndex];
-	if(random 100 <= 70) then {
-		[_grp, _marker] call A3E_fnc_Guard;
-	} else {
-		[_grp, _marker] call A3E_fnc_GuardBuilding;
-	};
-};
-_zone set ["groups",_groups];
-
-
-
-
-//["Zone "+str _zoneIndex+" populated with "+str count(_groups)+" groups",["Zones","Spawning"]] call A3E_fnc_Log;
+_zone set ["groups", _groups];

@@ -50,6 +50,7 @@ class CfgFunctions
 		};
 		class AI
 		{
+			class guardWithVehicle {};
 			class RandomPatrolRoute {};
 			class EngageReportedGroup {};
 			class InCombat {};
@@ -122,6 +123,7 @@ class CfgFunctions
 		};
 		class Server
 		{
+			class addCentreArmour {};
 			class initServer {
                     preInit = 0; // 1 to call the function upon mission start, before objects are initialized. Passed arguments are ["preInit"]
                     postInit = 0; // 1 to call the function upon mission start, after objects are initialized. Passed arguments are ["postInit"]

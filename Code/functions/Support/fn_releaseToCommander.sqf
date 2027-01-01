@@ -9,7 +9,7 @@ if (_survivors isEqualTo []) exitWith {};
 
 _squad setVariable ["DUO_exempt", false];
 _squad setVariable ["DUO_strength", count _survivors];
-A3E_AmbientAIGroups = (missionNamespace getVariable ["A3E_AmbientAIGroups", []]) + [_squad];
+A3E_AmbientAIGroups pushBack _squad;
 
 private _contactIndex = DUO_contacts findIf {(_x get "id") == _contactId};
 if (_contactIndex < 0 && {DUO_contacts isNotEqualTo []}) then {

@@ -1,86 +1,49 @@
-params["_zoneIndex"];
+/* First visit to a village: adds enemy patrols and civilians. */
+params ["_zoneIndex"];
 
 private _zone = A3E_Zones select _zoneIndex;
 private _marker = _zone get "marker";
 private _area = _zone get "zonearea";
 
-private _sides = [A3E_VAR_Side_Ind,A3E_VAR_Side_Ind,A3E_VAR_Side_Ind];
-if(_zoneArea > 5000) then {
+// Larger villages also get soldiers of the main army
+private _sides = [A3E_VAR_Side_Ind, A3E_VAR_Side_Ind, A3E_VAR_Side_Ind];
+if (_area > 5000) then {
 	_sides pushBack A3E_VAR_Side_Opfor;
 };
 
+private _squadDensities = [0.01, 0.018, 0.029];
+private _spawnCountSetting = missionNamespace getVariable ["A3E_Param_VillageSpawnCount", 1];
+private _squadDensity = _squadDensities param [_spawnCountSetting - 1, 0.01];
+(getMarkerSize _marker) params ["_width", "_height"];
+private _villageSize = ceil (_squadDensity * sqrt _area) + round ((_width + _height) / 200);
 
-private _patrolsPerSqmSqrt = 0.01;
-private _spawnCount = missionNamespace getvariable ["A3E_Param_VillageSpawnCount",1];
-switch (_spawnCount) do
-{
-	case 1: // 1-2 players
-	{
-	   _patrolsPerSqmSqrt = 0.01;
-	};
-	case 2: // 3-5 players
-	{
-	   _patrolsPerSqmSqrt = 0.018;
-	};
-	case 3: // 6-8 players
-	{
-	   _patrolsPerSqmSqrt = 0.029;
-	};
-	default // 6-8 players
-	{
-		_patrolsPerSqmSqrt = 0.01;
-	};
+// Altis packs villages so tightly that several wake at once. Limit the squads in each, and keep a
+// village quiet when enough enemies are already near.
+private _squadCount = _villageSize min DUO_maxVillageSquads;
+private _nearbyEnemies = call DUO_fnc_countNearbyEnemies;
+if (_nearbyEnemies > DUO_maxInfantry * 0.6) then {
+	_squadCount = 1;
+};
+if (_nearbyEnemies > DUO_maxInfantry) then {
+	_squadCount = selectRandom [0, 0, 1];
 };
 
-private _edgeSum2 = ((getMarkerSize _marker # 0)+(getMarkerSize _marker # 1))/2;
-private _patrolCount = ceil(_patrolsPerSqmSqrt * sqrt(_area))+round(_edgeSum2/100);
-// Escape Duo: Altis packs villages so tightly that several wake at once. Limit the squads in
-// each, and keep a village quiet when enough enemies are already near.
-if (!isNil "DUO_enabled") then {
-	_patrolCount = _patrolCount min DUO_maxVillageSquads;
-	private _nearbyEnemies = call DUO_fnc_countNearbyEnemies;
-	if (_nearbyEnemies > DUO_maxInfantry * 0.6) then {
-		_patrolCount = 1;
-	};
-	if (_nearbyEnemies > DUO_maxInfantry) then {
-		_patrolCount = selectRandom [0, 0, 1];
-	};
-};
 private _groups = [];
-
-//General purpose patrol groups
-for "_x" from 1 to _patrolCount do {
-	private _pos = [_marker] call BIS_fnc_randomPosTrigger;
-	//private _unitCount = round((missionNamespace getvariable ["A3E_Param_EnemyFrequency",1])*2+(random(2)-1));
-	private _unitCount = [] call a3e_fnc_getDynamicSquadSize;
-	private _grp = [_pos,selectRandom _sides,_unitCount] call A3E_FNC_spawnPatrol;
-	_groups pushBack _grp;
-	_grp setvariable ["A3E_PatrolZone_Index",_zoneIndex];
-	[_grp, _marker] call A3E_fnc_Patrol;
-	[_grp] call A3E_fnc_TrackGroup_Add;
+for "_squadNumber" from 1 to _squadCount do {
+	private _position = [_marker] call BIS_fnc_randomPosTrigger;
+	private _squad = [_position, selectRandom _sides, [] call A3E_fnc_getDynamicSquadSize] call A3E_fnc_spawnPatrol;
+	_groups pushBack _squad;
+	[_squad, _marker] call A3E_fnc_Patrol;
 };
 
-
-
-//Spawn some civilians
-private _life = ceil(_patrolsPerSqmSqrt * sqrt(_area))+round(_edgeSum2/100); // civilians follow village size, not the number of squads
-if(_life > 2) then {
-
-	private _count = (_life)+selectRandom[-4,-3,-3,-2,-2,-2,-1,-1,0,0,0,0,0,1,1,1,1];
-	_count = 0 max _count;
-
-	for "_x" from 1 to (_count) do {
-		private _pos = [_marker] call BIS_fnc_randomPosTrigger;
-		private _grp = [_pos,selectRandom[1,1,1,1,1,2]] call A3E_FNC_spawnCivilianStroller;
-	
-		_groups pushBack _grp;
-		_grp setvariable ["A3E_PatrolZone_Index",_zoneIndex];
-		[_grp, _marker] call A3E_fnc_Stroll;
-		[_grp] call A3E_fnc_TrackGroup_Add;
+// Civilians follow the size of the village, not the number of squads
+if (_villageSize > 2) then {
+	private _civilianCount = 0 max (_villageSize + selectRandom [-4, -3, -3, -2, -2, -2, -1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 1]);
+	for "_civilianNumber" from 1 to _civilianCount do {
+		private _position = [_marker] call BIS_fnc_randomPosTrigger;
+		private _civilians = [_position, selectRandom [1, 1, 1, 1, 1, 2]] call A3E_fnc_spawnCivilianStroller;
+		_groups pushBack _civilians;
+		[_civilians, _marker] call A3E_fnc_Stroll;
 	};
 };
-
-_zone set ["groups",_groups];
-
-
-//["Zone "+str _zoneIndex+" populated with "+str count(_groups)+" groups",["Zones","Spawning"]] call A3E_fnc_Log;
+_zone set ["groups", _groups];

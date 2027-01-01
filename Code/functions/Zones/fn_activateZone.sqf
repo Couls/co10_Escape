@@ -1,28 +1,18 @@
-private _zoneIndex = _this select 0;
-["Activating zone " + str _zoneIndex,["Zones","Spawning"]] call a3e_fnc_log;
+/* Players are near: fills the zone on the first visit and brings its groups back on later ones. */
+params ["_zoneIndex"];
 
-_zone = A3E_Zones select _zoneIndex;
+private _zone = A3E_Zones select _zoneIndex;
+if (_zone get "active") exitWith {};
 
-private _active = _zone get "active";
-private _initialized = _zone get "initialized";
-if(!(_active)) then {
-	private _marker = _zone get "marker";
-	
-	_marker setMarkerColor "ColorYellow";
-	if(A3E_Debug) then {
-		_marker setMarkerAlpha 0.5;
-	} else {
-		_marker setMarkerAlpha 0;
-	};
-	
-	if(!_initialized) then {
-		private _onInit = _zone get "oninit";
-		[_zoneIndex] call (missionNamespace getvariable _onInit);
-		_zone set ["active",true];
-		_zone set ["initialized",true];
+["Activating zone " + str _zoneIndex, ["Zones", "Spawning"]] call A3E_fnc_log;
+private _marker = _zone get "marker";
+_marker setMarkerColor "ColorYellow";
+_marker setMarkerAlpha ([0, 0.5] select A3E_Debug);
 
-	} else {
-		[_zoneIndex] call A3E_fnc_DeserializeZoneGroups;
-		_zone set ["active",true];
-	};
+if (_zone get "initialized") then {
+	[_zoneIndex] call A3E_fnc_DeserializeZoneGroups;
+} else {
+	[_zoneIndex] call (missionNamespace getVariable (_zone get "oninit"));
+	_zone set ["initialized", true];
 };
+_zone set ["active", true];

@@ -2,6 +2,7 @@
 if (!isServer) exitWith {};
 call compile preprocessFileLineNumbers "duo_config.sqf";
 
+A3E_AmbientAIGroups = [];
 DUO_contacts = [];
 DUO_contactId = 0;
 DUO_alert = 0;
