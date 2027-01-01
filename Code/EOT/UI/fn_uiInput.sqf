@@ -107,8 +107,46 @@ EOT_fnc_setCuffed = {
 	params ["_isCuffed"];
 	EOT_isCuffed = _isCuffed;
 	player forceWalk _isCuffed;
+	[0] call EOT_fnc_setLoosened;
 	// Nobody can walk with raised hands, so a prisoner must not stay in that pose
 	[] spawn EOT_fnc_recoverPose;
+	if (_isCuffed) then {
+		[] spawn EOT_fnc_keepHandsTied;
+	};
+};
+
+// Hands together behind the back. The second one comes with ACE. A mission cannot add poses of its own
+EOT_cuffPoses = ["AmovPercMstpSnonWnonDnon_Ease", "ACE_AmovPercMstpScapWnonDnon"];
+
+EOT_fnc_findCuffPose = {
+	(EOT_cuffPoses select {isClass (configFile >> "CfgMovesMaleSdr" >> "States" >> _x)}) param [0, ""]
+};
+
+/* Arma has no walk with tied hands, and nobody can walk out of this pose by himself. So the prisoner
+   leaves it with the first step and goes back to it when he stands still. */
+EOT_fnc_keepHandsTied = {
+	private _pose = call EOT_fnc_findCuffPose;
+	if (_pose == "") exitWith {};
+	private _stillSince = time;
+	while {EOT_isCuffed && {alive player}} do {
+		private _isOnFoot = isNull objectParent player && {!([player] call EOT_fnc_isDown)};
+		private _isWalking = ["MoveForward", "MoveFastForward", "MoveSlowForward", "MoveBack", "TurnLeft", "TurnRight"] findIf {inputAction _x > 0} >= 0;
+		private _isPosed = animationState player == _pose;
+		if (!_isOnFoot || _isWalking) then {
+			_stillSince = time;
+		};
+		if (_isOnFoot && _isWalking && _isPosed) then {
+			[player, ""] remoteExec ["switchMove", 0];
+		};
+		if (!_isPosed && {time > _stillSince + 0.7}) then {
+			[player, _pose] remoteExec ["switchMove", 0];
+			_stillSince = time;
+		};
+		sleep 0.05;
+	};
+	if (animationState player == _pose) then {
+		[player, ""] remoteExec ["switchMove", 0];
+	};
 };
 
 // --- Captivity ---
