@@ -17,7 +17,9 @@ A fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape) for two pla
 
 **Clever does not mean deadly.** Aim and tactics are set separately, so a higher difficulty does not turn everyone into a sniper.
 
-**Sized for two.** Fewer, smaller groups; no new patrols in the middle of a fight or just after one; no roaming armour early on unless you carry a launcher. ACE treatment is open to both players, and you get a minute if you are both down.
+**Sized for two.** Fewer, smaller groups; no new patrols in the middle of a fight or just after one; no roaming armour early on unless you carry a launcher. ACE treatment is open to both players.
+
+**Going down works as in co10, with ACE as well.** Anything that would kill you puts you on the ground instead. You cannot be hurt there, the enemy ignores you, and you stay down until your teammate revives you, which takes 6 seconds next to you. If everybody is down, the mission is over. The lobby setting "View when you are down" picks first person only (the default), first and third person, or co10's free camera.
 
 All the numbers are in `Code/duo_config.sqf`.
 
