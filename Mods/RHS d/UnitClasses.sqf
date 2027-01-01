@@ -780,10 +780,9 @@ a3e_arr_AmmoDepotItems pushback ["rhs_acc_tgpa", 10, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_uuk", 10, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_dtk4short", 10, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_dtk1983", 10, 1, 3];
-a3e_arr_AmmoDepotItems pushback ["hlc_muzzle_545SUP_AK", 10, 1, 3];
+a3e_arr_AmmoDepotItems pushback ["rhs_acc_pbs4", 10, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_dtkakm", 10, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_dtk1l", 10, 1, 3];
-a3e_arr_AmmoDepotItems pushback ["hlc_muzzle_762SUP_AK", 10, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_tgpv", 10, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_tgpv2", 10, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhsgref_acc_zendl", 10, 1, 3];
@@ -799,9 +798,9 @@ a3e_arr_AmmoDepotItems pushback ["rhs_acc_rakursPM", 20, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_1p87", 20, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_dh520x56", 20, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_ekp8_18", 20, 1, 3];
-a3e_arr_AmmoDepotItems pushback ["rhs_acc_1pn29", 20, 1, 3];
-a3e_arr_AmmoDepotItems pushback ["rhs_acc_1pn63", 40, 1, 3];
-a3e_arr_AmmoDepotItems pushback ["rhs_acc_1pn78", 20, 1, 3];
+a3e_arr_AmmoDepotItems pushback ["rhs_acc_1pn34", 20, 1, 3];
+a3e_arr_AmmoDepotItems pushback ["rhs_acc_1pn93_1", 40, 1, 3];
+a3e_arr_AmmoDepotItems pushback ["rhs_acc_1pn93_2", 20, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_ekp1", 70, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_ekp8_02", 60, 1, 3];
 a3e_arr_AmmoDepotItems pushback ["rhs_acc_okp7_dovetail", 40, 1, 3];
@@ -863,9 +862,8 @@ a3e_arr_CivilianCarWeapons pushback [objNull, "SmokeShell", 5];
 
 // Here is a list of scopes:
 a3e_arr_Scopes = [
-	"rhs_acc_1pn29"
-	,"rhs_acc_1pn63"
-	,"rhs_acc_1pn78"
+	"rhs_acc_1pn34"
+	,"rhs_acc_1pn93_2"
 	,"rhs_acc_1pn93_1"
 	,"rhs_acc_ekp1"
 	,"rhs_acc_ekp8_02"
