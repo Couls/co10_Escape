@@ -1,4 +1,4 @@
-> **This is Escape Duo, an unofficial fork of co10 Escape** for two players on Altis with RHS and ACE. See [DUO.md](DUO.md) for what is different. The original readme follows.
+> **This is Escape Duo, an unofficial fork of co10 Escape** on Altis with RHS and ACE, tuned for two players and open to ten. See [DUO.md](DUO.md) for what is different. The original readme follows.
 
 # Arma 3 Mission: Co10 Escape
 

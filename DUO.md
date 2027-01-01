@@ -1,6 +1,6 @@
 # Escape Duo
 
-A fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape) for two players on Altis, built for RHS and ACE, with a new enemy AI. This is not the official mission, so please don't report its problems to the co10 authors.
+A fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape) on Altis, built for RHS and ACE, with a new enemy AI. It is tuned for two players and takes up to ten. This is not the official mission, so please don't report its problems to the co10 authors.
 
 ## What is different
 
@@ -17,7 +17,7 @@ A fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape) for two pla
 
 **Clever does not mean deadly.** Aim and tactics are set separately, so a higher difficulty does not turn everyone into a sniper.
 
-**Sized for two.** Fewer, smaller groups; no new patrols in the middle of a fight or just after one; no roaming armour early on unless you carry a launcher. ACE treatment is open to both players.
+**Tuned for two, scales to ten.** Two players meet fewer and smaller groups, no new patrols in the middle of a fight or just after one, and no roaming armour early on unless somebody carries a launcher. With every player who joins, squads get bigger, more of them roam and hunt, and reinforcements come sooner. A team that splits up is hunted in several places. It adapts during the game when somebody joins or leaves. ACE treatment is open to everybody.
 
 **Going down works as in co10, with ACE as well.** Anything that would kill you puts you on the ground instead. You cannot be hurt there, the enemy ignores you, and you stay down until your teammate revives you, which takes 6 seconds next to you. If everybody is down, the mission is over. The lobby setting "View when you are down" picks first person only (the default), first and third person, or co10's free camera.
 
@@ -31,12 +31,12 @@ All the numbers are in `Code/duo_config.sqf`.
 
 ## Playing
 
-Both players need the same version of Arma 3 and, for the RHS and ACE version, the same mods from the Steam Workshop: CBA_A3, ace, RHSAFRF, RHSUSAF, RHSGREF and RHSSAF.
+Everybody needs the same version of Arma 3 and, for the RHS and ACE version, the same mods from the Steam Workshop: CBA_A3, ace, RHSAFRF, RHSUSAF, RHSGREF and RHSSAF.
 
 - **Windows:** tick the mods in the Arma 3 Launcher.
 - **Mac:** there is no launcher, so the mods go in Steam's launch options as `-mod=folder;folder`. Use the Intel version of the game.
 
-The host needs the mission file in `MPMissions`. The other player downloads it on joining.
+The host needs the mission file in `MPMissions`. The others download it on joining.
 
 ## Licence and credits
 
