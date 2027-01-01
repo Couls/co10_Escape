@@ -1,6 +1,6 @@
 # Guide for AI agents
 
-Escape Duo is a fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape), a co-op mission for Arma 3. Players break out of a prison on Altis, find a map, hack a communications centre and reach extraction. This fork adds a new enemy AI, scales from 2 to 10 players, and is built for the RHS and ACE mods. `DUO.md` describes what players notice. This file is about working on the code.
+Escape Duo is a fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape), a co-op mission for Arma 3. Players break out of a prison on Altis, find a map, hack a communications centre and reach extraction. This fork adds a new enemy AI, scales from 2 to 10 players, and is built for the RHS and ACE mods. `DUO.md` describes what players notice, and `DIFFERENCES.md` compares the fork with co10. Update them when a change affects what they say. This file is about working on the code.
 
 Work happens on the `duo` branch. `upstream` is co10 Escape.
 

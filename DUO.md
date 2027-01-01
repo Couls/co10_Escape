@@ -4,6 +4,8 @@ A fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape) on Altis, b
 
 ## What is different
 
+This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two point by point.
+
 **The enemy only knows what it has seen, heard or been told.**
 
 - A squad that spots you needs time on the radio. Kill the man calling it in and only squads within shouting distance find out.
