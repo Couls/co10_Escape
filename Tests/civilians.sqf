@@ -46,6 +46,11 @@ _openGround = [_openGround # 0, _openGround # 1, 0];
 player setPosATL _openGround;
 private _civiliansOutside = [_openGround, 15] call _spawnCivilians;
 ["shot in the open", _civiliansOutside] call _shootAndWatch;
+{
+	deleteVehicle _x;
+} forEach _civiliansOutside;
+_civiliansOutside = [_openGround, 15] call _spawnCivilians;
+["another shot in the open", _civiliansOutside] call _shootAndWatch;
 
 // --- Whose kills count ---
 private _enemySquad = [_openGround getPos [300, 0], A3E_VAR_Side_Opfor, 2] call A3E_fnc_spawnPatrol;

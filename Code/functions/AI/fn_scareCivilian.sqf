@@ -7,13 +7,18 @@ if (_isOnFoot) then {
 	_house = [getPosATL _civilian] call A3E_fnc_findBuildingNearby;
 };
 private _refuge = _shooter getPos [500, _shooter getDir _civilian];
-private _isHouseOnTheWayOut = !isNull _house && {(_shooter distance2D _house) > (_shooter distance2D _civilian)};
+private _wayOut = (getPosATL _shooter) vectorFromTo (getPosATL _civilian);
+private _isHouseOnTheWayOut = !isNull _house && {
+	private _wayToHouse = (getPosATL _civilian) vectorFromTo (getPosATL _house);
+	(_wayOut vectorDotProduct _wayToHouse) > 0
+};
 if (_isHouseOnTheWayOut) then {
 	_refuge = selectRandom (_house buildingPos -1);
 };
 
 private _group = group _civilian;
-_group setBehaviour "AWARE";
+// Any other behaviour makes him run from cover to cover, sometimes towards the shooter
+_group setBehaviour "CARELESS";
 _group setSpeedMode "FULL";
 _civilian doMove _refuge;
 private _giveUpAt = time + 60;
