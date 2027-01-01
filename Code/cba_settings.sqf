@@ -5,7 +5,7 @@ force force ace_medical_statemachine_fatalInjuriesPlayer = 2;       // never
 force force ace_medical_statemachine_cardiacArrestTime = 3600;
 force force ace_medical_statemachine_cardiacArrestBleedoutEnabled = false;
 force force ace_medical_spontaneousWakeUpChance = 0;
-// With two players there is no spare medic, so nobody is locked out of treatment
+// A small team has no spare medic, so nobody is locked out of treatment
 force force ace_medical_treatment_medicEpinephrine = 0;
 force force ace_medical_treatment_medicMorphine = 0;
 force force ace_medical_treatment_medicIV = 0;

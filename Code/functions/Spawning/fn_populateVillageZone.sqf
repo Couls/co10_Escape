@@ -34,10 +34,10 @@ switch (_spawnCount) do
 
 private _edgeSum2 = ((getMarkerSize _marker # 0)+(getMarkerSize _marker # 1))/2;
 private _patrolCount = ceil(_patrolsPerSqmSqrt * sqrt(_area))+round(_edgeSum2/100);
-// Escape Duo: Altis packs villages so tightly that several wake at once. Two players get
-// at most two squads per village, and a quiet one when enough enemies are already near.
+// Escape Duo: Altis packs villages so tightly that several wake at once. Limit the squads in
+// each, and keep a village quiet when enough enemies are already near.
 if (!isNil "DUO_enabled") then {
-	_patrolCount = _patrolCount min 2;
+	_patrolCount = _patrolCount min DUO_maxVillageSquads;
 	private _nearbyEnemies = call DUO_fnc_countNearbyEnemies;
 	if (_nearbyEnemies > DUO_maxInfantry * 0.6) then {
 		_patrolCount = 1;

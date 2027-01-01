@@ -45,7 +45,8 @@ addMissionEventHandler ["EntityKilled", {
 [] spawn {
 	while {!(missionNamespace getVariable ["a3e_var_Escape_MissionComplete", false])} do {
 		sleep 10;
-		[] call DUO_fnc_updateCommander;
+		call DUO_fnc_scaleToPlayers;
+		call DUO_fnc_updateCommander;
 	};
 };
 

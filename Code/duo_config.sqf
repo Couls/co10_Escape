@@ -1,27 +1,40 @@
 // Escape Duo: every number that shapes the enemy AI, in one place. Server only.
 
-// --- Population, sized for two players ------------------------------------------------
-A3E_MaxAmbientAIGroups = 6;            // upstream: 15
-A3E_MaxMilitaryTrafficGroups = 2;      // upstream: 3
+// --- Scaling with the number of players -----------------------------------------------
+// Each setting moves evenly from its first value to its second as the team grows.
+// Squad size is not in here: the lobby setting "Enemy Squadsize" already follows the team.
+DUO_scalingRange = [2, 10];
+DUO_scaledSettings = [
+	// Name                          2 players  10 players
+	["A3E_MaxAmbientAIGroups",       6,         12],     // roaming squads
+	["A3E_MaxMilitaryTrafficGroups", 2,         4],      // military vehicles on the roads
+	["DUO_maxInfantry",              36,        90],     // no roaming squad spawns above this many enemies within 2 km
+	["DUO_quietAfterFight",          240,       60],     // seconds without new roaming squads after a fight
+	["DUO_armorGrace",               1200,      600],    // seconds before armour may roam if nobody carries a launcher
+	["DUO_maxHunterGroups",          3,         7],      // squads hunting the players at once
+	["DUO_maxContacts",              3,         5],      // places the enemy can keep track of
+	["DUO_reinforcementSize",        4,         8],      // soldiers in a reinforcement squad
+	["DUO_reinforcementCooldown",    600,       240]     // seconds between reinforcement squads
+];
+call DUO_fnc_scaleToPlayers;
+
+// --- Population -----------------------------------------------------------------------
+DUO_maxVillageSquads = 2;
 A3E_MinSpawnCircleDistance = 900;
 A3E_MaxSpawnCircleDistance = 1500;
-DUO_maxInfantry = 36;                  // no roaming group spawns above this many living enemies
-DUO_quietAfterFight = 240;             // seconds without new roaming groups after a fight
-DUO_armorGrace = 1200;                 // seconds before armour may roam if nobody carries a launcher
 
 // --- Shared picture of the players ----------------------------------------------------
-DUO_maxContacts = 3;
 DUO_contactLifetime = 420;             // seconds until an old sighting is forgotten
 DUO_maxSearchRadius = 450;             // metres
 DUO_alertPerReport = createHashMapFromArray [["SIGHT", 35], ["SOUND", 14], ["BODY", 22]];
 DUO_alertDecay = 0.15;                 // alert points lost per second...
 DUO_alertHold = 75;                    // ...starting this long after the last report
-DUO_alertSteps = [6, 35, 70];          // alert needed for one, two and three hunting groups
+// Alert needed for each hunting squad. Two players use the first three, larger teams also the rest
+DUO_alertSteps = [6, 35, 70, 20, 50, 85, 95];
 
 // --- Hunting --------------------------------------------------------------------------
 DUO_recruitRange = 1300;               // roaming groups answer a call within this distance
 DUO_zoneReach = 350;                   // garrison groups only leave their area by this much
-DUO_reinforcementCooldown = 600;       // seconds between reinforcement groups
 DUO_ambushTime = [70, 110, 160];       // how long a cut-off group lies in wait
 
 // --- Hearing --------------------------------------------------------------------------

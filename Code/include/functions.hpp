@@ -287,9 +287,11 @@ class CfgFunctions
 			class ableSoldiers {};
 			class canSpawnPatrol {};
 			class checkForBodies {};
+			class chooseContact {};
 			class chooseSearchPosition {};
 			class clientInit {};
 			class countNearbyEnemies {};
+			class countPlayers {};
 			class enemyGroups {};
 			class estimatePlayerPosition {};
 			class fallBack {};
@@ -307,6 +309,7 @@ class CfgFunctions
 			class restoreNormalBehaviour {};
 			class resumeOrders {};
 			class returnToPatrol {};
+			class scaleToPlayers {};
 			class setSoldierSkill {};
 			class shoutForHelp {};
 			class splitForFlanking {};
