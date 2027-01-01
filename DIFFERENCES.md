@@ -96,6 +96,16 @@ Altis only. Other maps in the repository play without it.
 
 **Calls in a fight.** They travel over Local Watch: contact, pinning, flanking with the direction they come from, smoke, falling back and regrouping, losses, losing you, and searching. Soldiers also call out what they see you do: going into a house, taking cover, running, getting into a vehicle, smoke, grenades, somebody going down. Only a soldier who sees it can call it. These calls tell you something, but they never tell headquarters anything.
 
+**Squads in a fight.** Besides pinning and flanking, a squad of four or more can:
+
+- clear a house within 150 m where it has seen you: up to four go in and take one room after the other, and the rest shoots at the windows
+- push forward in turns, at 45 to 220 m from you
+- send a man to an empty gun within 60 m
+
+Flankers take a wider way round that keeps away from your front. Hunters may search a house where they arrive. Nobody shoots through his own men on purpose. Soldiers go behind something when bullets come close. Only one squad assaults at once with two players, and three with ten. Nobody aims better than before.
+
+**LAMBS Danger** is optional. Its squad tactics stay off, because every squad has one boss, and so does its radio. What its soldiers do by themselves stays on, except while they carry out one of the tactics above. The ideas for these came from LAMBS, the code didn't.
+
 **Disguise.** What guards remember is clothes, faces and vehicles, not you. A change of clothes only fools those who didn't see it. A wanted vehicle stays wanted for 20 to 30 minutes.
 
 **Custody.** Arrest comes after a challenge, and an ID check can still get you out of it. Alone, you work 25 seconds on the cuffs while no guard looks. With teammates within 150 m you wait until they start a fight, and then it takes 5.
@@ -155,7 +165,7 @@ Villages hold at most two squads, where co10 adds more the larger the village is
 
 ## Performance and code
 
-- **Less code:** the scripts in `Code/` went from about 25,700 lines to 15,300, including the new enemy AI. Escape 2.0 adds about 5,000. Functions that nothing called are gone, and extraction, supply crates, patrols and radio reports exist once instead of in several copies.
+- **Less code:** the scripts in `Code/` went from about 25,700 lines to 15,300, including the new enemy AI. Escape 2.0 adds about 5,500. Functions that nothing called are gone, and extraction, supply crates, patrols and radio reports exist once instead of in several copies.
 - **Fewer things running:** one loop replaces 642 map triggers, and squads in buildings no longer leave scripts behind.
 - **Faster start:** without mods, ammo depots are ready in about 1.5 seconds instead of 5.
 - **Frame rate:** not compared, so we make no claim about it.

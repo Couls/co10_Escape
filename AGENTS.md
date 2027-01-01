@@ -27,6 +27,7 @@ Check every change against these:
 | `Code/duo_config.sqf` | Every number that shapes the enemy |
 | `Code/EOT/` | Escape 2.0, on Altis only. `Core/fn_coreInit.sqf` is the overview, and `config.sqf` has every number |
 | `Code/EOT/Radio/` | Nets, the queue of transmissions, the receiver, and the calls of squads in a fight |
+| `Code/EOT/Combat/` | Clearing houses, advancing in turns, the flankers' way round, reactions to near misses |
 | `Code/EOT/Memory/` | What guards, posts and headquarters remember about clothes, faces and vehicles |
 | `Code/EOT/Operations/` | Airfields, harbours, the ship, allied pickup, leads, and who has escaped |
 | `Code/EOT/Custody/` | Challenges, ID checks, jailhouses, breaking out, changing clothes |
@@ -130,6 +131,8 @@ Say which rung was really reached: OFFLINE (the first three), ENGINE-HEADLESS (t
 - **The Mac version writes no `.rpt` log.** Test results travel through the player profile, which `Tests/run.sh` restores.
 - **Frame rates from tests are rough.** They depend on the display and on whatever else is running.
 
+- **LAMBS Danger is GPL, this mission is APL-SA.** Take ideas from it, never code.
+- **LAMBS steers single soldiers even where its tactics are off.** `EOT_fnc_lendSoldiers` keeps it away from soldiers who carry out a tactic, and `DUO_fnc_restoreNormalBehaviour` gives them back. Every new tactic starts with `EOT_fnc_newTactic`, which stops the script of the last one.
 - **An `#include` in the middle of `description.ext` moves the lines of the HEMTT baseline.** Put new ones at the end.
 
 ## Code style

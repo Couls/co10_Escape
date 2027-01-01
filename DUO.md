@@ -33,6 +33,7 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 - There are three ways off the island: an aircraft from one of two guarded airfields, a boat or a scheduled ship from one of two harbours, or the allied pickup, with a choice of two landing zones. Papers, landmarks and radio traffic give leads, which are kept on the map under "Opportunities / Leads". Everybody escapes for himself.
 - **The radio is how you read the enemy.** Take one from a soldier and listen to three nets. A report takes eight seconds to get through, and killing the man who sends it stops it. In a fight the squads call out what they do and what they see: "Moving to flank, coming in from the west!" "He's taking cover in the house!" "They're throwing smoke!"
 - The radio opens as a handset of its own (Ctrl+Shift+O), with a list of channels, a signal meter and the last messages.
+- Squads clear houses room by room, push forward in turns while the other half shoots, and go round you in an arc. Hunters look into houses on their way. You hear all of it on the radio. [LAMBS Danger](https://github.com/nk3nny/LambsDanger) is optional: with it, single soldiers react even better.
 - Put on civilian clothes from a box, a pile or a body. Guards still notice weapons and running, and some of them remember your face.
 - A guard who stops you wants your hands up and your papers. Run, and there is one warning shot. Get arrested, and you end up in a jailhouse with your things in a locker outside.
 - Anything that takes time is a key you hold: cuffs, clothes, and calling for pickup. Let go and it stops.
@@ -79,4 +80,4 @@ The host needs the mission file in `MPMissions`. The others download it on joini
 
 Released under the [APL-SA licence](https://www.bohemia.net/community/licenses/arma-public-license-share-alike), like co10 Escape: non-commercial, Arma only, same licence for anything built on it.
 
-Original mission by Engima of Östgöta Ops. Ported to Arma 3 by Vormulac and HyperZ. co10 Escape by Captain P. Star (NeoArmageddon) and Scruffy; see `readme.md` for the full list of contributors.
+Original mission by Engima of Östgöta Ops. Ported to Arma 3 by Vormulac and HyperZ. co10 Escape by Captain P. Star (NeoArmageddon) and Scruffy; see `readme.md` for the full list of contributors. Some squad tactics of Escape 2.0 follow ideas of LAMBS Danger by nkenny and its contributors. None of its code is included.
