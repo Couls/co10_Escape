@@ -1,76 +1,75 @@
-params["_zoneIndex"];
-
-//["Starting serialization of zone "+str _zoneIndex,["Zones","Spawning","Serialization"]] call a3e_fnc_log;
+/* Remembers the groups of a zone and deletes them, so an empty place costs nothing. */
+params ["_zoneIndex"];
 
 private _zone = A3E_Zones select _zoneIndex;
-private _marker = _zone get "marker";
-private _groups = _zone get "groups";
-private _serializedGroups = [];
 
-
-{
-	private _grp = _x;
-	if(!isNull _grp) then {
-		private _vehicleList = [];
-		private _groupVehicles = [];
-		private _units  = [];
-		{
-			private _unit = createHashMap;
-			_unit set ["_class",typeof _x];
-			_unit set ["_pos",getposATL _x];
-			_unit set ["_dir",getdir _x];
-			_unit set ["_loadout",getUnitLoadout [_x,false]];
-			_unit set ["_rank",rank _x];
-			private _hdmg = getAllHitPointsDamage _x;
-			if((count _hdmg) >=3) then {
-				_unit set ["_dmg",getAllHitPointsDamage _x];
-			} else {
-				_unit set ["_dmg",getdammage _x];
-			};
-			if(vehicle _x != _x) then {
-				private _in = _vehicleList find (vehicle _x);
-				if(_in<0) then {
-					//Vehicle not yet serialized. Do it now!
-					private _v = vehicle _x;
-					private _veh = createHashMap;
-					_veh set ["_class",typeof _v];
-					_veh set ["_pos",getposATL _v];
-					_veh set ["_dir",getdir _v];
-					_veh set ["_fuel",fuel _v];
-					private _hdmg = getAllHitPointsDamage _v;
-					if((count _hdmg) >=3) then {
-						_veh set ["_dmg",getAllHitPointsDamage _v];
-					} else {
-						_veh set ["_dmg",getdammage _v];
-					};
-					_vehicleList pushBack _v;
-					_groupVehicles pushBack _veh;
-				};
-
-				_unit set ["_vehicleIndex",_in];
-				_unit set ["_vehiclePosition",assignedVehicleRole  _x];
-			};
-			_units pushBack _unit;
-		} foreach (units _x);
-		private _ser = createHashMap;
-		_ser set ["_homemarker",_marker];
-		_ser set ["_units",_units];
-		_ser set ["_vehicles",_groupVehicles];
-		_ser set ["_side",side _x];
-		_ser set ["_taskstate",[_x] call A3E_fnc_GetTaskState];
-		_serializedGroups PushBack _ser;
-
-		private _count = {alive _x} count (units _grp);
-		if(_count > 0) then {
-			{
-				deletevehicle _x;
-			} foreach (units _grp);
-			deletegroup _x;
-		};
-		{deletevehicle _x;} foreach _vehicleList;
-		["Group serialized and deleted",["Zones","Spawning","Serialization"]] call a3e_fnc_log;
+private _describeObject = {
+	params ["_object"];
+	private _hitPoints = getAllHitPointsDamage _object;
+	private _damage = damage _object;
+	if (count _hitPoints >= 3) then {
+		_damage = _hitPoints # 2;
 	};
-} foreach _groups;
+	createHashMapFromArray [
+		["class", typeOf _object],
+		["position", getPosATL _object],
+		["direction", getDir _object],
+		["damage", _damage]
+	]
+};
 
-_zone set ["serializedgroups",_serializedGroups];
-_zone set ["groups",[]];
+private _serializedGroups = [];
+{
+	private _group = _x;
+	private _soldiers = (units _group) select {
+		alive _x
+	};
+	private _hasLeftHome = (_group getVariable ["DUO_role", ""]) != "" || {([_group] call A3E_fnc_GetTaskState) == "ATTACK"};
+
+	switch (true) do {
+		case (isNull _group): {};
+		case (_soldiers isEqualTo []): {
+			_group deleteGroupWhenEmpty true;
+		};
+		case (_hasLeftHome): {
+			// On the players' trail or attacking the other army: it becomes a roaming squad for good
+			_group setVariable ["a3e_homeMarker", "noMarker"];
+			A3E_AmbientAIGroups pushBack _group;
+		};
+		default {
+			private _vehicles = [];
+			private _serializedSoldiers = _soldiers apply {
+				private _soldier = [_x] call _describeObject;
+				_soldier set ["loadout", getUnitLoadout [_x, false]];
+				_soldier set ["rank", rank _x];
+				_soldier set ["witnessId", _x getVariable ["EOT_witnessId", ""]];
+				if (!isNull objectParent _x) then {
+					_vehicles pushBackUnique objectParent _x;
+					_soldier set ["vehicleIndex", _vehicles find objectParent _x];
+					_soldier set ["vehicleRole", assignedVehicleRole _x];
+				};
+				_soldier
+			};
+			private _serializedVehicles = _vehicles apply {
+				private _vehicle = [_x] call _describeObject;
+				_vehicle set ["fuel", fuel _x];
+				_vehicle
+			};
+			_serializedGroups pushBack createHashMapFromArray [
+				["soldiers", _serializedSoldiers],
+				["vehicles", _serializedVehicles],
+				["side", side _group],
+				["taskState", [_group] call A3E_fnc_GetTaskState]
+			];
+
+			{
+				deleteVehicle _x;
+			} forEach (units _group + _vehicles);
+			deleteGroup _group;
+		};
+	};
+} forEach (_zone get "groups");
+
+_zone set ["serializedgroups", _serializedGroups];
+_zone set ["groups", []];
+["Zone " + str _zoneIndex + " serialized", ["Zones", "Spawning", "Serialization"]] call A3E_fnc_log;

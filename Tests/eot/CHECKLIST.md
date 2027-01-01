@@ -1,0 +1,87 @@
+# Escape 2.0: what a human has to check
+
+A server and a headless client cannot see the screen, hear a sound or feel whether a fight is fair. Play one
+round without mods and one with LAMBS. Set `EOT_traceInput = true` in `Code/EOT/config.sqf` first, and afterwards
+run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries were really used.
+
+**Menu and keys**
+- [ ] Every entry appears in the ordinary action menu, without holding Ctrl, and shows its key.
+- [ ] Raise hands: menu, Ctrl+H, and Ctrl+E during a challenge. Answers: [1] and [2].
+- [ ] Hold actions show their icon and key, fill up while you hold it, and break off when you let go: changing clothes,
+      working on the cuffs, the terminal, and a call for pickup by radio. The last one also from a driver's seat.
+
+**Radio window**
+- [ ] "Radio controls >" and Ctrl+Shift+O open it, Esc and the key close it. It fits on the screen at every interface size.
+- [ ] Scan fills the list, a double click or Tune changes the channel, and the mode that is on is lit.
+- [ ] The bars on its screen match those of the strip, and a message shows up in it while it is open.
+- [ ] Being arrested or knocked out closes it. So does losing the radio.
+- [ ] After a call for pickup it offers two landing zones, also to a player without a radio.
+
+**Clothes**
+- [ ] Change from a pile in a village, from a dead civilian, and from a box. The old clothes lie on the ground.
+- [ ] Pockets: part-used magazines keep their rounds, and nothing disappears.
+- [ ] Changing while a guard watches does not fool him. Changing out of sight does.
+
+**Radio messages**
+- [ ] The strip sits above the squad bar and is readable at your interface size. Five bars, never a fraction.
+- [ ] The click is quieter than your own footsteps. If not, lower `EOT_squelchVolume`.
+- [ ] Killing a soldier while he reports stops the report.
+- [ ] With the speaker on, a teammate without a radio nearby gets the message once, and a guard within 12 m reacts.
+
+**Calls in a fight**
+- [ ] Start a fight with a squad while tuned to Local Watch. Contact, flank and smoke calls come while it happens.
+- [ ] The direction in "coming in from the west" is where the flankers turn up.
+- [ ] Go into a house in view of a soldier: "He's taking cover in the house!". Go in unseen: no such call.
+- [ ] Throw smoke in view of them. Kill a squad's leader in mid-sentence: no message.
+- [ ] Two squads at once: calls stay readable, and you can tell the squads apart by name. If it is too much, raise `EOT_callPause`.
+
+**Squads**
+- [ ] Hide in a house after being seen: some soldiers come in, the others shoot at the windows, and you hear them call it.
+- [ ] They clear the rooms and don't get stuck in doors. Afterwards they move on.
+- [ ] While they clear it you hear: going in, going upstairs, found or clear. The calls match where they are.
+- [ ] While they push forward: "Cover us, we move up!", "Your turn!", and that they are close or get no further.
+- [ ] With LAMBS: calls about soldiers who panic, run away or check a body, and "We are pinned down!" under heavy fire.
+- [ ] Hide unseen: a hunting squad sometimes looks into houses where it arrives, and not always into yours.
+- [ ] In the open at 50 to 200 m a squad sometimes comes closer in turns, one half shooting.
+- [ ] Flankers go round in an arc and not across your front.
+- [ ] Near misses send soldiers behind trees and rocks. Automatic fire brings "We are pinned down!".
+- [ ] Shoot the gunner of an emplacement: in a fight somebody else takes over the gun.
+- [ ] With LAMBS: flankers and entry teams don't stop half way. With two players, no more than one squad assaults at once.
+
+- [ ] Raise your hands in front of a squad in a fight: "He's giving up!", and nobody says that he lost sight of you.
+- [ ] Two or more players: calls say "one of them" or a number, and report you when you split up.
+
+**Guards**
+- [ ] Surrender with a rifle on your back, in a uniform: the guard says once that you keep your hands up, comes over and
+      arrests you. Shoot instead, and they shoot back.
+- [ ] A challenge shows in amber at the bottom centre while radio traffic is showing at the left.
+- [ ] Hands up: ID check. Standing still: last warning, then arrest. Running: one shot into the air, then real ones.
+- [ ] A witness stares for about two seconds before he speaks, and stepping out of sight helps.
+
+**Custody**
+- [ ] Answer the guard with [1] or [2]: "You" and your words show first, his reply about three seconds later.
+- [ ] Arrested within 150 m of a jailhouse: you can walk in cuffs, the guard stays behind you and says which way.
+      Stand still, and he says it again. After 45 seconds without getting closer, the rest is skipped.
+- [ ] Driven to the jailhouse: the menu offers neither the driver's nor the gunner's seat, also after the driver was shot.
+      Cuffed by the roadside, you are put out of any driver's seat you take. Once it was stopped, teammates can drive it.
+- [ ] The same ride with a free teammate within a kilometre: no cut. The truck drives all the way, its radio call names the
+      jailhouse, and you walk the last metres. Shoot the driver, and the prisoner can be cut free by the roadside.
+- [ ] Go down alone with soldiers near, several times: mostly one of them comes, gets you up and arrests you, and your
+      things are in the locker. Nobody shoots you while you get up. Otherwise the mission ends as before.
+- [ ] Go down while a teammate still fights: nobody comes for you until they have lost sight of him. If he shoots at them
+      again, the guard leaves you. If he revives you first, the guard goes back to his squad.
+- [ ] In the cell you can walk as well. Standing still, in cuffs, your hands are together behind your back. The first
+      step is not delayed, you can turn round, and the pose is gone once the cuffs are off. Others see the same.
+- [ ] The cut to the jailhouse is short, and you arrive inside a building and not in a wall.
+- [ ] The locker holds everything that was taken.
+- [ ] "Work on the cuffs" shows the game's circle with the icon in the middle and the right key. It fills by a notch a
+      second, keeps its notches when you let go, and goes on from there. Stop one short, wait, and fill it: you are free.
+      In a fight it fills five times as fast, without letting go of the key.
+- [ ] A free teammate next to you cuts them off in two seconds, on the walk too. If a guard sees that, he shoots.
+- [ ] Knocked out in custody: you wake up, the view turns to the guard once, and no pose is stuck.
+- [ ] Load a save with your hands up: the pose is normal again.
+
+**Ways out**
+- [ ] The aircraft at the main airfield stands free and can take off. Boats float.
+- [ ] One player escapes by boat: he watches, the other plays on, and the mission ends properly afterwards.
+- [ ] Call for pickup, choose a zone, and let the helicopters be shot down. A second call works after a few minutes.

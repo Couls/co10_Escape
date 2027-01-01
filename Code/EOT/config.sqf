@@ -1,0 +1,142 @@
+// Escape 2.0: every number that shapes its systems, in one place. Runs on every machine before anything else.
+
+// Maps that Phase 1 supports. Everywhere else the mission plays as it did before
+EOT_worlds = ["altis"];
+// Logs whether an order came from the scroll wheel or a key. Anonymous, and off in public builds
+EOT_traceInput = false;
+
+// --- Clock ------------------------------------------------------------------------------
+EOT_dayLength = 2700;                  // seconds from sunrise to sunset
+EOT_nightLength = 900;
+
+// --- Precision of what the enemy is told ------------------------------------------------
+EOT_gridSize = 25;                     // metres
+EOT_headingStep = 45;                  // degrees
+
+// --- Orders to squads -------------------------------------------------------------------
+EOT_searchOrders = 3;                  // squads Escape 2.0 may send out at once, next to those of the commander
+EOT_searchOrderTime = 180;             // seconds until such a squad returns to its own orders
+
+// --- Fighting ---------------------------------------------------------------------------
+EOT_maxAssaults = [1, 3];              // squads that assault at once, for 2 and for 10 players
+EOT_assaultStrength = 4;               // soldiers a squad needs for it
+EOT_assaultTime = 75;                  // seconds until an assault is broken off
+EOT_houseRange = 150;                  // metres to a house that a squad clears...
+EOT_houseChance = 0.7;                 // ...and the chance that it does, each time it decides
+EOT_doorDistance = 4;                  // metres round a house that still count as inside
+EOT_maxRooms = 12;
+EOT_boundRange = [45, 220];            // metres to the enemy between which a squad pushes forward in turns
+EOT_boundChance = 0.35;
+EOT_boundLength = 28;                  // metres of one leg
+EOT_boundLegs = 6;
+EOT_searchChance = 0.6;                // chance that hunters search a house where they arrive
+EOT_searchDistance = 35;               // metres
+EOT_searchedTime = 600;                // seconds until the same house is searched again
+EOT_coverDistance = 12;                // metres a soldier goes for cover when bullets come close
+EOT_gunDistance = 60;                  // metres to an empty gun that somebody takes over
+
+// --- Memory -----------------------------------------------------------------------------
+EOT_maxWitnesses = 256;
+EOT_maxAlerts = 12;
+EOT_maxVehicles = 64;
+EOT_lookLifetime = [480, 720];         // seconds a wanted outfit is remembered
+EOT_vehicleLifetime = [1200, 1800];    // seconds a wanted vehicle is remembered
+EOT_runnerLifetime = 165;              // seconds of a runner alert
+EOT_runnerRadius = [120, 1.75, 500];   // metres at first, metres more per second, metres at most
+EOT_breakoutLifetime = 1200;           // seconds that a missing-prisoner check lasts
+EOT_breakoutRadius = 1500;             // metres around the jailhouse in which guards check people
+EOT_plateDistance = 18;                // metres at which a number plate can be read
+// Which alerts are forgotten first when there are too many
+EOT_alertPriority = createHashMapFromArray [["SIGHTING", 1], ["MISSED", 2], ["VEHICLE", 3], ["RUNNER", 4], ["BREAKOUT", 5]];
+
+// --- Eyes of the guards -----------------------------------------------------------------
+EOT_guardSight = 120;                  // metres at which guards look at people in civilian clothes
+EOT_hostileTime = 60;                  // seconds without being seen before civilian clothes work again
+EOT_challengeDistance = 45;            // metres at which a guard stops somebody
+EOT_suspicionLimit = 60;
+EOT_suspicionDecay = 4;                // points per second
+EOT_doubleTake = [1.5, 2.5];           // seconds a witness stares before he speaks
+EOT_clearedTime = 600;                 // seconds that a clean ID check counts at the same post
+
+// --- Challenge and custody --------------------------------------------------------------
+EOT_warningTime = 3;                   // seconds until the last warning...
+EOT_refusalTime = 5;                   // ...and from there until standing still counts as refusing
+EOT_changingTime = 4;                  // seconds to change clothes
+EOT_arrestDistance = 3.5;              // metres
+EOT_boltDistance = 12;                 // metres away from the spot of the challenge
+EOT_answerPatience = 20;               // seconds a guard waits for an answer
+EOT_answerPause = 3;                   // seconds he thinks about it
+EOT_footEscortDistance = 150;          // metres to a jailhouse that are walked
+EOT_escortReminder = 12;               // seconds without getting closer until the guard says so
+EOT_escortPatience = 45;               // the same until the rest of the walk is skipped
+EOT_departureTime = 12;                // seconds of driving before the cut to the jailhouse, if nobody is near
+EOT_interceptDistance = 1000;          // metres within which a free teammate rules out the cut
+EOT_arrivalDistance = 60;              // metres to the jailhouse at which the prisoner gets out and walks
+EOT_breakdownTime = 90;                // seconds without moving until the vehicle counts as stopped
+EOT_captureChance = 0.6;               // that guards want a player alive, decided each time he goes down
+EOT_captureDistance = 150;             // metres from which a guard goes to somebody who is down
+EOT_captureCalm = 15;                  // seconds without seeing another player before he goes
+EOT_captureTime = 90;                  // seconds he has to get there
+EOT_captureHope = 30;                  // seconds the mission waits for a guard when everybody is down
+EOT_teammateDistance = 150;            // metres within which a free teammate counts as being there for a rescue
+EOT_cuffNotches = 24;                  // notches of the game's circle. Each takes a second of unwatched work
+EOT_rescueNotches = 5;                 // notches a second in the chaos of a rescue
+EOT_untieTime = 2;                     // seconds a teammate needs to cut them off...
+EOT_untieDistance = 3;                 // ...and how near he has to be, in metres
+EOT_separationTime = 90;               // seconds without a guard before custody ends
+EOT_wakeUnderGuardTime = 30;           // seconds until a prisoner who was knocked out wakes up
+EOT_wakeGuardDistance = 40;            // metres
+EOT_wakeSettleTime = 1.1;              // seconds of calm before the camera turns
+
+// --- Radio ------------------------------------------------------------------------------
+EOT_transmitTime = 8;                  // seconds to finish a transmission
+EOT_sightlineGrace = 3;                // seconds a reporter may lose sight of his target
+EOT_maxTransmitting = 24;
+EOT_maxWaiting = 24;
+EOT_radioLogSize = 40;
+EOT_localRange = 3500;                 // metres
+EOT_uplinkRange = 12000;
+EOT_blindRadius = 1500;                // metres around a destroyed mast without any uplink
+EOT_shiftWarning = 20;                 // seconds between the warning and the new channel
+EOT_shiftCooldown = 600;               // seconds between two changes of one net
+EOT_checkInDelay = [90, 120];          // seconds until silence at a post is noticed
+EOT_speakerGuardRange = 12;            // metres
+EOT_speakerTeamRange = 10;
+EOT_squelchVolume = 0.12;
+// Calls between the squads in a fight
+EOT_callTime = 2;                      // seconds to shout one
+EOT_callPause = 4;                     // seconds between two calls of one squad
+EOT_callRepeatTime = 25;               // seconds until a squad repeats the same call
+EOT_callRepeatTimeMany = 12;           // the same for what one of several enemies does
+EOT_callMemory = 30;                   // seconds during which a squad counts an enemy it has seen
+EOT_callSightDistance = 200;           // metres at which a soldier in a fight makes out what is thrown
+EOT_callLifetime = 6;                  // seconds until such a call is too old to be shown
+// The places whose silence is noticed
+EOT_postNames = createHashMapFromArray [
+	["COMCENTER", "communications centre"], ["AMMODEPOT", "depot"], ["MOTORPOOL", "motor pool"], ["MORTAR", "mortar site"],
+	["ROADBLOCK", "roadblock"], ["AIRFIELD", "airfield"], ["AIRSTRIP", "airstrip"], ["HARBOUR", "harbour"], ["JAILHOUSE", "jailhouse"]
+];
+
+// --- Operations -------------------------------------------------------------------------
+EOT_aircraftTypes = ["C_Heli_Light_01_civil_F", "I_Heli_light_03_unarmed_F", "I_Heli_Transport_02_F", "O_Heli_Light_02_unarmed_F"];
+EOT_boatTypes = ["C_Boat_Civil_01_F", "C_Rubberboat"];
+EOT_vesselTypes = ["C_Boat_Transport_02_F", "C_Boat_Civil_01_F"];
+EOT_fuelShare = [0.25, 0.45];
+EOT_airfieldSpacing = 3000;            // metres between the two airfields, and to the prison
+EOT_harbourSpacing = 4000;
+EOT_harbourDepth = -2.1;               // metres
+EOT_seaLaneLength = 1500;
+EOT_airCorridor = [40, 2500];          // metres above ground, metres beyond the coast
+EOT_seaCorridor = 1500;                // metres beyond the coast
+EOT_corridorHalfWidth = 60;            // degrees
+EOT_sailingWindow = [2700, 3600];      // seconds until a sailing
+EOT_pickupHold = 25;                   // seconds at the console or radio
+EOT_pickupDelay = [180, 360];
+EOT_pickupCooldown = [180, 300];
+EOT_relayRange = 6000;                 // metres to a working mast for calling from a vehicle or backpack radio
+EOT_boardingTime = 60;                 // seconds the pickup waits for others close by
+EOT_laundryCount = 24;
+EOT_civilianUniforms = [
+	"U_C_Poloshirt_blue", "U_C_Poloshirt_burgundy", "U_C_Poloshirt_stripped", "U_C_Poloshirt_tricolour",
+	"U_C_Poloshirt_salmon", "U_C_Poloshirt_redwhite", "U_C_Poor_1", "U_C_WorkerCoveralls", "U_C_HunterBody_grn"
+];

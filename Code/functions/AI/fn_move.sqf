@@ -1,34 +1,28 @@
-private["_group","_position","_type","_formation","_speed","_combatmode","_onComplete","_script","_marker","_markername"];
+/* Sends a group somewhere with a single waypoint. The code in _onArrival runs on the server when it gets there. */
+params [
+	"_group",
+	"_position",
+	["_type", "MOVE"],
+	["_formation", "COLUMN"],
+	["_speed", "LIMITED"],
+	["_behaviour", "SAFE"],
+	["_onArrival", ""]
+];
 
-_group = [_this,0,grpNull,[grpNull]] call bis_fnc_param;
-_position = [_this,1,[0,0,0],[[]]] call bis_fnc_param;
-_type = [_this,2,"MOVE",[""]] call bis_fnc_param;
-_formation = [_this,3,"COLUMN",[""]] call bis_fnc_param;
-_speed = [_this,4,"LIMITED",[""]] call bis_fnc_param;
-_combatmode = [_this,5,"SAFE",[""]] call bis_fnc_param;
-_onComplete = [_this,6,"",[""]] call bis_fnc_param;
-
+_group setVariable ["A3E_orderNumber", (_group getVariable ["A3E_orderNumber", 0]) + 1];
 (units _group) doFollow (leader _group);
 
-if(count (waypoints _group) <= 1) then {
-	_group addWaypoint [[0,0,0], 1];
+if (count waypoints _group <= 1) then {
+	_group addWaypoint [[0, 0, 0], 1];
 };
-
-
-[_group, 1] setWaypointPosition [_position, 1];
-[_group, 1] setWaypointBehaviour _combatmode;
-[_group, 1] setWaypointSpeed _speed;
-[_group, 1] setWaypointFormation _formation;
-[_group, 1] setWaypointType _type;
-
-if(vehicle (leader _group) != (leader _group)) then {
-	[_group, 1] setWaypointCompletionRadius 25;
-} else {
-	[_group, 1] setWaypointCompletionRadius 10;
-};
-
-
-[_group, 1] setWaypointStatements ["true", _onComplete];
-_group setCurrentWaypoint [_group, 1];
-//Return Waypoint
-[_group, 1];
+private _waypoint = [_group, 1];
+_waypoint setWaypointPosition [_position, 1];
+_waypoint setWaypointBehaviour _behaviour;
+_waypoint setWaypointSpeed _speed;
+_waypoint setWaypointFormation _formation;
+_waypoint setWaypointType _type;
+_waypoint setWaypointCompletionRadius ([10, 25] select (!isNull objectParent leader _group));
+// Arma runs these statements on every player's machine
+_waypoint setWaypointStatements ["true", format ["if (isServer) then {%1};", _onArrival]];
+_group setCurrentWaypoint _waypoint;
+_waypoint

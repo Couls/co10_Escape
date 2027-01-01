@@ -2,15 +2,13 @@ private["_zoneIndex"];
 
 
 // ### Basic bootstrap and definitions ###
-if(isNil("A3E_ZoneIndex")) then {
-	A3E_ZoneIndex = 0;
-	_zoneIndex = 0;
-} else {
-	A3E_ZoneIndex = A3E_ZoneIndex + 1;
+// Escape 2.0: several scripts create zones at the same time. isNil runs this without a break, so no two get the same number
+isNil {
+	A3E_ZoneIndex = (missionNamespace getVariable ["A3E_ZoneIndex", -1]) + 1;
 	_zoneIndex = A3E_ZoneIndex;
-};
-if(isNil("A3E_Zones")) then {
-	A3E_Zones = [];
+	if (isNil "A3E_Zones") then {
+		A3E_Zones = [];
+	};
 };
 params["_shape","_onInit",["_type","Default"]];
 

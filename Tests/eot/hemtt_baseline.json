@@ -1,0 +1,226 @@
+[
+ {
+  "level": "error",
+  "code": "L-S08",
+  "message": "format string: unused args [used \"%0\", passed 1]",
+  "file": "Revive/functions/HSC/fn_updateText.sqf",
+  "line": 7
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_About.hpp",
+  "line": 38
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_About.hpp",
+  "line": 119
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_Keybindings.hpp",
+  "line": 44
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_Keybindings.hpp",
+  "line": 72
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_Main.hpp",
+  "line": 5
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_Main.hpp",
+  "line": 512
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_Main.hpp",
+  "line": 608
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_Main.hpp",
+  "line": 625
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_Main.hpp",
+  "line": 642
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_Main.hpp",
+  "line": 659
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "Scripts/outlw_magRepack/Configs/MagRepack_Dialog_Main.hpp",
+  "line": 677
+ },
+ {
+  "level": "error",
+  "code": "L-S08",
+  "message": "format string: undefined tokens [used \"%3\", passed 2]",
+  "file": "Scripts/outlw_magRepack/Scripts/MagRepack_Main.sqf",
+  "line": 208
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 6
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 13
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 56
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 57
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 58
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 63
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 65
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 70
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 71
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 72
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 77
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 79
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 117
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 122
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 157
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 171
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 184
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 198
+ },
+ {
+  "level": "error",
+  "code": "L-C01",
+  "message": "property's value could not be parsed",
+  "file": "description.ext",
+  "line": 223
+ }
+]

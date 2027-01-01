@@ -1,36 +1,16 @@
-params["_markerNo","_extractionType"];
-diag_log format["fn_CreateExtractionPoint: Type is %1",_extractionType];
+/* Places an invisible target that waits for the players' smoke, and two landing spots. */
+params ["_markerNumber", "_extractionType"];
 
-private _markertype = "air";
-switch (_extractionType) do {
-		case "air": {
-			_markertype = "A3E_HeliExtractionPos";
-		};
-		case "sea": {
-			_markertype = "A3E_BoatExtractionPos";
-		};
-		case "land": {
-			_markertype = "A3E_CarExtractionPos";
-		};
-		case "old": {
-			_markertype = "A3E_ExtractionPos";
-		};
-};
-	
-private _markerName = _markertype + str _markerNo;
-private _markerName2 = _markertype + str _markerNo + "_1";
+private _markerPrefixes = createHashMapFromArray [
+	["air", "A3E_HeliExtractionPos"],
+	["sea", "A3E_BoatExtractionPos"],
+	["land", "A3E_CarExtractionPos"],
+	["old", "A3E_ExtractionPos"]
+];
+private _markerName = (_markerPrefixes get _extractionType) + str _markerNumber;
+"Land_HelipadEmpty_F" createVehicle (getMarkerPos _markerName);
+"Land_HelipadEmpty_F" createVehicle (getMarkerPos (_markerName + "_1"));
 
-
-private _location = "Land_HelipadEmpty_F" createvehicle (getMarkerPos _markerName);
-private _location2 = "Land_HelipadEmpty_F" createvehicle (getMarkerPos _markerName2);
-private _location3 = "Land_TacticalBacon_F" createvehicle (getMarkerPos _markerName);
-
-//_location setvariable ["A3E_ExtractionOnStandby",true];
-
-//private _isWater = surfaceIsWater (getMarkerPos _markerName);
-
-private _code = compile format["[%1,""%2"",_this] call A3E_fnc_firedNearExtraction;",_markerNo,_extractionType];
-
-_location3 addeventhandler["firedNear",_code];
-diag_log format["fn_CreateExtractionPoint: eventhandler added at %1",(getpos _location)];
-diag_log format["%1",(str _code)];
+private _smokeTarget = "Land_TacticalBacon_F" createVehicle (getMarkerPos _markerName);
+_smokeTarget addEventHandler ["FiredNear", compile format ["[%1, ""%2"", _this] call A3E_fnc_firedNearExtraction;", _markerNumber, _extractionType]];
+diag_log format ["fn_CreateExtractionPoint: %1 is ready for smoke", _markerName];

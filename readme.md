@@ -1,3 +1,5 @@
+> **This is Escape Duo, an unofficial fork of co10 Escape** on Altis with RHS and ACE, tuned for two players and open to ten. See [DUO.md](DUO.md) for how it plays and [DIFFERENCES.md](DIFFERENCES.md) for a full comparison. The original readme follows.
+
 # Arma 3 Mission: Co10 Escape
 
 This Arma3 mission is the official successor of the original Escape mission from Arma 2, which was the first of its kind. The name is always prefixed with "co10" to differentiate it from the "Escape from XXX" missions that were released with Arma 3 by Bohemia Interactive.

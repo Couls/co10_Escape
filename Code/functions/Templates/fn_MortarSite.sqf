@@ -8,6 +8,7 @@ if(isNil("A3E_MortarMarkerNumber")) then {
 _number = A3E_MortarMarkerNumber;
 
 _position = [_this,0] call bis_fnc_param;
+private _gunnerSide = _this param [1, A3E_VAR_Side_Opfor];
 
 
 
@@ -36,7 +37,7 @@ _obj setdir _dir;
 _obj setpos _objpos;
 _objpos = _position vectoradd [-0.105957,-0.183716,0.0648341];
 _obj = createVehicle [a3e_arr_MortarSite select(floor(random(count(a3e_arr_MortarSite)))), _objpos, [], 0, "NONE"];
-_gunner = [_obj,A3E_VAR_Side_Opfor] spawn A3E_fnc_AddStaticGunner; 
+_gunner = [_obj, _gunnerSide] spawn A3E_fnc_AddStaticGunner; 
 a3e_var_artillery_units pushBack _obj;
 _dir = 180.555;
 _obj setdir _dir;

@@ -1,34 +1,20 @@
-private _worldCenter = worldSize / 2;
-//systemchat "Reset detection triggers";
+/* Lets Arma watch whether the sides of a headquarters detect players. Each trigger fires once, so this
+   is called again after every report. */
+params ["_headquarters"];
 
+{
+	deleteVehicle _x;
+} forEach (_headquarters get "detectionTriggers");
+_headquarters set ["isReporting", false];
 
-missionNamespace setvariable ["A3E_var_PlayerCanBeDetected",true];
-
-private _opforTrigger = missionNamespace getVariable["A3E_OpforDetectionTrigger",objNull];
-	
-if(!isNull _opforTrigger) then {
-	deletevehicle _opforTrigger;
-};	
-	
-_opforTrigger = createTrigger["EmptyDetector", [_worldCenter, _worldCenter, 0],false];
-_opforTrigger setTriggerInterval 5;
-_opforTrigger setTriggerArea[_worldCenter, _worldCenter, 0, true];
-_opforTrigger setTriggerActivation[A3E_VAR_Side_Blufor_Str, A3E_VAR_Side_Opfor_Str+" D", false];
-_opforTrigger setTriggerStatements["this && A3E_var_PlayerCanBeDetected", format["[""%1""] spawn A3E_FNC_ReportToHQ;",str A3E_VAR_Side_Opfor], ""];
-
-missionNamespace setVariable["A3E_OpforDetectionTrigger",_opforTrigger];
-
-
-private _indepTrigger = missionNamespace getVariable["A3E_IndepDetectionTrigger",objNull];
-	
-if(!isNull _indepTrigger) then {
-	deletevehicle _indepTrigger;
-};	
-
-_indepTrigger = createTrigger["EmptyDetector", [_worldCenter, _worldCenter, 0],false];
-_indepTrigger setTriggerInterval 5;
-_indepTrigger setTriggerArea[_worldCenter, _worldCenter, 0, true];
-_indepTrigger setTriggerActivation[A3E_VAR_Side_Blufor_Str, A3E_VAR_Side_Ind_Str+" D", false];
-_indepTrigger setTriggerStatements["this && A3E_var_PlayerCanBeDetected", format["[""%1""] spawn A3E_FNC_ReportToHQ;",str A3E_VAR_Side_Ind], ""];
-
-missionNamespace setVariable["A3E_IndepDetectionTrigger",_indepTrigger];
+private _mapCentre = worldSize / 2;
+private _canReport = format ["this && {!((DUO_headquarters # %1) get 'isReporting')}", _headquarters get "id"];
+private _triggers = (_headquarters get "sides") apply {
+	private _trigger = createTrigger ["EmptyDetector", [_mapCentre, _mapCentre, 0], false];
+	_trigger setTriggerInterval 5;
+	_trigger setTriggerArea [_mapCentre, _mapCentre, 0, true];
+	_trigger setTriggerActivation [A3E_VAR_Side_Blufor_Str, format ["%1 D", _x], false];
+	_trigger setTriggerStatements [_canReport, format ["['%1'] spawn A3E_fnc_ReportToHQ", _x], ""];
+	_trigger
+};
+_headquarters set ["detectionTriggers", _triggers];

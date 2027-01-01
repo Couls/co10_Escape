@@ -60,6 +60,13 @@ class Params
 		texts[]={"Random (Chooses between Easy and Hard Values)","Easy","Hard"};
 		default = 0;
 	};
+	class A3E_Param_Gunships
+	{
+		title="Attack helicopters";
+		values[]={0,1,2};
+		texts[]={"Never","Teams of four or more","Everyone, but rare"};
+		default = 2;
+	};
 	class A3E_Param_Spacer2
     {
             title = "==================== Environment Settings ====================";
@@ -78,11 +85,11 @@ class Params
 	class A3E_Param_TimeMultiplier	
 	{	
 	    title="Time Multiplier (Fasttime)";
-		values[]={1,6,12,24,36};
-		texts[]={"1:1 (Normal)","1:6 (Day = 4 Hours)","1:12 (Day = 2 Hours)","1:24 (Day = 1 Hour)","1:36 (Day = 40 Minutes)"};
+		values[]={0,1,6,12,24,36};
+		texts[]={"45-minute days and 15-minute nights (Altis)","1:1 (Normal)","1:6 (Day = 4 Hours)","1:12 (Day = 2 Hours)","1:24 (Day = 1 Hour)","1:36 (Day = 40 Minutes)"};
 		livechanges = 1;
-		code = "if(isserver) then {setTimeMultiplier _this;};";
-		default = 6;
+		code = "if(isserver && {_this > 0}) then {setTimeMultiplier _this;};";
+		default = 0;
 	};
 	class A3E_Param_WeatherOvercast
 	{
@@ -166,17 +173,17 @@ class Params
 	};
 	class A3E_Param_War_Torn
 	{
-		title="War-Torn mode (CSAT and AAF are fighting each other)";
+		title="War-Torn mode (the two enemy armies also fight each other)";
 		values[]={0,1};
 		texts[]={"Disabled","Enabled"};
 		default = 0;
 	};
 	class A3E_Param_ReviveView
 	{
-		title="Unconscious View";
-		values[]={0,1};
-		texts[]={"First-/Third-Person","Hindsight Cam"};
-		default = 1;
+		title="View when you are down";
+		values[]={0,2,1};
+		texts[]={"First person only","First and third person","Hindsight Cam (free camera)"};
+		default = 0;
 	};
 	class A3E_Param_ExtractionSelection
 	{
@@ -200,20 +207,6 @@ class Params
 		texts[]={"All", "No Goggles and TWS"};
 		livechanges = 1;
 		default = 0;
-	};
-	class A3E_Param_Spacer4
-    {
-            title = "==================== Statistic Settings ====================";
-            values[] = {0};
-            texts[] = {""};
-            default = 0;
-	};
-	class A3E_Param_SendStatistics
-	{
-		title="Send statistics at mission end";
-		values[]={0,1};
-		texts[]={"No", "Yes"};
-		default = 1;
 	};
 	class A3E_Param_Spacer5
     {
