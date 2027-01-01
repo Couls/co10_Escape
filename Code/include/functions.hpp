@@ -154,6 +154,7 @@ class CfgFunctions
 		class Spawning
 		{
 			class watchCivilian {};
+			class addSupplyCrate {};
 			class removeDistantGroups {};
 			class maintainRoamingGroups {};
 			//class initPatrolZone {};

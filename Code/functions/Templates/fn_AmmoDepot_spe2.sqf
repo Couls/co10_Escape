@@ -74,96 +74,16 @@ _obj = ["Land_SPE_bocage_long_mound",_center,[3.78003,-6.16797,0],_rotation,90] 
 _obj = ["Land_SPE_bocage_long_mound",_center,[10.282,0.111816,0],_rotation,0] call _fnc_createObject;
 
 // Weapons
-    private ["_weapons", "_weaponMagazines", "_box", "_weaponCount"];
 	
     // Basic Weapon Box
-    _weapons = [];
-    _weaponMagazines = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotBasicWeapons - 1) do {
-        private ["_handGunItem", "_weaponClassName", "_probabilityOfPrecence", "_minCount", "_maxCount", "_magazines", "_magazinesPerWeapon"];
-        
-        _handGunItem = a3e_arr_AmmoDepotBasicWeapons select _i;
-        
-        _weaponClassName = _handGunItem select 0;
-        _probabilityOfPrecence = _handGunItem select 1;
-        _minCount = _handGunItem select 2;
-        _maxCount = _handGunItem select 3;
-        _magazines = _handGunItem select 4;
-        _magazinesPerWeapon = _handGunItem select 5;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _weaponCount = floor (_minCount + random (_maxCount - _minCount));
-             if(typeName _weaponClassName == "STRING") then {
-				_weapons pushBack [_weaponClassName, _weaponCount];
-			};
-            
-            for "_j" from 0 to (count _magazines) - 1 do {
-                _weaponMagazines pushBack [_magazines select _j, _weaponCount * _magazinesPerWeapon];
-            };
-        };
-    };
-
-    if (count _weapons > 0 || count _weaponMagazines > 0) then {
-		_box  = ["SPE_BasicWeaponsBox_US",_center,[-0.595703,-4.0791,-4.76837e-007],_rotation,360] call _fnc_createObject;
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-
-        
-        {
-            _box addWeaponCargoGlobal _x;
-        } foreach _weapons;
-        
-        {
-            _box addMagazineCargoGlobal _x;
-        } foreach _weaponMagazines;
-    };
+    [{
+	["SPE_BasicWeaponsBox_US",_center,[-0.595703,-4.0791,-4.76837e-007],_rotation,360] call _fnc_createObject
+}, a3e_arr_AmmoDepotBasicWeapons] call A3E_fnc_addSupplyCrate;
 
     // Special Weapon Box
-    _weapons = [];
-    _weaponMagazines = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotSpecialWeapons - 1) do {
-        private ["_handGunItem", "_weaponClassName", "_probabilityOfPrecence", "_minCount", "_maxCount", "_magazines", "_magazinesPerWeapon"];
-        
-        _handGunItem = a3e_arr_AmmoDepotSpecialWeapons select _i;
-        
-        _weaponClassName = _handGunItem select 0;
-        _probabilityOfPrecence = _handGunItem select 1;
-        _minCount = _handGunItem select 2;
-        _maxCount = _handGunItem select 3;
-        _magazines = _handGunItem select 4;
-        _magazinesPerWeapon = _handGunItem select 5;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _weaponCount = floor (_minCount + random (_maxCount - _minCount));
-             if(typeName _weaponClassName == "STRING") then {
-				_weapons pushBack [_weaponClassName, _weaponCount];
-			};
-            
-            for "_j" from 0 to (count _magazines) - 1 do {
-                _weaponMagazines pushBack [_magazines select _j, _weaponCount * _magazinesPerWeapon];
-            };
-        };
-    };
-
-    if (count _weapons > 0 || count _weaponMagazines > 0) then {
-		_box  = ["SPE_US_2x_Open_Ammocrate_alt_Rifle_Ball",_center,[7.54175,-3.93408,-9.53674e-007],_rotation,360] call _fnc_createObject;
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addWeaponCargoGlobal _x;
-        } foreach _weapons;
-        
-        {
-            _box addMagazineCargoGlobal _x;
-        } foreach _weaponMagazines;
-    };
+    [{
+	["SPE_US_2x_Open_Ammocrate_alt_Rifle_Ball",_center,[7.54175,-3.93408,-9.53674e-007],_rotation,360] call _fnc_createObject
+}, a3e_arr_AmmoDepotSpecialWeapons] call A3E_fnc_addSupplyCrate;
 
 	//additional boxes (only spawned if activated in mission parameters)
 	if((A3E_Param_Waffelbox)==1) then {
@@ -174,190 +94,25 @@ _obj = ["Land_SPE_bocage_long_mound",_center,[10.282,0.111816,0],_rotation,0] ca
 	 };
 
     // Ordnance
-    _weapons = [];
-    _weaponMagazines = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotOrdnance - 1) do {
-        private ["_handGunItem", "_weaponClassName", "_probabilityOfPrecence", "_minCount", "_maxCount", "_magazines", "_magazinesPerWeapon"];
-        
-        _handGunItem = a3e_arr_AmmoDepotOrdnance select _i;
-        
-        _weaponClassName = _handGunItem select 0;
-        _probabilityOfPrecence = _handGunItem select 1;
-        _minCount = _handGunItem select 2;
-        _maxCount = _handGunItem select 3;
-        _magazines = _handGunItem select 4;
-        _magazinesPerWeapon = _handGunItem select 5;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _weaponCount = floor (_minCount + random (_maxCount - _minCount));
-             if(typeName _weaponClassName == "STRING") then {
-				_weapons pushBack [_weaponClassName, _weaponCount];
-			};
-            
-            for "_j" from 0 to (count _magazines) - 1 do {
-                _weaponMagazines pushBack [_magazines select _j, _weaponCount * _magazinesPerWeapon];
-            };
-        };
-    };
-    
-    if (count _weapons > 0 || count _weaponMagazines > 0) then {
-		_box  = ["SPE_Mine_AmmoBox_US",_center,[7.8623,0.312012,-1.43051e-006],_rotation,359.995] call _fnc_createObject;
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addWeaponCargoGlobal _x;
-        } foreach _weapons;
-        
-        {
-            _box addMagazineCargoGlobal _x;
-        } foreach _weaponMagazines;
-    };
+    [{
+	["SPE_Mine_AmmoBox_US",_center,[7.8623,0.312012,-1.43051e-006],_rotation,359.995] call _fnc_createObject
+}, a3e_arr_AmmoDepotOrdnance] call A3E_fnc_addSupplyCrate;
 
 
     // Vehicle
-    _weapons = [];
-    _weaponMagazines = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotVehicle - 1) do {
-        private ["_handGunItem", "_weaponClassName", "_probabilityOfPrecence", "_minCount", "_maxCount", "_magazines", "_magazinesPerWeapon"];
-        
-        _handGunItem = a3e_arr_AmmoDepotVehicle select _i;
-        
-        _weaponClassName = _handGunItem select 0;
-        _probabilityOfPrecence = _handGunItem select 1;
-        _minCount = _handGunItem select 2;
-        _maxCount = _handGunItem select 3;
-        _magazines = _handGunItem select 4;
-        _magazinesPerWeapon = _handGunItem select 5;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _weaponCount = floor (_minCount + random (_maxCount - _minCount));
-            if(typeName _weaponClassName == "STRING") then {
-				_weapons pushBack [_weaponClassName, _weaponCount];
-			};
-            
-            for "_j" from 0 to (count _magazines) - 1 do {
-                _weaponMagazines pushBack [_magazines select _j, _weaponCount * _magazinesPerWeapon];
-            };
-        };
-    };
-	
-	 _items = [];
-	 for "_i" from 0 to (count a3e_arr_AmmoDepotVehicleItems - 1) do {
-        private ["_item", "_itemClassName", "_probabilityOfPrecence", "_minCount", "_maxCount"];
-        
-        _item = a3e_arr_AmmoDepotVehicleItems select _i;
-        
-        _itemClassName = _item select 0;
-        _probabilityOfPrecence = _item select 1;
-        _minCount = _item select 2;
-        _maxCount = _item select 3;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _itemCount = floor (_minCount + random (_maxCount - _minCount));
-            _items pushback [_itemClassName, _itemCount];
-        };
-    };
-	
-	
-    if (count _weapons > 0 || count _weaponMagazines > 0 || count _items > 0) then {
-		_box  = ["SPE_BasicAmmunitionBox_US",_center,[-3.00586,3.8252,0.0305448],_rotation,359.86] call _fnc_createObject;
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addWeaponCargoGlobal _x;
-        } foreach _weapons;
-        
-        {
-            _box addMagazineCargoGlobal _x;
-        } foreach _weaponMagazines;
-		{
-            _box addBackpackCargoGlobal [_x,4];
-        } foreach a3e_arr_AmmoDepotVehicleBackpacks;
-		{
-            _box addItemCargoGlobal _x;
-        } foreach _items;
-    };
+    [{
+	["SPE_BasicAmmunitionBox_US",_center,[-3.00586,3.8252,0.0305448],_rotation,359.86] call _fnc_createObject
+}, a3e_arr_AmmoDepotVehicle, a3e_arr_AmmoDepotVehicleItems, a3e_arr_AmmoDepotVehicleBackpacks] call A3E_fnc_addSupplyCrate;
 
     // Items
-    _weapons = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotItems - 1) do {
-        private ["_item", "_itemClassName", "_probabilityOfPrecence", "_minCount", "_maxCount"];
-        
-        _item = a3e_arr_AmmoDepotItems select _i;
-        
-        _itemClassName = _item select 0;
-        _probabilityOfPrecence = _item select 1;
-        _minCount = _item select 2;
-        _maxCount = _item select 3;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _itemCount = floor (_minCount + random (_maxCount - _minCount));
-            _weapons pushBack [_itemClassName, _itemCount];
-        };
-    };
-    
-    if (count _weapons > 0) then {
-		_box  = ["SPE_BasicAmmunitionBox_US",_center,[4.73926,-4.02637,1.90735e-006],_rotation,89.2553] call _fnc_createObject;
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addItemCargoGlobal _x;
-        } foreach _weapons;
-    };
+    [{
+	["SPE_BasicAmmunitionBox_US",_center,[4.73926,-4.02637,1.90735e-006],_rotation,89.2553] call _fnc_createObject
+}, [], a3e_arr_AmmoDepotItems] call A3E_fnc_addSupplyCrate;
 
     // Launchers
-    _weapons = [];
-    _weaponMagazines = [];
-    
-    for "_i" from 0 to (count a3e_arr_AmmoDepotLaunchers - 1) do {
-        private ["_handGunItem", "_weaponClassName", "_probabilityOfPrecence", "_minCount", "_maxCount", "_magazines", "_magazinesPerWeapon"];
-        
-        _handGunItem = a3e_arr_AmmoDepotLaunchers select _i;
-        
-        _weaponClassName = _handGunItem select 0;
-        _probabilityOfPrecence = _handGunItem select 1;
-        _minCount = _handGunItem select 2;
-        _maxCount = _handGunItem select 3;
-        _magazines = _handGunItem select 4;
-        _magazinesPerWeapon = _handGunItem select 5;
-        
-        if (random 100 <= _probabilityOfPrecence) then {
-            _weaponCount = floor (_minCount + random (_maxCount - _minCount));
-            _weapons set [count _weapons, [_weaponClassName, _weaponCount]];
-            
-            for "_j" from 0 to (count _magazines) - 1 do {
-                _weaponMagazines set [count _weaponMagazines, [_magazines select _j, _weaponCount * _magazinesPerWeapon]];
-            };
-        };
-    };
-    
-    if (count _weapons > 0 || count _weaponMagazines > 0) then {
-     	_box  = ["SPE_BasicWeaponsBox_US",_center,[7.84424,3.65479,-9.53674e-007],_rotation,90.0009] call _fnc_createObject;
-        clearWeaponCargoGlobal _box;
-        clearMagazineCargoGlobal _box;
-        clearItemCargoGlobal _box;
-		clearBackpackCargoGlobal _box;
-        
-        {
-            _box addWeaponCargoGlobal _x;
-        } foreach _weapons;
-        
-        {
-            _box addMagazineCargoGlobal _x;
-        } foreach _weaponMagazines;
-    };
+    [{
+	["SPE_BasicWeaponsBox_US",_center,[7.84424,3.65479,-9.53674e-007],_rotation,90.0009] call _fnc_createObject
+}, a3e_arr_AmmoDepotLaunchers] call A3E_fnc_addSupplyCrate;
 
 /*
 _obj = ["Box_NATO_AmmoVeh_F",_center,[-3.00586,3.8252,0.0305448],_rotation,359.86] call _fnc_createObject;				SPE_BasicAmmunitionBox_US
