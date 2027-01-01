@@ -107,6 +107,18 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] The drawer opens with Ctrl+E at the right of the screen and fits at every interface size. Walking away closes it.
 - [ ] Fill up: letting go half way charges half. Parking at a pump gives no fuel, and with ACE there is no hose on it.
 - [ ] Shut off the generator: street lamps go out at once. Is its status lamp visible? Green, amber, red.
+- [ ] A running generator hums without a click in the loop, smokes a little, and can be heard from about 50 m. Both stop
+      with it, and do not come twice after you walk away and back.
+- [ ] The board of a shop faces the street.
+- [ ] Fuel can: buy one, fill it at the pump, and pick it up. The inventory calls it a butane canister, and a message says so.
+- [ ] Fill it half, and drop it through the inventory: a fuel can stands there once the inventory is closed, and holds what
+      was in it. Pick it up, give it to a teammate, pour it into a car and into a generator. No litre appears or is lost.
+- [ ] Die with a can: a teammate finds it on the body with the same fuel. Get arrested with one: it is in the locker.
+- [ ] Pour a can out: it stands on the ground, empty. Fill it from a car and take it along again.
+- [ ] Two half cans and ACE's "repack magazines": what happens to the fuel, also when you break it off half way? The
+      repacker of the mission without ACE must not list them.
+- [ ] Does a magazine without rounds stay in the inventory? The server log of the probes says so under EOT_MEASURE.
+- [ ] With ACE: the can on the ground gives no free fuel through ACE's own refuel actions. Can ACE carry it?
 - [ ] Hold up the owner: the till says "locked (unknown)" before. Look away, and he calls. Look back in time, and he stops.
 - [ ] One job of each kind, with the passenger getting in and out by himself.
 - [ ] With ACE: the self-interaction menu has "Escape 2.0" with the same entries. Bought bandages are those of ACE.

@@ -95,9 +95,8 @@ EOT_fnc_viewShop = {
 			if (_isFree) then {
 				_price = 0;
 			};
-			private _canCarry = _name != "EMPTYCAN" || {(_pocket get "can") < 0};
 			if (_count > 0) then {
-				_rows pushBack [_name, _label, format ["%1 euros, %2 left", _price, _count], _canCarry && {(_pocket get "cash") >= _price}];
+				_rows pushBack [_name, _label, format ["%1 euros, %2 left", _price, _count], (_pocket get "cash") >= _price];
 			};
 		} forEach (call EOT_fnc_listGoods);
 	};
@@ -187,7 +186,7 @@ EOT_fnc_sellGoods = {
 			[_player, _hub] call EOT_fnc_tellRumour;
 		};
 		case "EMPTYCAN": {
-			_pocket set ["can", 0];
+			[_player, _hub] call EOT_fnc_handOutCan;
 		};
 		case "SPARE": {
 			_pocket set ["spares", (_pocket get "spares") + 1];

@@ -10,7 +10,7 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
-		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
+		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyCans.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
 		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Combat\fn_combatReactions.sqf",
 		"EOT\Operations\fn_opsMap.sqf", "EOT\Operations\fn_opsLeads.sqf", "EOT\Economy\fn_economyDrivers.sqf",
 		"EOT\Economy\fn_economyRides.sqf", "EOT\Economy\fn_economyBuses.sqf", "EOT\Economy\fn_economyBrawls.sqf"
@@ -97,6 +97,19 @@ private _road = [[[0, 0, 0], [20, 0, 0], 6]];
 ["fuel_is_limited_by_the_wallet", ([50, 1000, 31, 2] call EOT_fnc_litresForSale) == 15] call _check;
 ["fuel_is_limited_by_the_tank", ([50, 12, 500, 2] call EOT_fnc_litresForSale) == 12] call _check;
 ["free_fuel_needs_no_money", ([50, 1000, 0, 0] call EOT_fnc_litresForSale) == 50] call _check;
+["can_reads_as_it_was_filled", ([0, 1, 2, 7, 13, 19, 20] apply {[[_x, 30] call EOT_fnc_roundsOfLitres, 30] call EOT_fnc_litresOfRounds}) isEqualTo [0, 1, 2, 7, 13, 19, 20]] call _check;
+["full_can_has_every_round", ([20, 30] call EOT_fnc_roundsOfLitres) == 30 && {([1, 30] call EOT_fnc_roundsOfLitres) > 0}] call _check;
+["packing_cans_together_creates_no_fuel", ([3 * ([1, 30] call EOT_fnc_roundsOfLitres), 30] call EOT_fnc_litresOfRounds) <= 3 && {([2 * ([7, 30] call EOT_fnc_roundsOfLitres), 30] call EOT_fnc_litresOfRounds) <= 14}] call _check;
+private _litres = 7;
+for "_number" from 1 to 200 do {
+	_litres = [[_litres + 5, 30] call EOT_fnc_roundsOfLitres, 30] call EOT_fnc_litresOfRounds;
+	_litres = [[_litres - 5, 30] call EOT_fnc_roundsOfLitres, 30] call EOT_fnc_litresOfRounds;
+};
+["filling_and_pouring_creates_no_fuel", _litres == 7] call _check;
+["full_tank_leaves_the_rest_in_the_can", ([20, 1, 7.9] call EOT_fnc_litresPoured) == 7 && {([20, 1, 0.4] call EOT_fnc_litresPoured) == 0}] call _check;
+["breaking_off_keeps_the_rest_in_the_can", ([20, 0.5, 100] call EOT_fnc_litresPoured) == 10 && {([20, 0, 100] call EOT_fnc_litresPoured) == 0}] call _check;
+["part_of_a_litre_is_neither_sold_nor_paid", ([9.7, 1000, 100, 2] call EOT_fnc_litresForSale) == 9 && {([9.7, 1000, 1, 2] call EOT_fnc_litresForSale) == 0}] call _check;
+["broken_generator_takes_no_fuel", (["FAULTY", 0] call EOT_fnc_generatorRoom) == 0 && {(["NOFUEL", 0] call EOT_fnc_generatorRoom) == 20} && {(["RUNNING", 1350] call EOT_fnc_generatorRoom) == 10}] call _check;
 ["blown_pump_gives_nothing", ([true, true, true, false] call EOT_fnc_pumpMode) == "BROKEN"] call _check;
 ["pump_without_power_is_worked_by_hand", ([false, false, true, false] call EOT_fnc_pumpMode) == "HAND"] call _check;
 ["attendant_wants_money", ([false, true, true, false] call EOT_fnc_pumpMode) == "PAID"] call _check;

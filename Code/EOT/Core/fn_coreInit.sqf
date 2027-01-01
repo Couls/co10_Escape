@@ -15,6 +15,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_coreServices,
 	EOT_fnc_economyHubs,
 	EOT_fnc_economyPower,
+	EOT_fnc_economyCans,
 	EOT_fnc_economyShops,
 	EOT_fnc_economyJobs,
 	EOT_fnc_economyDrivers,

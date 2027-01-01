@@ -9,10 +9,12 @@ EOT_fnc_createServices = {
 	EOT_rides = [];
 	EOT_rideGroups = [];
 	EOT_lastServiceNumber = 0;
+	EOT_cans = [];
 	// Kind: [makes the view, does what was picked, phases of custody in which it is possible]
 	EOT_serviceKinds = createHashMapFromArray [
 		["GENERATOR", [EOT_fnc_viewGenerator, EOT_fnc_useGenerator, [""]]],
 		["PUMP", [EOT_fnc_viewPump, EOT_fnc_usePump, [""]]],
+		["CAN", [EOT_fnc_viewCan, EOT_fnc_useCan, [""]]],
 		["SHOP", [EOT_fnc_viewShop, EOT_fnc_useShop, [""]]],
 		["CONTACT", [EOT_fnc_viewContact, EOT_fnc_useContact, [""]]],
 		["LOCKER", [EOT_fnc_viewLocker, EOT_fnc_useLocker, [""]]],
@@ -72,6 +74,10 @@ EOT_fnc_findService = {
 	{
 		if ([_player, _y] call EOT_fnc_isServiceReady) then {
 			private _distance = (_y get "object") distance _player;
+			// A can often stands at the pump or generator that somebody wants to use, and "What you carry" has its rows too
+			if ((_y get "kind") == "CAN") then {
+				_distance = _distance + EOT_serviceReach;
+			};
 			if (_distance < _closestDistance) then {
 				_closestDistance = _distance;
 				_found = _y;
@@ -267,8 +273,7 @@ EOT_fnc_pocketOf = {
 };
 
 EOT_fnc_emptyPocket = {
-	// Litres in the can, or -1 without one
-	createHashMapFromArray [["cash", 0], ["can", -1], ["spares", 0], ["cargo", []]]
+	createHashMapFromArray [["cash", 0], ["spares", 0], ["cargo", []]]
 };
 
 EOT_fnc_changeCash = {

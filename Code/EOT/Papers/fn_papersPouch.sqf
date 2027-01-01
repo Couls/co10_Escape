@@ -228,7 +228,7 @@ EOT_fnc_seizePapers = {
 	params ["_player", "_evidence"];
 	private _state = [_player] call EOT_fnc_playerState;
 	private _pocket = _state get "pocket";
-	private _hasAnything = (_state get "pouch") isNotEqualTo [] || {(_pocket get "cash") > 0} || {(_pocket get "can") >= 0} || {(_pocket get "spares") > 0} || {(_pocket get "cargo") isNotEqualTo []};
+	private _hasAnything = (_state get "pouch") isNotEqualTo [] || {(_pocket get "cash") > 0} || {(_pocket get "spares") > 0} || {(_pocket get "cargo") isNotEqualTo []};
 	if (_hasAnything) then {
 		_evidence pushBack createHashMapFromArray [["owner", name _player], ["pocket", _pocket], ["pouch", _state get "pouch"]];
 	};
@@ -242,7 +242,6 @@ EOT_fnc_takeEvidence = {
 	private _bundle = _evidence deleteAt _index;
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	private _found = _bundle get "pocket";
-	_pocket set ["can", (_pocket get "can") max (_found get "can")];
 	_pocket set ["spares", (_pocket get "spares") + (_found get "spares")];
 	(_pocket get "cargo") append (_found get "cargo");
 	[_player, _found get "cash"] call EOT_fnc_changeCash;
