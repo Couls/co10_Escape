@@ -167,7 +167,7 @@ EOT_fnc_startServer = {
 			sleep 1;
 			!isNil "A3E_EscapeHasStarted"
 		};
-		[A3E_StartPos] call EOT_fnc_reportBreakout;
+		[A3E_StartPos, [], true] call EOT_fnc_reportBreakout;
 	};
 	[0.5, {call EOT_fnc_updateQueue}] call EOT_fnc_repeat;
 	[1, {call EOT_fnc_updateNets}] call EOT_fnc_repeat;

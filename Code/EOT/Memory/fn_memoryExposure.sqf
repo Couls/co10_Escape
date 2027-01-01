@@ -43,9 +43,10 @@ EOT_fnc_findPost = {
 	_found
 };
 
-// Somebody broke out of this jailhouse. Each one has its own check around it, with its own end
+/* Somebody broke out of this jailhouse. Each one has its own check around it, with its own end. The breakout at
+   the start of the mission is no lesson for the guards: everybody begins with it. */
 EOT_fnc_reportBreakout = {
-	params ["_position", ["_look", []]];
+	params ["_position", ["_look", []], ["_isStart", false]];
 	private _details = createHashMapFromArray [["look", _look]];
 	private _place = [_position] call EOT_fnc_quantizePosition;
 	// The jailhouse tells every army on the island
@@ -53,6 +54,7 @@ EOT_fnc_reportBreakout = {
 		["isBase", true],
 		["position", _place],
 		["details", _details],
+		["isStart", _isStart],
 		["onSent", {
 			params ["_transmission"];
 			{
@@ -60,6 +62,10 @@ EOT_fnc_reportBreakout = {
 				_details set ["side", (_x get "sides") # 0];
 				["BREAKOUT", _transmission get "position", 0, EOT_breakoutRadius, EOT_breakoutLifetime, _details] call EOT_fnc_raiseAlert;
 			} forEach DUO_headquarters;
+			private _jail = [_transmission get "position"] call EOT_fnc_jailNear;
+			if (!(_transmission get "isStart") && {count _jail > 0}) then {
+				["jailhouse", _transmission, _jail get "position"] call EOT_fnc_adaptDistrict;
+			};
 			[false] call EOT_fnc_requestShift;
 		}]
 	]] call EOT_fnc_transmit;

@@ -14,8 +14,14 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 
 **Radio window**
 - [ ] "Radio >" and Ctrl+Shift+O open it, Esc and the key close it. It fits on the screen at every interface size.
-- [ ] Search a soldier who has just died: his channels are in the list. Let the enemy change them: scan names none of the new
-      ones, and a radio from before does not either. One from a soldier who dies now does. So does a stolen army vehicle.
+- [ ] Search a soldier who has just died: his channel is in the list. Let the enemy change it without listening to the warning:
+      your radio hears nothing any more, and neither does one from a soldier who died before. One from a soldier who dies now
+      does. So does a stolen army vehicle. There is no scan: no button, no Ctrl+Shift+R.
+- [ ] After that change, open the inventory of a soldier who has died since: the row of his radio is yellow and ends with
+      [NEW CHANNEL]. It stays so while you move the mouse, take other things, and go back and forth between the body and the
+      ground. Nothing is marked on a body from before the change, or once you have the channel. Take it: you hear them again.
+- [ ] The same with a guard who is knocked out, with a radio that a teammate has put on the ground, and with one he puts into a
+      box. With ACE also after choosing a filter in the inventory. Dragging the marked row works as usual.
 - [ ] A double click or Tune changes the channel, and the mode that is on is lit.
 - [ ] The lower part speaks: what, as whom, where, send. All of it fits above the edge of the screen. When they ask for the
       word, the radio opens by itself with the three answers.
@@ -61,7 +67,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Get away: a few minutes after the last contact they walk back, get in and drive off. Nobody is left standing by the car.
 - [ ] Kill the caller in mid-sentence: nobody comes. Blow up the mast nearby: headquarters stays silent, squads close by still come.
 - [ ] Drive off in their car while they fight: they find out when they come back to it, and ask for backup.
-- [ ] No contact for more than two minutes before it arrives: two get out, and the car looks around as before.
+- [ ] No contact for more than two minutes before it arrives: all of them get out all the same, and the car stays parked. They look
+      around the place for some minutes, check a house or two, and say "nothing so far" when asked. Then they walk back and drive
+      home together. Shoot at them or be seen meanwhile, and they fight.
 
 **Calls in a fight**
 - [ ] Start a fight with a squad while tuned to the army. Contact, flank and smoke calls come while it happens.

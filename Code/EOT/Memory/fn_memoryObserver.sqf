@@ -167,6 +167,9 @@ EOT_fnc_reportVehicle = {
 			private _details = createHashMapFromArray [["vehicleKey", _vehicleKey], ["side", _side], ["category", _transmission get "category"], ["isArmed", _transmission get "isArmed"]];
 			([_side] call DUO_fnc_findHeadquarters) set ["suspect", _transmission get "suspect"];
 			["VEHICLE", _position, _heading, 300, _lifetime, _details] call EOT_fnc_raiseAlert;
+			if ((_transmission get "offence") == "stolen") then {
+				["loudMil", _transmission] call EOT_fnc_adaptDistrict;
+			};
 		}]
 	]] call EOT_fnc_transmit;
 };
@@ -202,7 +205,14 @@ EOT_fnc_transmitSighting = {
 	private _text = format ["Contact %1. %2.", _place, _sighting get "suspect"];
 	private _net = ["SECTOR", "LOCAL"] select (side group _reporter == civilian);
 	// From cover he tells what he saw before. In the open he looks at them while he speaks
-	private _options = createHashMap;
+	private _options = createHashMapFromArray [
+		["position", [_sighting get "position"] call EOT_fnc_quantizePosition],
+		["category", ["", (_sighting get "look") call EOT_fnc_loudCategory] select (_sighting get "isFighting")],
+		["onSent", {
+			params ["_transmission"];
+			[_transmission get "category", _transmission] call EOT_fnc_adaptDistrict;
+		}]
+	];
 	if !(_reporter getVariable ["EOT_isInRadioCover", false]) then {
 		_options set ["target", _player];
 	};

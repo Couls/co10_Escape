@@ -6,7 +6,7 @@ if (isNil "EOT_gridSize") then {
 	{
 		call compile preprocessFileLineNumbers _x;
 	} forEach [
-		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioChatter.sqf",
+		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioNets.sqf", "EOT\Radio\fn_radioChatter.sqf",
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
@@ -121,7 +121,6 @@ for "_number" from 1 to 200 do {
 ["new_places_stop_at_the_target", count ([[["a", 1, false], ["b", 2, false], ["c", 3, false]], [350, 500], [2, 3]] call EOT_fnc_chooseAwake) == 2] call _check;
 ["farthest_place_is_dropped_first", ([[["d", 100, true], ["c", 200, true], ["b", 300, true], ["a", 400, true]], [350, 500], [2, 3]] call EOT_fnc_chooseAwake) isEqualTo ["d", "c", "b"]] call _check;
 ["one_hub_for_each_district", count ([[[[100, 100, 0], 0, "RECTANGLE", [30, 30]], [[200, 100, 0], 0, "RECTANGLE", [90, 30]], [[3100, 100, 0], 0, "RECTANGLE", [10, 10]]]] call EOT_fnc_groupDistricts) == 2] call _check;
-["trouble_fades", ([1, 0] call EOT_fnc_heatLevel) == 1 && {([1, 1300] call EOT_fnc_heatLevel) == 0} && {([3, 0] call EOT_fnc_heatLevel) == 2}] call _check;
 
 // --- Shops, jobs and tasks ---
 ["wanted_customer_is_sent_away", ([true, false, true] call EOT_fnc_shopAnswer) == "REFUSED"] call _check;
@@ -233,8 +232,56 @@ private _sideLength = {
 ["unaware_squad_wonders_about_the_noise", ([15, true, false] call EOT_fnc_judgeClick) == "CLICK"] call _check;
 
 // --- Channels ---
-["scan_names_only_known_channels", ([[[47, "Local Watch", 3], [61, "Sector Command", 5]], [47]] call EOT_fnc_splitCarriers) isEqualTo [[[47, "Local Watch", 3]], 1]] call _check;
-["scan_without_a_clue_gives_no_number", ([[[61, "Sector Command", 5]], []] call EOT_fnc_splitCarriers) isEqualTo [[], 1]] call _check;
+private _nets = call EOT_fnc_createNets;
+private _oldChannel = (_nets get "LOCAL") get "channel";
+["every_net_has_the_same_channel", (values _nets) findIf {(_x get "channel") != _oldChannel} < 0] call _check;
+private _listener = createHashMapFromArray [["channel", _oldChannel], ["knownChannels", [_oldChannel, 95]]];
+[_nets, [_listener], 99] call EOT_fnc_changeChannel;
+["the_whole_army_changes_together", (values _nets) findIf {(_x get "channel") != 99} < 0] call _check;
+["old_radio_stays_on_the_dead_channel", (_listener get "channel") == _oldChannel && {(_listener get "knownChannels") isEqualTo [95]}] call _check;
+["fresh_radio_is_news", [[47], [], 47] call EOT_fnc_isFreshRadio && {[[12, 47], [12], 47] call EOT_fnc_isFreshRadio}] call _check;
+["known_channel_is_no_news", !([[47], [47], 47] call EOT_fnc_isFreshRadio)] call _check;
+["radio_from_before_the_change_is_no_news", !([[12], [47], 47] call EOT_fnc_isFreshRadio) && {!([[12], [], 47] call EOT_fnc_isFreshRadio)}] call _check;
+["body_without_a_radio_is_no_news", !([[], [], 47] call EOT_fnc_isFreshRadio)] call _check;
+
+// --- What a district has learned. One step lasts 1200 seconds, and reports within 120 seconds are about one incident ---
+private _levels = {
+	params ["_record"];
+	["loudCiv", "covertCiv", "covertMil", "loudMil", "fuel", "underworld", "jailhouse", "contactHeat"] apply {(_record get _x) get "level"}
+};
+private _district = call EOT_fnc_createAdaptation;
+["quiet_district_has_learned_nothing", count _district == 8 && {([_district] call _levels) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0]}] call _check;
+[_district, "fuel", 100] call EOT_fnc_raiseCategory;
+["report_moves_only_its_own_category", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0]] call _check;
+["record_holds_plain_values", ((_district get "fuel") get "lastAt") == 100 && {((_district get "fuel") get "expiresAt") == 1300} && {count (_district get "fuel") == 3}] call _check;
+[_district, "fuel", 150] call EOT_fnc_raiseCategory;
+["second_report_of_one_incident_only_renews", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0] && {((_district get "fuel") get "expiresAt") == 1350}] call _check;
+[_district, "fuel", 400] call EOT_fnc_raiseCategory;
+[_district, "fuel", 800] call EOT_fnc_raiseCategory;
+["level_has_a_limit", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 2, 0, 0, 0]] call _check;
+[_district, "covertMil", 1000] call EOT_fnc_raiseCategory;
+[_district, 1999] call EOT_fnc_fadeAdaptation;
+["level_lasts_until_it_runs_out", ([_district] call _levels) isEqualTo [0, 0, 1, 0, 2, 0, 0, 0]] call _check;
+[_district, 2000] call EOT_fnc_fadeAdaptation;
+["level_falls_by_one_step", ([_district] call _levels) isEqualTo [0, 0, 1, 0, 1, 0, 0, 0]] call _check;
+[_district, 2200] call EOT_fnc_fadeAdaptation;
+["each_category_fades_by_itself", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0]] call _check;
+[_district, 9000] call EOT_fnc_fadeAdaptation;
+["everything_is_forgotten_in_the_end", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0]] call _check;
+private _eachAlone = (keys _district) select {
+	private _fresh = call EOT_fnc_createAdaptation;
+	[_fresh, _x, 10] call EOT_fnc_raiseCategory;
+	private _sum = 0;
+	{
+		_sum = _sum + _x;
+	} forEach ([_fresh] call _levels);
+	_sum == 1 && {((_fresh get _x) get "level") == 1}
+};
+["no_category_leaks_into_another", count _eachAlone == 8] call _check;
+["clothes_tell_the_loud_ones_apart", (["U_C_Poloshirt_blue", "", ""] call EOT_fnc_loudCategory) == "loudCiv" && {(["U_B_CombatUniform_mcam", "", ""] call EOT_fnc_loudCategory) == "loudMil"}] call _check;
+["attacker_nobody_saw_has_no_category", ([] call EOT_fnc_loudCategory) == ""] call _check;
+["station_is_about_fuel_and_a_shop_is_not", ([true, true, false, ["U_C_Poloshirt_blue"]] call EOT_fnc_crimeCategory) == "fuel" && {([false, true, false, ["U_C_Poloshirt_blue"]] call EOT_fnc_crimeCategory) == "loudCiv"}] call _check;
+["cut_power_is_about_fuel_where_there_are_pumps", ([false, true, true, ["U_B_CombatUniform_mcam"]] call EOT_fnc_crimeCategory) == "fuel" && {([false, false, true, ["U_B_CombatUniform_mcam"]] call EOT_fnc_crimeCategory) == "loudMil"}] call _check;
 
 // --- What is known, and what is on the map ---
 ["hearsay_is_marked_as_such", (["AIR", "unconfirmed", "Aircraft"] call EOT_fnc_markLook) isEqualTo ["c_air", "ColorOrange", "Aircraft?"]] call _check;
@@ -263,12 +310,13 @@ private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHa
 ["punch_from_behind_always_works", [true, false, 0] call EOT_fnc_judgePunch && {[false, true, 0] call EOT_fnc_judgePunch} && {!([false, false, 0] call EOT_fnc_judgePunch)}] call _check;
 // --- What others make of a call ---
 ["far_enemy_is_placed_less_exactly", ([100] call EOT_fnc_callErrorAt) == 40 && {([0] call EOT_fnc_callErrorAt) == 25} && {([2000] call EOT_fnc_callErrorAt) == 120}] call _check;
-["patrol_leaves_a_cold_search_for_a_call", (["SEARCHING", false, false, false] call EOT_fnc_judgeNews) == "GO"] call _check;
+["patrol_leaves_a_cold_search_for_a_call", (["ON_FOOT", false, false, false] call EOT_fnc_judgeNews) == "GO" && {(["ON_FOOT", true, false, false] call EOT_fnc_judgeNews) == "ANSWER"}] call _check;
 ["patrol_turns_round_on_its_way_home", (["LEAVING", true, true, false] call EOT_fnc_judgeNews) == "GO"] call _check;
 ["patrol_on_its_way_answers_once", (["INBOUND", true, false, true] call EOT_fnc_judgeNews) == "ANSWER" && {(["INBOUND", true, true, true] call EOT_fnc_judgeNews) == "STAY"}] call _check;
-["patrol_does_not_leave_one_fight_for_another", (["INBOUND", false, false, true] call EOT_fnc_judgeNews) == "STAY" && {(["ON_FOOT", false, false, false] call EOT_fnc_judgeNews) == "STAY"}] call _check;
+["patrol_does_not_leave_one_fight_for_another", (["INBOUND", false, false, true] call EOT_fnc_judgeNews) == "STAY" && {(["ON_FOOT", false, false, true] call EOT_fnc_judgeNews) == "STAY"}] call _check;
 ["patrol_follows_players_who_have_moved_on", (["INBOUND", false, true, false] call EOT_fnc_judgeNews) == "GO"] call _check;
-["fighting_patrol_has_something_to_report", !("Nothing" in (["ON_FOOT", true, "in Kavala"] call EOT_fnc_patrolReport)) && {"in Kavala" in (["INBOUND", true, "in Kavala"] call EOT_fnc_patrolReport)}] call _check;
+["fighting_patrol_has_something_to_report", !("Nothing" in (["ON_FOOT", true, true, "in Kavala"] call EOT_fnc_patrolReport)) && {"in Kavala" in (["INBOUND", true, true, "in Kavala"] call EOT_fnc_patrolReport)}] call _check;
+["patrol_on_a_cold_trail_says_so", "Nothing so far" in (["ON_FOOT", false, false, "in Kavala"] call EOT_fnc_patrolReport) && {!("Nothing" in (["ON_FOOT", false, true, "in Kavala"] call EOT_fnc_patrolReport))}] call _check;
 ["helpers_count_with_those_they_help", ([3, 4] call EOT_fnc_combinedStrength) == 7 && {([1, 6] call EOT_fnc_combinedStrength) == 1}] call _check;
 
 // --- The queue of the radio strip ---

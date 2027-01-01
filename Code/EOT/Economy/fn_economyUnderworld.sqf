@@ -5,8 +5,8 @@
 // --- Rules without side effects ---
 // Euros a dealer gives for something worth _value. 0 when it is too hot to touch
 EOT_fnc_fenceOffer = {
-	params ["_value", "_category", "_isNervous", "_heat"];
-	if (_category == "ARMY" && {_heat >= 2}) exitWith {
+	params ["_value", "_category", "_isNervous", "_alertLevel"];
+	if (_category == "ARMY" && {_alertLevel >= 2}) exitWith {
 		0
 	};
 	private _share = [0.5, 0.4] select (_category == "ARMY");
@@ -28,8 +28,8 @@ EOT_fnc_judgeBribe = {
 };
 
 EOT_fnc_bribePrice = {
-	params ["_size", "_timesBefore", "_heat"];
-	private _factor = (1 + 0.5 * _timesBefore + 0.25 * _heat) min 2.5;
+	params ["_size", "_timesBefore", "_alertLevel"];
+	private _factor = (1 + 0.5 * _timesBefore + 0.25 * _alertLevel) min 2.5;
 	round ((EOT_bribePrices get _size) * _factor)
 };
 
@@ -149,7 +149,7 @@ EOT_fnc_sellableThings = {
 EOT_fnc_offerFor = {
 	params ["_contact", "_player", "_className"];
 	([_className] call EOT_fnc_valueOf) params ["_value", "_category"];
-	[_value, _category, (_contact get "state") != "CLEAN", [getPosATL _player] call EOT_fnc_districtHeat] call EOT_fnc_fenceOffer
+	[_value, _category, (_contact get "state") != "CLEAN", ["underworld", getPosATL _player] call EOT_fnc_adaptationLevel] call EOT_fnc_fenceOffer
 };
 
 EOT_fnc_useFence = {
@@ -205,7 +205,7 @@ EOT_fnc_useFence = {
 EOT_fnc_springSting = {
 	params ["_player", "_contact"];
 	private _person = _contact get "person";
-	private _isTrap = (_contact get "state") == "COMPROMISED" && {([getPosATL _player] call EOT_fnc_districtHeat) >= 1} && {!(_contact getOrDefault ["hasStung", false])};
+	private _isTrap = (_contact get "state") == "COMPROMISED" && {(["underworld", getPosATL _player] call EOT_fnc_adaptationLevel) >= 1} && {!(_contact getOrDefault ["hasStung", false])};
 	if (!_isTrap) exitWith {};
 	_contact set ["hasStung", true];
 	["LOCAL", _person, format ["They are here now, %1. Come quickly.", [[getPosATL _person] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace], createHashMapFromArray [
@@ -320,12 +320,12 @@ EOT_fnc_isCorrupt = {
    of judgeBribe. After trouble in the district, guards stand in pairs more often, and then nobody takes it. */
 EOT_fnc_offerBribe = {
 	params ["_player", "_guard", "_size", "_isFaceKnown"];
-	private _heat = [getPosATL _player] call EOT_fnc_districtHeat;
+	private _alertLevel = ["underworld", getPosATL _player, side group _guard] call EOT_fnc_adaptationLevel;
 	private _isOverheard = ([_guard, EOT_overhearDistance] call EOT_fnc_findGuards) findIf {
 		_x != _guard && {[_x, _guard] call EOT_fnc_hasSightline}
 	} >= 0;
 	private _timesBefore = _guard getVariable ["EOT_bribesTaken", 0];
-	private _price = [_size, _timesBefore, _heat] call EOT_fnc_bribePrice;
+	private _price = [_size, _timesBefore, _alertLevel] call EOT_fnc_bribePrice;
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	private _result = [[_guard] call EOT_fnc_isCorrupt, _isOverheard, _isFaceKnown, _pocket get "cash", _price] call EOT_fnc_judgeBribe;
 	switch (_result) do {
@@ -359,7 +359,7 @@ EOT_fnc_findGap = {
 		["position", _place],
 		["onSent", {
 			params ["_transmission"];
-			[_transmission get "position"] call EOT_fnc_raiseHeat;
+			["underworld", _transmission] call EOT_fnc_adaptDistrict;
 		}]
 	]] call EOT_fnc_transmit;
 };

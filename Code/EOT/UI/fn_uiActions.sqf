@@ -23,7 +23,6 @@ EOT_fnc_createVerbs = {
 		["stopRide", ["Let me out here", "", 7, {[player] call EOT_fnc_isRidden}, {[player] remoteExecCall ["EOT_fnc_requestStopRide", 2]}]],
 		["radio", ["Radio >", "Ctrl+Shift+O", 6, {call EOT_fnc_canOpenRadio}, {call EOT_fnc_openRadioPanel}]],
 		["tune", ["", "", 0, {[player] call EOT_fnc_hasRadio}, {[player] remoteExecCall ["EOT_fnc_requestTune", 2]}]],
-		["scan", ["", "", 0, {[player] call EOT_fnc_hasRadio}, {[player] remoteExecCall ["EOT_fnc_requestScan", 2]}]],
 		["mode", ["", "", 0, {[player] call EOT_fnc_hasRadio}, {[player] remoteExecCall ["EOT_fnc_requestMode", 2]}]],
 		["surrender", ["Raise your hands", "Ctrl+H", -5, {call EOT_fnc_canSurrender}, {call EOT_fnc_toggleHands}]]
 	];

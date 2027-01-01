@@ -24,7 +24,7 @@ EOT_fnc_openRadioPanel = {
 		closeDialog 0;
 	};
 	if (!createDialog "EOT_RadioPanel") exitWith {
-		["The radio window did not open. The keys Ctrl+Shift+T, R and M still work."] call EOT_fnc_inform;
+		["The radio window did not open. The keys Ctrl+Shift+T and M still work."] call EOT_fnc_inform;
 	};
 	if ([player] call EOT_fnc_hasRadio) then {
 		[player] remoteExecCall ["EOT_fnc_requestRadioState", 2];
@@ -77,7 +77,7 @@ EOT_fnc_refreshRadioPanel = {
 	} forEach [[7221, "EARPIECE"], [7222, "SPEAKER"], [7223, "OFF"]];
 	{
 		(_display displayCtrl _x) ctrlEnable _hasRadio;
-	} forEach [7204, 7205, 7206];
+	} forEach [7204, 7205];
 	(_display displayCtrl 7207) ctrlEnable (call EOT_fnc_canCallPickup);
 
 	private _recent = (EOT_receiver get "recent") apply {

@@ -21,6 +21,6 @@ private _passengers = [_vehicle, _side, [_side] call DUO_fnc_soldierTypes, _pass
 	["passengers", _passengers],
 	["state", "INBOUND"],
 	["unloadAt", time + DUO_longestDrive],
-	["staysToSearch", _type in ["ARMOUR", "PATROL"]]
+	["staysToSearch", _type == "ARMOUR"]
 ]] call DUO_fnc_addSupport;
 true
