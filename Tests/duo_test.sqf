@@ -41,6 +41,9 @@ private _script = switch (DUO_test_phase) do {
 	case "host": {"Tests\host.sqf"};
 	case "down": {"Tests\down.sqf"};
 	case "scale": {"Tests\scale.sqf"};
+	case "support": {"Tests\support.sqf"};
+	case "vehicles": {"Tests\vehicles.sqf"};
+	case "routine": {"Tests\routine.sqf"};
 	default {"Tests\scenario.sqf"};
 };
 [] spawn compile preprocessFileLineNumbers _script;

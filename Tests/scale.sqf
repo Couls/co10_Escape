@@ -66,7 +66,7 @@ private _releaseEverybody = {
 	[_x] call _setTeamSize;
 	call _releaseEverybody;
 	DUO_contacts = [];
-	DUO_nextReinforcement = time + 1000;
+	DUO_nextSupport = time + 1000;
 	[_openGround getPos [450, 90], 40, "SOUND"] call DUO_fnc_reportContact;
 	[_openGround getPos [450, 270], 40, "SOUND"] call DUO_fnc_reportContact;
 	[_openGround getPos [450, 0], 40, "SOUND"] call DUO_fnc_reportContact;
