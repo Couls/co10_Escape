@@ -71,7 +71,7 @@ def fill_placeholders(mission_folder, parsed_files, replacements):
             sys.exit(f"Unfilled placeholder in {path.relative_to(BUILD_FOLDER)}")
 
 
-def assemble_mission(mission, base_config, mods, islands, duo_config):
+def assemble_mission(mission, base_config, mods, islands, duo_config, is_test):
     mod = mods[mission["mod"]]
     island = islands[mission["island"]]
     mission_folder = BUILD_FOLDER / f"{mission['name']}.{island['class']}"
@@ -94,6 +94,10 @@ def assemble_mission(mission, base_config, mods, islands, duo_config):
         "RELEASE": "Mission",
         "COMMIT": current_commit(),
     }
+    if is_test:
+        # Tells the test copy apart from the installed mission in Arma's list
+        replacements["MISSION"] = "TEST " + replacements["MISSION"]
+        replacements["MISSION_FULL"] = "TEST " + replacements["MISSION_FULL"]
     fill_placeholders(mission_folder, base_config["ParsedFiles"], replacements)
     return mission_folder
 
@@ -147,7 +151,7 @@ def parse_arguments():
     parser.add_argument("--only", default="")
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--dir", action="store_true")
-    parser.add_argument("--test", nargs="?", const="all", choices=["all", "fight", "down", "host"])
+    parser.add_argument("--test", nargs="?", const="all", choices=["all", "fight", "down", "scale", "host"])
     return parser.parse_args()
 
 
@@ -165,7 +169,7 @@ def main():
         sys.exit("No mission matches " + arguments.only)
 
     for mission in missions:
-        mission_folder = assemble_mission(mission, base_config, mods, islands, duo_config)
+        mission_folder = assemble_mission(mission, base_config, mods, islands, duo_config, bool(arguments.test))
         if arguments.test:
             add_test_scenario(mission_folder, arguments.test)
 
