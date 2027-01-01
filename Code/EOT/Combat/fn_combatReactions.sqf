@@ -50,6 +50,106 @@ EOT_fnc_reactToFire = {
 	};
 };
 
+// --- The click of an empty gun ---
+// What those who are near make of it: "" when nobody hears it, EMPTY, or CLICK when they know of nobody here
+EOT_fnc_judgeClick = {
+	params ["_distance", "_isInTheOpen", "_isKnown"];
+	private _range = EOT_clickRange select ([1, 0] select _isInTheOpen);
+	if (_distance > _range) exitWith {
+		""
+	};
+	["CLICK", "EMPTY"] select _isKnown
+};
+
+// The machine of the player has noticed it. Whoever clicks on purpose only draws them to himself
+EOT_fnc_requestClick = {
+	params [["_player", objNull, [objNull]]];
+	if !([_player, "click", 1.5] call EOT_fnc_acceptRequest) exitWith {};
+	private _isFree = isNull objectParent _player && {(_player getVariable ["EOT_custody", ""]) == ""} && {!([_player] call EOT_fnc_isDown)};
+	// Nobody hears it while others shoot
+	if (!_isFree || {[getPosATL _player] call DUO_fnc_isBattleNearby}) exitWith {};
+	private _groups = [];
+	{
+		private _group = group _x;
+		private _isNew = !(_group in _groups);
+		if (_isNew && {!(_x getVariable ["EOT_isHeld", false])}) then {
+			private _isKnown = ([_group] call EOT_fnc_seenPlayers) findIf {(_x # 0) isEqualTo _player} >= 0;
+			private _answer = [_x distance _player, [_x, _player] call EOT_fnc_hasSightline, _isKnown] call EOT_fnc_judgeClick;
+			if (_answer != "") then {
+				_groups pushBack _group;
+				[_group, _x, _player, _answer] call EOT_fnc_reactToClick;
+			};
+		};
+	} forEach ([_player, EOT_clickRange # 0] call EOT_fnc_findGuards);
+};
+
+// The call stays within the squads. Headquarters hears nothing of a click
+EOT_fnc_reactToClick = {
+	params ["_group", "_listener", "_player", "_answer"];
+	private _direction = [_listener getDir _player] call EOT_fnc_directionName;
+	// Ears are good for the direction, and not quite for the place
+	private _heardAt = (getPosATL _player) getPos [random 4, random 360];
+	if (_answer == "EMPTY") exitWith {
+		[_group, "EMPTY", _direction, _listener, 1] call EOT_fnc_callOut;
+		[_group, _listener, _heardAt, 2, EOT_rushTime] spawn EOT_fnc_goForClick;
+	};
+	[_group, "CLICK", _direction, _listener] call EOT_fnc_callOut;
+	if ((behaviour _listener) in ["CARELESS", "SAFE"]) then {
+		_group setBehaviour "AWARE";
+	};
+	{
+		_x doWatch _heardAt;
+	} forEach units _group;
+	[_group, _listener, _heardAt, 1, EOT_clickCheckTime] spawn EOT_fnc_goForClick;
+};
+
+// The nearest of them go there, while the others stay where they are. They shoot as well as ever
+EOT_fnc_goForClick = {
+	params ["_group", "_listener", "_heardAt", "_count", "_duration"];
+	private _free = ([_group] call DUO_fnc_ableSoldiers) select {
+		isNull objectParent _x
+		&& {!(_x getVariable ["EOT_isLent", false])}
+		&& {!(_x getVariable ["EOT_isHeld", false])}
+		&& {!(_x getVariable ["EOT_isGunner", false])}
+		&& {_x checkAIFeature "PATH"}
+	};
+	private _team = ([_free, [], {_x distance _heardAt}, "ASCEND"] call BIS_fnc_sortBy) select [0, _count];
+	if (_team isEqualTo []) exitWith {};
+	[_team, true] call EOT_fnc_lendSoldiers;
+	{
+		_x setUnitPos "UP";
+		_x doMove _heardAt;
+	} forEach _team;
+	private _giveUpAt = time + _duration;
+	waitUntil {
+		sleep 0.5;
+		time > _giveUpAt || {_team findIf {alive _x && {(_x distance2D _heardAt) > 3}} < 0}
+	};
+	// A newer tactic may have taken them over in the meantime
+	private _returning = _team select {
+		alive _x && {_x getVariable ["EOT_isLent", false]}
+	};
+	if (_returning isEqualTo [] || {isNull _group}) exitWith {};
+	[_group, _returning] call DUO_fnc_restoreNormalBehaviour;
+	{
+		_x doFollow leader _group;
+	} forEach _returning;
+};
+
+// Client: Arma has no event for a gun that does not fire, so the trigger itself is watched
+EOT_fnc_watchTrigger = {
+	(weaponState player) params ["_weapon", "", "", "", "_roundCount", "", "_reloadPhase"];
+	private _isGun = _weapon != "" && {_weapon in [primaryWeapon player, handgunWeapon player]};
+	private _isReady = isNull objectParent player && {!dialog} && {!visibleMap} && {!weaponLowered player} && {_reloadPhase <= 0};
+	// With ACE a jammed gun clicks as well
+	private _isJammed = _weapon in (player getVariable ["ace_overheating_jammedWeapons", []]);
+	// The shot that empties the magazine is no click
+	private _hasJustFired = time < (missionNamespace getVariable ["EOT_lastShotAt", -1]) + 0.3;
+	if (_isGun && _isReady && {_roundCount == 0 || _isJammed} && {!_hasJustFired}) then {
+		[player] remoteExecCall ["EOT_fnc_requestClick", 2];
+	};
+};
+
 // One man of a squad in a fight takes over an empty gun close by, and comes back after the fight
 EOT_fnc_manGun = {
 	params ["_group", "_ableSoldiers", "_enemyPosition"];

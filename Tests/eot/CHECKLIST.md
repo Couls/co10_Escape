@@ -55,6 +55,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Shoot the gunner of an emplacement: in a fight somebody else takes over the gun.
 - [ ] With LAMBS: flankers and entry teams don't stop half way. With two players, no more than one squad assaults at once.
 
+- [ ] Pull the trigger of an empty gun, in a fight and unseen behind a soldier: the right call each time, and somebody comes.
+      No call for the last shot of a magazine, while you reload, with the map open or the gun lowered.
 - [ ] Raise your hands in front of a squad in a fight: "He's giving up!", and nobody says that he lost sight of you.
 - [ ] Two or more players: calls say "one of them" or a number, and report you when you split up.
 

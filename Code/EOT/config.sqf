@@ -35,6 +35,10 @@ EOT_searchedTime = 600;                // seconds until the same house is search
 EOT_coverDistance = 12;                // metres a soldier goes for cover when bullets come close
 EOT_gunDistance = 60;                  // metres to an empty gun that somebody takes over
 
+EOT_clickRange = [20, 7];              // metres at which the click of an empty gun is heard: in the open, and through a wall
+EOT_rushTime = 7;                      // seconds that soldiers use to rush somebody whose gun is empty
+EOT_clickCheckTime = 20;               // seconds that one of them goes to look where a click came from
+
 // --- Memory -----------------------------------------------------------------------------
 EOT_maxWitnesses = 256;
 EOT_maxAlerts = 12;

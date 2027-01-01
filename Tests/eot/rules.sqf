@@ -11,7 +11,7 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
 		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
-		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf"
+		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Combat\fn_combatReactions.sqf"
 	];
 };
 
@@ -211,4 +211,10 @@ private _sideLength = {
 ["patrol_car_comes_first", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, false] call EOT_fnc_supportStep) isEqualTo [["PATROL", 35]]] call _check;
 ["nothing_else_comes_while_it_answers", ([[["PATROL", 35], ["TRUCK", 35]], true, false] call EOT_fnc_supportStep) isEqualTo []] call _check;
 ["silence_brings_the_rest", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, true] call EOT_fnc_supportStep) isEqualTo [["TRUCK", 35], ["GUNSHIP", 95]]] call _check;
+
+// --- The click of an empty gun ---
+["click_far_away_is_not_heard", ([25, true, true] call EOT_fnc_judgeClick) == ""] call _check;
+["wall_swallows_the_click", ([15, false, true] call EOT_fnc_judgeClick) == "" && {([5, false, true] call EOT_fnc_judgeClick) != ""}] call _check;
+["squad_in_a_fight_rushes_the_empty_gun", ([15, true, true] call EOT_fnc_judgeClick) == "EMPTY"] call _check;
+["unaware_squad_wonders_about_the_noise", ([15, true, false] call EOT_fnc_judgeClick) == "CLICK"] call _check;
 diag_log "EOT_RULE|DONE|";

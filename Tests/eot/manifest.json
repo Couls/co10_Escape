@@ -156,7 +156,11 @@
   "what_he_carries_is_mentioned",
   "patrol_car_comes_first",
   "nothing_else_comes_while_it_answers",
-  "silence_brings_the_rest"
+  "silence_brings_the_rest",
+  "click_far_away_is_not_heard",
+  "wall_swallows_the_click",
+  "squad_in_a_fight_rushes_the_empty_gun",
+  "unaware_squad_wonders_about_the_noise"
  ],
  "probes": {
   "core_boot": [
@@ -205,7 +209,11 @@
    "entry_is_called_out",
    "flankers_take_the_long_way",
    "friend_in_the_line_stops_fire",
-   "near_miss_makes_him_move"
+   "near_miss_makes_him_move",
+   "click_is_called_out",
+   "somebody_goes_to_look",
+   "and_is_free_again",
+   "there_is_cover_to_use_a_radio"
   ],
   "custody_jailhouse": [
    "jails_have_lockers",

@@ -107,6 +107,8 @@ Flankers take a wider way round that keeps away from your front. Hunters may sea
 
 Each step has its call: at the door, going upstairs, "He's in here!", clear or breaking off, "Your turn!", half way round, the gun is manned and where it aims, or the gunner is down.
 
+**An empty gun gives you away.** Pull the trigger without ammunition, or with a gun that ACE has jammed, and soldiers within 20 m hear the click, or within 7 m through a wall. Those who already fight you call "He's empty! Get him!" and two of them rush you. Those who knew nothing ask "Did you hear that?" and one comes to look. In a battle nobody hears it, and headquarters never does.
+
 **LAMBS Danger** is optional. Its squad tactics stay off, because every squad has one boss, and so does its radio. What its soldiers do by themselves stays on, except while they carry out one of the tactics above. Squads also call out when one of them panics, runs away or checks a body, which LAMBS reports to other scripts. The ideas for the tactics came from LAMBS, the code didn't.
 
 **Disguise.** What guards remember is clothes, faces and vehicles, not you. A change of clothes only fools those who didn't see it. A wanted vehicle stays wanted for 20 to 30 minutes.

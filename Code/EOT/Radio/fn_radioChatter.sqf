@@ -90,6 +90,11 @@ EOT_combatCalls = createHashMapFromArray [
 	]],
 	["SMOKE", [3, ["He's throwing smoke!", "Smoke! He's hiding something!"], ["They're throwing smoke!", "Smoke! They are hiding something!"]]],
 	["GRENADE", [4, ["Grenade! Get away!", "Grenade!"]]],
+	["EMPTY", [4,
+		["He's empty! Get him, now!", "Click! He's out of ammunition! Go, go!"],
+		["One of them is empty, %1 of us! Get him!", "One is out of ammunition, %1! Go!"]
+	]],
+	["CLICK", [3, ["Did you hear that? A click, %1 of us. I go and look.", "That was a gun, %1! An empty one. Checking it."]]],
 	["ENEMY_DOWN", [3, ["He's down!", "Got him!"], ["One of them is down, %4 left!", "Got one! %4 more to go!"]]],
 	["CAPTURE", [3, ["He's still alive. I'll take him in!", "This one's breathing. Cover me, I get him!"]]],
 	["HANDS_UP", [4,
@@ -99,7 +104,7 @@ EOT_combatCalls = createHashMapFromArray [
 	["HANDS_DOWN", [4, ["He's taken his hands down! Watch him!"], ["One of them has taken his hands down! Watch out!"]]]
 ];
 // Nobody says these while the last enemy in sight stands there with raised hands
-EOT_fightCalls = ["CONTACT", "CLOSING", "PIN", "FLANK", "FLANK_SET", "FLANK_CORNER", "BOUND", "BOUND_SET", "BOUND_CLOSE", "CLEARING", "GUN_READY", "LOST"];
+EOT_fightCalls = ["CONTACT", "CLOSING", "PIN", "FLANK", "FLANK_SET", "FLANK_CORNER", "BOUND", "BOUND_SET", "BOUND_CLOSE", "CLEARING", "GUN_READY", "LOST", "EMPTY"];
 
 // --- Rules without side effects ---
 /* A squad repeats the same call only after a while, and pauses between two different ones unless the new

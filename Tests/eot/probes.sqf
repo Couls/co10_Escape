@@ -156,6 +156,17 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	} forEach units _squad;
 	_player setPosATL _ground;
 
+	private _listener = [_ground getPos [12, 0]] call _spawnGuard;
+	_listener enableAI "MOVE";
+	[group _listener, _listener, _player, "CLICK"] call EOT_fnc_reactToClick;
+	["combat_tactics", "click_is_called_out", "CLICK" in ((group _listener) getVariable ["EOT_lastCalls", createHashMap])] call _assert;
+	["combat_tactics", "somebody_goes_to_look", [{_listener getVariable ["EOT_isLent", false]}, 3] call _waitFor] call _assert;
+	["combat_tactics", "and_is_free_again", [{!(_listener getVariable ["EOT_isLent", false])}, EOT_clickCheckTime + 5] call _waitFor] call _assert;
+	_listener setPosATL (_house getPos [20, 0]);
+	private _spot = [_listener, AGLToASL (_house getPos [200, 0])] call EOT_fnc_findRadioCover;
+	["combat_tactics", "there_is_cover_to_use_a_radio", _spot isNotEqualTo [] && {[_spot # 0, AGLToASL (_house getPos [200, 0]), 1] call EOT_fnc_isSpotHidden}, _spot] call _assert;
+	deleteVehicle _listener;
+
 	// --- Custody ---
 	["custody_jailhouse", "jails_have_lockers", count EOT_jails >= 3 && {EOT_jails findIf {isNull (_x get "locker")} < 0}, count EOT_jails] call _assert;
 	_guard = [_ground getPos [5, 0]] call _spawnGuard;

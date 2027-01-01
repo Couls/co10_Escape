@@ -27,7 +27,11 @@ EOT_fnc_initInput = {
 		params ["", "", "_vehicle"];
 		[_vehicle] call EOT_fnc_leaveControls;
 	}];
+	addUserActionEventHandler ["DefaultAction", "Activate", {
+		call EOT_fnc_watchTrigger;
+	}];
 	player addEventHandler ["FiredMan", {
+		EOT_lastShotAt = time;
 		call EOT_fnc_watchThrow;
 		// Whoever shoots has not surrendered
 		if (call EOT_fnc_areHandsUp) then {
