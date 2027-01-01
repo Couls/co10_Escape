@@ -12,7 +12,8 @@ private _support = createHashMapFromArray [
 	["isRoutine", false],
 	["isFinished", false],
 	["state", "SEARCHING"],
-	["searchUntil", time + DUO_supportSearchTime],
+	["hasArrived", false],
+	["searchUntil", time + DUO_longestJourney],
 	["orderedAt", -1],
 	["nextOrderAt", 0]
 ];

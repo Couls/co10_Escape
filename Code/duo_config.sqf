@@ -16,7 +16,7 @@ DUO_scaledSettings = [
 	["DUO_reinforcementSize",        4,         8],      // soldiers in a truck or an airdrop
 	["DUO_maxSupport",               1,         3],      // aircraft and vehicles called to the hunt at once
 	["DUO_supportCooldown",          480,       180],    // seconds between two calls for support
-	["DUO_supportSearchTime",        360,       600],    // seconds aircraft and armour search before they go home
+	["DUO_supportSearchTime",        360,       600],    // seconds aircraft and armour search after they arrive
 	["DUO_gunshipCooldown",          2700,      1200]    // seconds between two gunships
 ];
 call DUO_fnc_scaleToPlayers;
@@ -60,6 +60,7 @@ DUO_aircraftSpawnDistance = 3000;      // metres between players and a new aircr
 DUO_aircraftRemovalDistance = 2500;    // metres between players and a leaving aircraft before it is deleted
 DUO_vehicleRemovalDistance = 1200;     // the same for trucks, armour and cars
 DUO_unloadingDistance = 300;           // metres short of the players' supposed position where trucks stop
+DUO_longestJourney = 900;              // seconds until a vehicle that never arrives gives up
 DUO_longestDrive = 420;                // seconds until a squad gets out wherever it is
 DUO_dropHeight = 180;                  // metres above ground for parachute drops
 

@@ -1,6 +1,14 @@
 /* Checks one likely hiding place after the other. A new report sends the crew there at once. */
 params ["_support"];
 
+// The search time starts on arrival, so slow or distant vehicles get just as long to look around
+private _vehicle = _support get "vehicle";
+private _distanceToGo = _vehicle distance2D (_support getOrDefault ["destination", [0, 0, 0]]);
+if (!(_support get "hasArrived") && {_distanceToGo < 600}) then {
+	_support set ["hasArrived", true];
+	_support set ["searchUntil", time + DUO_supportSearchTime];
+};
+
 private _contact = [_support] call DUO_fnc_chooseSupportContact;
 _support set ["contactId", _contact get "id"];
 
@@ -8,7 +16,6 @@ private _hasNewReport = (_contact get "time") > (_support get "orderedAt");
 private _isBusy = time < (_support get "nextOrderAt");
 if (_isBusy && {!_hasNewReport}) exitWith {};
 
-private _vehicle = _support get "vehicle";
 private _group = _support get "group";
 ([_contact] call DUO_fnc_estimatePlayerPosition) params ["_searchCentre", "_searchRadius"];
 private _searchPosition = [_contact, _searchCentre, _searchRadius, "TRACK", leader _group] call DUO_fnc_chooseSearchPosition;
