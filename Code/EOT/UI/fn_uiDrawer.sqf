@@ -50,6 +50,9 @@ EOT_fnc_drawerDisplay = {
 
 EOT_fnc_showDrawer = {
 	params ["_id", "_title", "_lines", "_rows"];
+	if (_id == "SPOOF") exitWith {
+		[_this] call EOT_fnc_showSpeak;
+	};
 	disableSerialization;
 	private _selected = "";
 	private _display = call EOT_fnc_drawerDisplay;

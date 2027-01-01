@@ -20,6 +20,11 @@ EOT_fnc_initInput = {
 	}];
 	player addEventHandler ["GetInMan", {
 		params ["", "", "_vehicle"];
+		// Nobody sits in a vehicle with raised hands
+		if (call EOT_fnc_areHandsUp) then {
+			EOT_hasHandsUp = false;
+			[player, false] remoteExecCall ["EOT_fnc_requestHands", 2];
+		};
 		[_vehicle] call EOT_fnc_inspectVehicle;
 		[_vehicle] call EOT_fnc_leaveControls;
 	}];
@@ -66,7 +71,7 @@ EOT_fnc_onKeyDown = {
 				case 50: {["mode"]};
 				case 24: {["radio"]};
 				case 23: {["carry"]};
-				case 45: {["spoof"]};
+				case 45: {["radio"]};
 				default {[]};
 			}
 		};
@@ -106,7 +111,6 @@ EOT_fnc_areHandsUp = {
 EOT_fnc_toggleHands = {
 	EOT_hasHandsUp = !(call EOT_fnc_areHandsUp);
 	[player, EOT_hasHandsUp] remoteExecCall ["EOT_fnc_requestHands", 2];
-	if (!isNull objectParent player) exitWith {};
 	if (EOT_hasHandsUp) then {
 		player action ["SwitchWeapon", player, player, 100];
 		player playActionNow "Surrender";

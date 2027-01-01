@@ -129,7 +129,7 @@ A prisoner is booked for 12 seconds and asked three questions. Good papers and n
 
 **RHS and ACE.** Dealers sell, and pursuers drive, what the lists of the loaded version contain. ACE Refuel has a hose at every pump of the map that never runs dry, so those are closed for ACE as well. ACE would kill soldiers who are knocked out, because this mission lets no wounded ones lie around, so it is allowed for that one soldier only. Shops sell ACE's bandages and water when ACE is loaded, and the actions are also in ACE's self-interaction menu.
 
-**Controls.** The radio is a window, everything else with choices is a drawer at the right, and what takes time is a key you hold.
+**Controls.** Hands can only be raised on foot, and somebody who is stopped in a vehicle gets six more seconds to get out. The radio is a window for listening and for speaking, everything else with choices is a drawer at the right, and what takes time is a key you hold.
 
 ## Going down and reviving
 

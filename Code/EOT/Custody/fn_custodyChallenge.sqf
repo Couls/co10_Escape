@@ -19,10 +19,12 @@ EOT_fnc_startChallenge = {
 	params ["_guard", "_player"];
 	private _state = [_player] call EOT_fnc_playerState;
 	if (count (_state get "challenge") > 0 || {_guard getVariable ["EOT_isHeld", false]}) exitWith {};
+	private _isInVehicle = !isNull objectParent _player;
 	_state set ["challenge", createHashMapFromArray [
 		["guard", _guard],
 		["phase", "DEMAND"],
-		["startedAt", time],
+		// He can only raise his hands outside, and getting out takes a moment
+		["startedAt", time + ([0, EOT_dismountTime] select _isInVehicle)],
 		["position", getPosATL _player],
 		["seenAt", time]
 	]];
@@ -30,6 +32,9 @@ EOT_fnc_startChallenge = {
 	[_guard, _player] remoteExec ["doWatch", _guard];
 	_player setVariable ["EOT_isChallenged", true, true];
 	private _demand = ["Halt! Hands up, and show me your papers!", "Keep your hands up! Don't move!"] select (_state get "isSurrendering");
+	if (_isInVehicle) then {
+		_demand = "Halt! Stop the engine, get out, and hands up!";
+	};
 	[_player, _guard, _demand, true] call EOT_fnc_sayToPlayer;
 };
 
@@ -159,6 +164,7 @@ EOT_fnc_requestHands = {
 	params [["_player", objNull, [objNull]], ["_areRaised", false, [false]]];
 	if !([_player, "hands", 0.5] call EOT_fnc_acceptRequest) exitWith {};
 	if ([_player] call EOT_fnc_isDown || {(_player getVariable ["EOT_custody", ""]) != ""}) exitWith {};
+	if (_areRaised && {!isNull objectParent _player}) exitWith {};
 	private _state = [_player] call EOT_fnc_playerState;
 	if (_areRaised isEqualTo (_state get "isSurrendering")) exitWith {};
 	_state set ["isSurrendering", _areRaised];

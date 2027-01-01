@@ -65,6 +65,7 @@ EOT_clearedTime = 600;                 // seconds that a clean ID check counts a
 // --- Challenge and custody --------------------------------------------------------------
 EOT_warningTime = 3;                   // seconds until the last warning...
 EOT_refusalTime = 5;                   // ...and from there until standing still counts as refusing
+EOT_dismountTime = 6;                  // seconds more for somebody who has to get out of a vehicle first
 EOT_changingTime = 4;                  // seconds to change clothes
 EOT_arrestDistance = 3.5;              // metres
 EOT_boltDistance = 12;                 // metres away from the spot of the challenge

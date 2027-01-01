@@ -7,12 +7,15 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 **Menu and keys**
 - [ ] Every entry appears in the ordinary action menu, without holding Ctrl, and shows its key.
 - [ ] Raise hands: menu, Ctrl+H, and Ctrl+E during a challenge. Answers: [1] and [2].
+      Neither works in a vehicle. Stopped while driving, there is enough time to get out and raise them.
 - [ ] Hold actions show their icon and key, fill up while you hold it, and break off when you let go: changing clothes,
       working on the cuffs, the terminal, and a call for pickup by radio. The last one also from a driver's seat.
 
 **Radio window**
-- [ ] "Radio controls >" and Ctrl+Shift+O open it, Esc and the key close it. It fits on the screen at every interface size.
+- [ ] "Radio >" and Ctrl+Shift+O open it, Esc and the key close it. It fits on the screen at every interface size.
 - [ ] Scan fills the list, a double click or Tune changes the channel, and the mode that is on is lit.
+- [ ] The lower part speaks: what, as whom, where, send. All of it fits above the edge of the screen. When they ask for the
+      word, the radio opens by itself with the three answers.
 - [ ] The bars on its screen match those of the strip, and a message shows up in it while it is open.
 - [ ] Being arrested or knocked out closes it. So does losing the radio.
 - [ ] After a call for pickup it offers two landing zones, also to a player without a radio.

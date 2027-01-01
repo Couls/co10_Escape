@@ -29,15 +29,25 @@ EOT_fnc_openRadioPanel = {
 	if ([player] call EOT_fnc_hasRadio) then {
 		[player] remoteExecCall ["EOT_fnc_requestRadioState", 2];
 	};
+	if (isNil "EOT_speakView") then {
+		EOT_speakView = [];
+	};
+	call EOT_fnc_drawSpeak;
 	[] spawn {
 		disableSerialization;
 		private _shownRows = [];
+		private _nextQuestion = 0;
 		while {!isNull (uiNamespace getVariable ["EOT_RadioPanel", displayNull])} do {
 			private _isLost = !(["radio"] call EOT_fnc_canUseVerb);
 			if (_isLost) exitWith {
 				closeDialog 0;
 			};
 			_shownRows = [uiNamespace getVariable ["EOT_RadioPanel", displayNull], _shownRows] call EOT_fnc_refreshRadioPanel;
+			// What can be said depends on the channel, the place and the time
+			if (uiTime > _nextQuestion && {[player] call EOT_fnc_hasRadio}) then {
+				_nextQuestion = uiTime + 2;
+				["SPOOF"] call EOT_fnc_openPage;
+			};
 			uiSleep 0.2;
 		};
 	};
@@ -113,6 +123,57 @@ EOT_fnc_refreshRadioPanel = {
 		};
 	} forEach _rows;
 	_rows
+};
+
+// --- Speaking ---
+/* The lower part of the radio: what to say, as whom, and where. When the others ask who is there, the same
+   buttons hold the answers, and the radio opens by itself. */
+EOT_fnc_showSpeak = {
+	params ["_view"];
+	EOT_speakView = _view;
+	private _isAsked = (_view # 3) findIf {(_x # 0) == "WORD"} >= 0;
+	private _isOpen = !isNull (uiNamespace getVariable ["EOT_RadioPanel", displayNull]);
+	if (!_isOpen && !_isAsked) exitWith {};
+	if (!_isOpen) then {
+		call EOT_fnc_closeDrawer;
+		call EOT_fnc_openRadioPanel;
+	};
+	// Without a window the answers go to the action menu
+	if (isNull (uiNamespace getVariable ["EOT_RadioPanel", displayNull])) exitWith {
+		EOT_drawerView = _view;
+		call EOT_fnc_showDrawerInMenu;
+	};
+	call EOT_fnc_drawSpeak;
+};
+
+EOT_fnc_drawSpeak = {
+	disableSerialization;
+	private _display = uiNamespace getVariable ["EOT_RadioPanel", displayNull];
+	EOT_speakView params [["_id", ""], ["_title", ""], ["_lines", []], ["_rows", []]];
+	if !([player] call EOT_fnc_hasRadio) then {
+		_rows = [];
+		_lines = ["You need a radio to speak."];
+	};
+	(_display displayCtrl 7240) ctrlSetStructuredText parseText ((_lines apply {[_x] call EOT_fnc_escapeMarkup}) joinString "<br/>");
+	{
+		private _button = _display displayCtrl _x;
+		(_rows param [_forEachIndex, []]) params [["_row", ""], ["_label", ""], ["_right", ""], ["_isEnabled", false]];
+		_button ctrlShow (_row != "");
+		_button ctrlEnable _isEnabled;
+		private _text = _label;
+		if (_right != "") then {
+			_text = format ["%1: %2", _label, _right];
+		};
+		_button ctrlSetText _text;
+	} forEach [7241, 7242, 7243, 7244];
+};
+
+EOT_fnc_pressSpeak = {
+	params ["_index"];
+	private _row = (EOT_speakView param [3, []]) param [_index, []];
+	if (_row isNotEqualTo []) then {
+		[player, "SPOOF", _row # 0] remoteExecCall ["EOT_fnc_requestChoice", 2];
+	};
 };
 
 EOT_fnc_signalWord = {
