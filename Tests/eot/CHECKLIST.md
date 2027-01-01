@@ -62,10 +62,13 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Answer the guard with [1] or [2]: "You" and your words show first, his reply about three seconds later.
 - [ ] Arrested within 150 m of a jailhouse: you can walk in cuffs, the guard stays behind you and says which way.
       Stand still, and he says it again. After 45 seconds without getting closer, the rest is skipped.
-- [ ] In the cell you can walk as well, and your hands are not stuck in the air.
+- [ ] In the cell you can walk as well. Standing still, in cuffs, your hands are together behind your back. The first
+      step is not delayed, you can turn round, and the pose is gone once the cuffs are off. Others see the same.
 - [ ] The cut to the jailhouse is short, and you arrive inside a building and not in a wall.
 - [ ] The locker holds everything that was taken.
-- [ ] Alone: the cuffs come off while nobody looks. With a teammate near: only once he starts a fight.
+- [ ] Work on the cuffs, let go, and go on: the time left is shorter. Once they are loose they stay on, and
+      "Slip the cuffs" takes a second, even after a long wait. In a fight the work goes five times as fast.
+- [ ] A free teammate next to you cuts them off in two seconds, on the walk too. If a guard sees that, he shoots.
 - [ ] Knocked out in custody: you wake up, the view turns to the guard once, and no pose is stuck.
 - [ ] Load a save with your hands up: the pose is normal again.
 

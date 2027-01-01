@@ -160,11 +160,13 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	sleep 1;
 	["custody_jailhouse", "walls_block_questions", !([_guard, _player] call EOT_fnc_hasSightline)] call _assert;
 	deleteVehicle _house;
-	private _state = createHashMapFromArray [["isSurrendering", false], ["challenge", createHashMap], ["wasDown", false], ["custody", createHashMapFromArray [["loosened", 20], ["separatedSince", 5], ["downSince", -1], ["guard", _guard]]]];
+	private _state = createHashMapFromArray [["isSurrendering", false], ["challenge", createHashMap], ["wasDown", false], ["custody", createHashMapFromArray [["loosened", 20], ["isWorking", true], ["separatedSince", 5], ["downSince", -1], ["guard", _guard]]]];
 	_player setVariable ["AT_Revive_isUnconscious", true, true];
 	[_player, _state] call EOT_fnc_watchKnockout;
-	["custody_jailhouse", "knockout_undoes_work_on_the_cuffs", ((_state get "custody") get "loosened") < 0 && {((_state get "custody") get "separatedSince") < 0}] call _assert;
+	["custody_jailhouse", "knockout_stops_work_on_the_cuffs", !((_state get "custody") get "isWorking") && {((_state get "custody") get "separatedSince") < 0}] call _assert;
 	_player setVariable ["AT_Revive_isUnconscious", false, true];
+	["custody_jailhouse", "done_work_on_the_cuffs_is_kept", ((_state get "custody") get "loosened") == 20] call _assert;
+	["custody_jailhouse", "pose_with_tied_hands_exists", (call EOT_fnc_findCuffPose) != "", call EOT_fnc_findCuffPose] call _assert;
 	["save_return_sanity", "pose_recovery_is_loaded", !isNil "EOT_fnc_recoverPose"] call _assert;
 
 	// --- Locality and secrets ---
