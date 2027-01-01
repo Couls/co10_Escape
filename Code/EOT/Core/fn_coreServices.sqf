@@ -19,11 +19,10 @@ EOT_fnc_createServices = {
 		["INMATE", [EOT_fnc_viewInmate, EOT_fnc_useInmate, ["", "YARD"]]],
 		["QUESTIONS", [EOT_fnc_viewQuestions, EOT_fnc_useQuestions, ["JAILED"]]],
 		["SPOOF", [EOT_fnc_viewSpoof, EOT_fnc_useSpoof, [""]]],
-		["POUCH", [EOT_fnc_viewPouch, EOT_fnc_usePouch, ["", "CHECK"]]],
-		["CARRY", [EOT_fnc_viewCarry, EOT_fnc_useCarry, [""]]]
+		["CARRY", [EOT_fnc_viewCarry, EOT_fnc_useCarry, ["", "CHECK"]]]
 	];
 	// Kinds that belong to the player himself and have no object in the world
-	EOT_personalKinds = ["CARRY", "POUCH", "QUESTIONS", "SPOOF"];
+	EOT_personalKinds = ["CARRY", "QUESTIONS", "SPOOF"];
 };
 
 // Players only see that there is something to deal with, and the word for it

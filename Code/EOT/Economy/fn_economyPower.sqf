@@ -355,14 +355,17 @@ EOT_fnc_viewCarry = {
 	params ["_player"];
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	private _can = _pocket get "can";
-	private _lines = [
-		format ["%1 euros.", _pocket get "cash"],
-		[format ["A fuel can with %1 litres.", round _can], "No fuel can."] select (_can < 0),
-		format ["Spare parts: %1.", _pocket get "spares"]
-	];
+	private _canText = [format ["A fuel can with %1 litres", round _can], "No fuel can"] select (_can < 0);
+	private _lines = [format ["%1 euros. %2. Spare parts: %3.", _pocket get "cash", _canText, _pocket get "spares"]];
 	{
 		_lines pushBack format ["Goods: %1.", _x get "label"];
 	} forEach (_pocket get "cargo");
+	([_player] call EOT_fnc_listPapers) params ["_paperLines", "_paperRows"];
+	_lines append _paperLines;
+	// In front of a guard only the papers are of use
+	if ((_player getVariable ["EOT_custody", ""]) != "") exitWith {
+		["What you carry", _lines, _paperRows]
+	};
 	private _vehicle = [_player, 6] call EOT_fnc_findVehicleNear;
 	private _rows = [];
 	if (!isNull _vehicle && {_can >= 0}) then {
@@ -377,7 +380,7 @@ EOT_fnc_viewCarry = {
 		_rows pushBack ["GIVECAN", format ["Give %1 the fuel can", name _teammate], "", _can >= 0 && {(([_teammate] call EOT_fnc_pocketOf) get "can") < 0}];
 		_rows pushBack ["GIVESPARE", format ["Give %1 a spare part", name _teammate], "", (_pocket get "spares") > 0];
 	};
-	["What you carry", _lines, _rows]
+	["What you carry", _lines, _paperRows + _rows]
 };
 
 EOT_fnc_findTeammate = {
@@ -427,6 +430,9 @@ EOT_fnc_useCarry = {
 			private _otherPocket = [_teammate] call EOT_fnc_pocketOf;
 			_otherPocket set ["spares", (_otherPocket get "spares") + 1];
 			_pocket set ["spares", (_pocket get "spares") - 1];
+		};
+		default {
+			[_player, _row] call EOT_fnc_usePaper;
 		};
 	};
 };

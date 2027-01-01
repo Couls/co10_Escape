@@ -98,7 +98,7 @@ EOT_fnc_givePaper = {
 	if ((_paper get "kind") == "ID" && {_pouch findIf {(_x get "kind") == "ID" && {_x get "isShown"}} < 0}) then {
 		_paper set ["isShown", true];
 	};
-	[_player, format ["%1: %2. See Your papers.", EOT_paperNames get (_paper get "kind"), _paper get "name"]] call EOT_fnc_informPlayer;
+	[_player, format ["%1: %2. See What you carry.", EOT_paperNames get (_paper get "kind"), _paper get "name"]] call EOT_fnc_informPlayer;
 };
 
 // What he puts on the desk: one identity card, and everything else of use there
@@ -133,14 +133,15 @@ EOT_fnc_describePaper = {
 	format ["%1. Look closely: %2.", _text, _tells joinString ", "]
 };
 
-// --- The page "Your papers" ---
-EOT_fnc_viewPouch = {
+// --- The papers in the page "What you carry" ---
+// [lines, rows]. A picked paper is described, and what can be done with it is offered
+EOT_fnc_listPapers = {
 	params ["_player"];
 	private _pouch = [_player] call EOT_fnc_pouchOf;
 	private _picked = ([_player] call EOT_fnc_playerState) getOrDefault ["pickedPaper", ""];
 	private _lines = ["You carry no papers."];
 	if (_pouch isNotEqualTo []) then {
-		_lines = ["Pick a paper to look at it. Only the identity card marked as shown goes on the desk. A search finds all of them."];
+		_lines = ["Pick a paper to look at it. At a check you show the card that is marked. A search finds all of them."];
 	};
 	private _rows = _pouch apply {
 		private _mark = ["", "shown"] select (_x get "isShown");
@@ -161,11 +162,11 @@ EOT_fnc_viewPouch = {
 		};
 		_rows pushBack ["THROW", "Throw it away", "", true];
 	};
-	["Your papers", _lines, _rows]
+	[_lines, _rows]
 };
 
-EOT_fnc_usePouch = {
-	params ["_player", "", "_row"];
+EOT_fnc_usePaper = {
+	params ["_player", "_row"];
 	private _state = [_player] call EOT_fnc_playerState;
 	private _pouch = _state get "pouch";
 	if ((_row select [0, 5]) == "PICK:") exitWith {
