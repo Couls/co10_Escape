@@ -52,13 +52,13 @@ class CfgFunctions
 		{
 			class scareCivilian {};
 			class occupyBuilding {};
+			class fleeFromStrike {};
 			class guardWithVehicle {};
 			class followRoutine {};
 			class RandomPatrolRoute {};
 			class EngageReportedGroup {};
 			class InCombat {};
 			class Move {};
-			class Search {};
 			class Patrol {};
 			class MilitaryTrafficPatrol {};
 			class Guard {};
@@ -264,7 +264,6 @@ class CfgFunctions
 			class ReportToHQ {};
 			class SearchLeader {};
 			class SearchLeaderInit {};
-			class SearchLeaderRadio {};
 			class CreateKnownPosition {};
 
 		};
