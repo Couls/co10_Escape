@@ -357,6 +357,15 @@ class CfgFunctions
 			class coreAI {};
 			class coreClock {};
 			class corePlacement {};
+			class coreServices {};
+		};
+		class Economy
+		{
+			file = "EOT\Economy";
+			class economyHubs {};
+			class economyPower {};
+			class economyShops {};
+			class economyJobs {};
 		};
 		class Radio
 		{
@@ -411,6 +420,7 @@ class CfgFunctions
 			class uiActions {};
 			class uiHolds {};
 			class uiRadioPanel {};
+			class uiDrawer {};
 			class uiInput {};
 		};
 	};

@@ -110,6 +110,131 @@ EOT_fnc_findClearGround = {
 	[_found # 0, _found # 1, 0]
 };
 
+// --- A pad for a generator, a stall or a desk ---
+// Metres from a point to the closest point of a line that ends where it ends
+EOT_fnc_distanceToLine = {
+	params ["_point", "_begin", "_end"];
+	private _alongX = (_end # 0) - (_begin # 0);
+	private _alongY = (_end # 1) - (_begin # 1);
+	private _lengthSquared = _alongX * _alongX + _alongY * _alongY;
+	private _share = 0;
+	if (_lengthSquared > 0) then {
+		_share = (((_point # 0) - (_begin # 0)) * _alongX + ((_point # 1) - (_begin # 1)) * _alongY) / _lengthSquared;
+		_share = (_share max 0) min 1;
+	};
+	private _offsetX = (_point # 0) - ((_begin # 0) + _share * _alongX);
+	private _offsetY = (_point # 1) - ((_begin # 1) + _share * _alongY);
+	sqrt (_offsetX * _offsetX + _offsetY * _offsetY)
+};
+
+// Each piece of road is [begin, end, width]. isOnRoad misses the shoulders and the crossings
+EOT_fnc_isClearOfRoads = {
+	params ["_position", "_radius", "_roads"];
+	_roads findIf {
+		_x params ["_begin", "_end", "_width"];
+		([_position, _begin, _end] call EOT_fnc_distanceToLine) < _width / 2 + _radius + EOT_padShoulder
+	} < 0
+};
+
+EOT_fnc_readRoads = {
+	params ["_position", "_radius"];
+	(_position nearRoads _radius) apply {
+		(getRoadInfo _x) params ["", "_width", "", "", "", "", "_begin", "_end"];
+		// A crossing is wider than the roads that meet there
+		if (count (roadsConnectedTo _x) > 2) then {
+			_width = _width * 1.5;
+		};
+		[_begin, _end, _width max 4]
+	}
+};
+
+// True when a position lies within a building or another object, or closer to it than the margin
+EOT_fnc_isInFootprint = {
+	params ["_object", "_position", "_margin"];
+	(boundingBoxReal _object) params ["_lowCorner", "_highCorner"];
+	(_object worldToModel _position) params ["_right", "_front"];
+	_right > (_lowCorner # 0) - _margin
+	&& {_right < (_highCorner # 0) + _margin}
+	&& {_front > (_lowCorner # 1) - _margin}
+	&& {_front < (_highCorner # 1) + _margin}
+};
+
+EOT_fnc_isGroundLevel = {
+	params ["_position", "_radius", "_tryNumber"];
+	private _heights = [0, 45, 90, 135, 180, 225, 270, 315] apply {
+		getTerrainHeightASL (_position getPos [_radius, _x])
+	};
+	((surfaceNormal _position) # 2) >= (EOT_padSlope # _tryNumber)
+	&& {(selectMax _heights) - (selectMin _heights) <= (EOT_padHeight # _tryNumber) * (_radius max 1)}
+};
+
+// Nothing stands here: no house, wall, tree or rock of the map, and nothing that was put there later
+EOT_fnc_isGroundFree = {
+	params ["_position", "_radius"];
+	private _solidTypes = ["TREE", "SMALL TREE", "WALL", "FENCE", "ROCK", "ROCKS", "HIDE", "POWER LINES", "STACK", "CROSS", "FOUNTAIN"];
+	if ((nearestTerrainObjects [_position, _solidTypes, _radius + 1, false, true]) isNotEqualTo []) exitWith {
+		false
+	};
+	private _others = (_position nearObjects ["Building", 35]) + ((_position nearObjects (_radius + 6)) select {
+		_x isKindOf "AllVehicles" && {!(_x isKindOf "Animal")} || {_x isKindOf "Thing"}
+	});
+	_others findIf {[_x, _position, _radius] call EOT_fnc_isInFootprint} < 0
+};
+
+// A free place to stand next to the pad, from which the player sees what he uses: a position, or []
+EOT_fnc_findStand = {
+	params ["_position", "_radius", "_roads"];
+	private _stand = [];
+	{
+		private _candidate = _position getPos [_radius + EOT_padStand + 0.3, _x];
+		private _isUsable = !surfaceIsWater _candidate
+			&& {[_candidate, EOT_padStand - EOT_padShoulder, _roads] call EOT_fnc_isClearOfRoads}
+			&& {[_candidate, EOT_padStand] call EOT_fnc_isGroundFree};
+		if (_isUsable) then {
+			private _eyes = (AGLToASL _candidate) vectorAdd [0, 0, 1.5];
+			private _target = (AGLToASL _position) vectorAdd [0, 0, 0.9];
+			if ((lineIntersectsSurfaces [_eyes, _target, objNull, objNull, true, 1, "VIEW", "GEOM"]) isEqualTo []) then {
+				_stand = _candidate;
+			};
+		};
+		if (_stand isNotEqualTo []) exitWith {};
+	} forEach [0, 90, 180, 270, 45, 135, 225, 315];
+	_stand
+};
+
+/* [centre, metres at least, metres at most, radius of what will stand there, places to keep free] call EOT_fnc_findPad.
+   Returns [position, where to stand], or [] when there is no good place. Steeper ground is accepted on the
+   second try, a road, water or a wall never. What is to be kept free is given like a piece of road. */
+EOT_fnc_findPad = {
+	params ["_centre", "_nearest", "_farthest", "_radius", ["_taken", []]];
+	private _roads = ([_centre, _farthest + 30] call EOT_fnc_readRoads) + _taken;
+	private _pad = [];
+	for "_tryNumber" from 0 to 1 do {
+		for "_distance" from _nearest to _farthest step 3 do {
+			for "_direction" from 0 to 330 step 30 do {
+				private _candidate = _centre getPos [_distance, _direction];
+				private _isUsable = !surfaceIsWater _candidate
+					&& {[_candidate, _radius, _roads] call EOT_fnc_isClearOfRoads}
+					&& {[_candidate, _radius, _tryNumber] call EOT_fnc_isGroundLevel}
+					&& {[_candidate, _radius] call EOT_fnc_isGroundFree};
+				if (_isUsable) then {
+					private _stand = [_candidate, _radius, _roads] call EOT_fnc_findStand;
+					if (_stand isNotEqualTo []) then {
+						_pad = [_candidate, _stand];
+					};
+				};
+				if (_pad isNotEqualTo []) exitWith {};
+			};
+			if (_pad isNotEqualTo []) exitWith {};
+		};
+		if (_pad isNotEqualTo []) exitWith {};
+	};
+	if (_pad isEqualTo []) then {
+		diag_log format ["Escape 2.0: no free ground within %1 m of %2.", _farthest, _centre];
+	};
+	_pad
+};
+
 // The first class that exists in the loaded game and mods, in random order, or ""
 EOT_fnc_pickClass = {
 	params ["_classNames"];

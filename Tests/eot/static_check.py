@@ -16,9 +16,9 @@ TESTS = Path(__file__).resolve().parent
 EOT = REPOSITORY / "Code" / "EOT"
 # The duo branch as it was merged. Limits on changes to existing files count from here
 BASE_COMMIT = "6f8e596"
-MAXIMUM_FILES, MINIMUM_LINES, MAXIMUM_TEST_FILES, MAXIMUM_CHANGED_LINES = 50, 15, 15, 25
+MAXIMUM_FILES, MINIMUM_LINES, MAXIMUM_TEST_FILES, MAXIMUM_CHANGED_LINES = 80, 15, 20, 25
 # Values that every machine may know. None of them is a position
-PUBLIC_VARIABLES = {"EOT_custody", "EOT_isCovered", "EOT_isChallenged", "EOT_escaped", "lambs_danger_disableGroupAI",
+PUBLIC_VARIABLES = {"EOT_custody", "EOT_isCovered", "EOT_isChallenged", "EOT_escaped", "EOT_service", "EOT_isSearched", "lambs_danger_disableGroupAI",
                     "A3E_isTerminal", "A3E_Terminal_Hacked", "AT_Revive_isUnconscious",
                     "A3E_Task_Exfil_Complete", "a3e_var_Escape_MissionComplete"}
 MAGIC = {"_this", "_x", "_y", "_forEachIndex", "_thisScript", "_thisEventHandler", "_target"}
@@ -103,7 +103,7 @@ def check_changed_lines():
 
 def check_code(files):
     defined, used = set(), set()
-    registered = set(re.findall(r"class ((?:core|radio|combat|memory|ops|custody|ui)[A-Z]\w+)", (REPOSITORY / "Code/include/functions.hpp").read_text()))
+    registered = set(re.findall(r"class ((?:core|radio|combat|memory|ops|custody|economy|papers|ui)[A-Z]\w+)", (REPOSITORY / "Code/include/functions.hpp").read_text()))
     for file in [*(REPOSITORY / "Code").rglob("*.sqf"), *EOT.glob("*.hpp")]:
         text = without_comments_and_strings(file.read_text(errors="replace"), keep_strings=True)
         used |= set(re.findall(r"EOT_fnc_\w+", re.sub(r"^EOT_fnc_\w+ =", "", text, flags=re.MULTILINE)))

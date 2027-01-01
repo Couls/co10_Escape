@@ -12,6 +12,11 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_coreAI,
 	EOT_fnc_coreClock,
 	EOT_fnc_corePlacement,
+	EOT_fnc_coreServices,
+	EOT_fnc_economyHubs,
+	EOT_fnc_economyPower,
+	EOT_fnc_economyShops,
+	EOT_fnc_economyJobs,
 	EOT_fnc_radioRules,
 	EOT_fnc_radioQueue,
 	EOT_fnc_radioNets,
@@ -42,11 +47,13 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_uiActions,
 	EOT_fnc_uiHolds,
 	EOT_fnc_uiRadioPanel,
+	EOT_fnc_uiDrawer,
 	EOT_fnc_uiInput
 ];
 
 // The first messages can arrive before the player has finished loading
 call EOT_fnc_createReceiver;
+call EOT_fnc_createDrawer;
 
 // Arma passes [entity], but some versions and callers pass the entity itself
 EOT_fnc_payloadEntity = {
@@ -83,6 +90,9 @@ EOT_fnc_startServer = {
 	call EOT_fnc_createRadio;
 	call EOT_fnc_createOperations;
 	call EOT_fnc_listenToLambs;
+	call EOT_fnc_createServices;
+	call EOT_fnc_createJobs;
+	[] call EOT_fnc_closePumps;
 
 	addMissionEventHandler ["EntityDeleted", {
 		[_this call EOT_fnc_payloadEntity] call EOT_fnc_dropSender;
@@ -100,11 +110,17 @@ EOT_fnc_startServer = {
 		};
 		call EOT_fnc_createSites;
 		call EOT_fnc_createJails;
+		call EOT_fnc_createHubs;
 		call EOT_fnc_seedLeads;
 		[1, {call EOT_fnc_observePlayers}] call EOT_fnc_repeat;
 		[1, {call EOT_fnc_updateCustody}] call EOT_fnc_repeat;
 		[2, {call EOT_fnc_updateExits}] call EOT_fnc_repeat;
 		[10, {call EOT_fnc_updateSites}] call EOT_fnc_repeat;
+		[1, {call EOT_fnc_updateTasks}] call EOT_fnc_repeat;
+		[5, {
+			call EOT_fnc_updateHubs;
+			call EOT_fnc_updateJobs;
+		}] call EOT_fnc_repeat;
 
 		waitUntil {
 			sleep 1;
@@ -129,6 +145,7 @@ EOT_fnc_startClient = {
 		!isNull player && {player getVariable ["A3E_PlayerInitializedServer", false]}
 	};
 	call EOT_fnc_createDiary;
+	[] call EOT_fnc_closePumps;
 	call EOT_fnc_initActions;
 	call EOT_fnc_initInput;
 	[1, {call EOT_fnc_updateCaptive}] call EOT_fnc_repeat;

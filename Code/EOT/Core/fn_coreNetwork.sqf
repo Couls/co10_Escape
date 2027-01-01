@@ -47,6 +47,8 @@ EOT_fnc_playerState = {
 		["custody", createHashMap],
 		["capture", createHashMap],
 		["isSurrendering", false],
+		["task", createHashMap],
+		["pocket", call EOT_fnc_emptyPocket],
 		["wasDown", false],
 		["vehicleKey", ""],
 		["escaped", false]

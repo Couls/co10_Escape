@@ -15,6 +15,8 @@ EOT_fnc_createVerbs = {
 		["submit", ["Raise your hands", "Ctrl+E", 27, {(player getVariable ["EOT_isChallenged", false]) && {!(call EOT_fnc_areHandsUp)}}, {call EOT_fnc_toggleHands}]],
 		["lower", ["Lower your hands", "Ctrl+H", 26, {call EOT_fnc_areHandsUp}, {call EOT_fnc_toggleHands}]],
 		["sidearm", ["Take his weapon", "", 25, {call EOT_fnc_canGrabWeapon}, {[player] remoteExecCall ["EOT_fnc_requestSidearm", 2]}]],
+		["deal", ["Talk or use >", "Ctrl+E", 9, {call EOT_fnc_canDeal}, {[player] remoteExecCall ["EOT_fnc_requestService", 2]}]],
+		["carry", ["What you carry >", "Ctrl+Shift+I", 5, {call EOT_fnc_isFree && {!isNil "A3E_EscapeHasStarted"}}, {["CARRY"] call EOT_fnc_openPage}]],
 		["inspect", ["Look at the vehicle", "Ctrl+E", 8, {!isNull (call EOT_fnc_vehicleInView)}, {[call EOT_fnc_vehicleInView] call EOT_fnc_inspectVehicle}]],
 		["radio", ["Radio controls >", "Ctrl+Shift+O", 6, {call EOT_fnc_canOpenRadio}, {call EOT_fnc_openRadioPanel}]],
 		["tune", ["", "", 0, {[player] call EOT_fnc_hasRadio}, {[player] remoteExecCall ["EOT_fnc_requestTune", 2]}]],
@@ -22,6 +24,7 @@ EOT_fnc_createVerbs = {
 		["mode", ["", "", 0, {[player] call EOT_fnc_hasRadio}, {[player] remoteExecCall ["EOT_fnc_requestMode", 2]}]],
 		["surrender", ["Raise your hands", "Ctrl+H", -5, {call EOT_fnc_canSurrender}, {call EOT_fnc_toggleHands}]]
 	];
+	EOT_aceVerbs = ["deal", "carry", "radio", "submit", "lower", "surrender"];
 };
 
 // Searching the surroundings in every frame would cost too much, so the result is kept for a moment
@@ -81,7 +84,7 @@ EOT_fnc_canUseVerb = {
 	&& {call ((EOT_verbs get _verb) # 3)}
 };
 
-// _source is "wheel", "key" or "panel". A key press must never count as proof that the menu showed the entry
+// _source is "wheel", "key", "panel" or "ace". A key press must never count as proof that the menu showed the entry
 EOT_fnc_useVerb = {
 	params ["_verb", "_source"];
 	if (EOT_traceInput) then {
@@ -96,9 +99,12 @@ EOT_fnc_initActions = {
 	call EOT_fnc_createHolds;
 	EOT_actionIds = [];
 	call EOT_fnc_addActions;
+	call EOT_fnc_addAceActions;
 	player addEventHandler ["Respawn", {
 		EOT_actionIds = [];
 		call EOT_fnc_addActions;
+		// ACE keeps its actions with the body, and this is a new one
+		call EOT_fnc_addAceActions;
 	}];
 };
 

@@ -1,0 +1,241 @@
+/* Honest work, and some that is less so: a parcel, a can of fuel, a broken generator, somebody who needs a
+   lift. Each job names a place in words. Its clock goes on whatever happens to whoever took it. Server only. */
+
+EOT_fnc_createJobs = {
+	EOT_jobs = createHashMap;
+	EOT_lastJobNumber = 0;
+};
+
+// --- Rule without side effects ---
+// OPEN, TAKEN and EXPIRED. Somebody who sits in a cell does not get more time
+EOT_fnc_jobState = {
+	params ["_state", "_deadline", "_currentTime"];
+	if (_state == "TAKEN" && {_currentTime > _deadline}) exitWith {
+		"EXPIRED"
+	};
+	_state
+};
+
+// --- Offers ---
+EOT_fnc_offerJobs = {
+	params ["_hub"];
+	private _openJobs = (values EOT_jobs) select {
+		(_x get "origin") == (_hub get "id") && {(_x get "state") == "OPEN"}
+	};
+	private _wantedCount = [1, 2] select (_hub get "isLarge");
+	for "_number" from count _openJobs to _wantedCount - 1 do {
+		private _target = [_hub] call EOT_fnc_chooseJobTarget;
+		if (count _target > 0) then {
+			[_hub, _target, selectRandom ["DELIVERY", "SUPPLY", "REPAIR", "DRIVE"]] call EOT_fnc_addJob;
+		};
+	};
+};
+
+EOT_fnc_chooseJobTarget = {
+	params ["_hub"];
+	EOT_jobDistance params ["_nearest", "_farthest"];
+	private _targets = (values EOT_hubs) select {
+		private _distance = (_x get "position") distance2D (_hub get "position");
+		_distance > _nearest && {_distance < _farthest}
+	};
+	if (_targets isEqualTo []) exitWith {
+		createHashMap
+	};
+	selectRandom _targets
+};
+
+EOT_fnc_addJob = {
+	params ["_hub", "_target", "_kind", ["_details", createHashMap]];
+	EOT_lastJobNumber = EOT_lastJobNumber + 1;
+	private _place = _target get "place";
+	private _label = switch (_kind) do {
+		case "DELIVERY": {format ["Take a parcel to the shop %1", _place]};
+		case "SUPPLY": {format ["Bring 15 litres of fuel to the shop %1", _place]};
+		case "REPAIR": {format ["Get the generator %1 running", _place]};
+		default {format ["Drive somebody to the shop %1", _place]};
+	};
+	private _id = format ["J%1", EOT_lastJobNumber];
+	private _job = createHashMapFromArray [
+		["id", _id],
+		["kind", _kind],
+		["label", _label],
+		["origin", _hub get "id"],
+		["target", _target get "id"],
+		["pay", round ((EOT_jobPay getOrDefault [_kind, [40, 90]]) call EOT_fnc_randomBetween)],
+		["holder", ""],
+		["deadline", -1],
+		["state", "OPEN"],
+		["passenger", objNull]
+	];
+	_job merge [_details, true];
+	EOT_jobs set [_id, _job];
+	_job
+};
+
+// Rows for the drawer of a shop: what it offers, and what somebody can hand over here
+EOT_fnc_listJobs = {
+	params ["_player", "_hub"];
+	private _playerId = ([_player] call EOT_fnc_playerState) get "id";
+	private _rows = [];
+	{
+		private _isOffered = (_y get "state") == "OPEN" && {(_y get "origin") == (_hub get "id")};
+		if (_isOffered) then {
+			_rows pushBack ["JOB:" + _x, "Work: " + (_y get "label"), format ["%1 euros", _y get "pay"], true];
+		};
+		private _isDueHere = (_y get "state") == "TAKEN" && {(_y get "target") == (_hub get "id")} && {(_y get "holder") == _playerId} && {(_y get "kind") in ["DELIVERY", "SUPPLY"]};
+		if (_isDueHere) then {
+			private _canHandOver = [_player, _y] call EOT_fnc_hasJobGoods;
+			_rows pushBack ["DONE:" + _x, "Hand over: " + (_y get "label"), ["you don't have it", format ["%1 euros", _y get "pay"]] select _canHandOver, _canHandOver];
+		};
+	} forEach EOT_jobs;
+	_rows
+};
+
+EOT_fnc_hasJobGoods = {
+	params ["_player", "_job"];
+	private _pocket = [_player] call EOT_fnc_pocketOf;
+	if ((_job get "kind") == "SUPPLY") exitWith {
+		(_pocket get "can") >= 15
+	};
+	(_pocket get "cargo") findIf {(_x get "job") == (_job get "id")} >= 0
+};
+
+// What the job needs is handed out with it, so nobody gets stuck for want of a can or a spare part
+EOT_fnc_takeJob = {
+	params ["_player", "_hub", "_id"];
+	private _job = EOT_jobs getOrDefault [_id, createHashMap];
+	if (count _job == 0 || {(_job get "state") != "OPEN"} || {(_job get "origin") != (_hub get "id")}) exitWith {};
+	_job set ["state", "TAKEN"];
+	_job set ["holder", ([_player] call EOT_fnc_playerState) get "id"];
+	private _duration = EOT_jobTime call EOT_fnc_randomBetween;
+	_job set ["deadline", time + _duration];
+	private _pocket = [_player] call EOT_fnc_pocketOf;
+	private _target = EOT_hubs get (_job get "target");
+	switch (_job get "kind") do {
+		case "DELIVERY": {
+			(_pocket get "cargo") pushBack createHashMapFromArray [["job", _id], ["label", format ["a parcel for the shop %1", _target get "place"]]];
+		};
+		case "SUPPLY": {
+			if ((_pocket get "can") < 0) then {
+				_pocket set ["can", 0];
+			};
+		};
+		case "REPAIR": {
+			_pocket set ["spares", (_pocket get "spares") + 1];
+			_target set ["powerState", "FAULTY"];
+			_target set ["generatorFuel", (_target get "generatorFuel") max 600];
+		};
+		case "DRIVE": {
+			private _pad = (_hub get "plan") getOrDefault ["CRATES", [getPosATL _player, getPosATL _player]];
+			private _passenger = [_pad # 1, random 360] call EOT_fnc_createCivilian;
+			_job set ["passenger", _passenger];
+			[_player, "He waits next to the shop. Stop a vehicle with a free seat beside him."] call EOT_fnc_informPlayer;
+		};
+	};
+	["TOWN", "Work", _target get "place", format ["%1. %2 euros, within %3 minutes.", _job get "label", _job get "pay", round (_duration / 60)], "taken"] call EOT_fnc_addLead;
+};
+
+EOT_fnc_handOver = {
+	params ["_player", "_hub", "_id"];
+	private _job = EOT_jobs getOrDefault [_id, createHashMap];
+	private _isDue = count _job > 0 && {(_job get "state") == "TAKEN"} && {(_job get "target") == (_hub get "id")} && {[_player, _job] call EOT_fnc_hasJobGoods};
+	if (!_isDue) exitWith {};
+	private _pocket = [_player] call EOT_fnc_pocketOf;
+	if ((_job get "kind") == "SUPPLY") then {
+		_pocket set ["can", (_pocket get "can") - 15];
+		_hub set ["tank", (_hub get "tank") + 15];
+	};
+	[_player, _job] call EOT_fnc_finishJob;
+};
+
+EOT_fnc_dropCargo = {
+	params ["_job"];
+	{
+		private _pocket = _y get "pocket";
+		_pocket set ["cargo", (_pocket get "cargo") select {(_x get "job") != (_job get "id")}];
+	} forEach EOT_players;
+};
+
+EOT_fnc_finishJob = {
+	params ["_player", "_job"];
+	_job set ["state", "DONE"];
+	[_job] call EOT_fnc_dropCargo;
+	[_player, _job get "pay"] call EOT_fnc_changeCash;
+	private _target = EOT_hubs get (_job get "target");
+	[_target get "position", 1] call EOT_fnc_changeReputation;
+	if (random 1 < 0.35) then {
+		[_player, _target] call EOT_fnc_tellRumour;
+	};
+};
+
+EOT_fnc_failJob = {
+	params ["_job", "_reason"];
+	_job set ["state", "FAILED"];
+	[_job] call EOT_fnc_dropCargo;
+	private _target = EOT_hubs get (_job get "target");
+	[(EOT_hubs get (_job get "origin")) get "position", -1] call EOT_fnc_changeReputation;
+	["TOWN", "Work", _target get "place", format ["%1: %2", _job get "label", _reason], "closed"] call EOT_fnc_addLead;
+};
+
+EOT_fnc_playerById = {
+	params ["_playerId"];
+	private _players = call A3E_fnc_GetPlayers;
+	_players param [_players findIf {getPlayerUID _x == _playerId}, objNull]
+};
+
+// --- Every five seconds ---
+EOT_fnc_updateJobs = {
+	// Not a copy of the map: a copy would also copy the jobs, and what happens to them would be lost
+	{
+		private _job = _x;
+		private _state = [_job get "state", _job get "deadline", time] call EOT_fnc_jobState;
+		private _holder = objNull;
+		if (_state == "TAKEN") then {
+			_holder = [_job get "holder"] call EOT_fnc_playerById;
+		};
+		if (_state == "EXPIRED") then {
+			[_job, "too late."] call EOT_fnc_failJob;
+		};
+		if (_state == "TAKEN" && {(_job get "kind") == "DRIVE"}) then {
+			[_job, _holder] call EOT_fnc_updatePassenger;
+		};
+		if (_state == "TAKEN" && {(_job get "kind") == "REPAIR"} && {!isNull _holder}) then {
+			private _target = EOT_hubs get (_job get "target");
+			private _isNear = (_holder distance2D (_target get "position")) < 250;
+			if (_isNear && {[_target] call EOT_fnc_hasMainPower}) then {
+				[_holder, _job] call EOT_fnc_finishJob;
+			};
+		};
+		private _passenger = _job get "passenger";
+		private _isOver = (_job get "state") in ["DONE", "FAILED"];
+		if (_isOver && {!isNull _passenger} && {(call A3E_fnc_GetPlayers) findIf {(_x distance _passenger) < 150} < 0}) then {
+			deleteVehicle _passenger;
+		};
+		if (_isOver && {isNull _passenger}) then {
+			EOT_jobs deleteAt (_job get "id");
+		};
+	} forEach (values EOT_jobs);
+};
+
+// The passenger gets in when his driver stops beside him, and out at the other end
+EOT_fnc_updatePassenger = {
+	params ["_job", "_driver"];
+	private _passenger = _job get "passenger";
+	if (!alive _passenger) exitWith {
+		[_job, "the passenger is dead."] call EOT_fnc_failJob;
+	};
+	private _vehicle = objectParent _passenger;
+	if (isNull _vehicle) exitWith {
+		private _ride = objectParent _driver;
+		private _canBoard = !isNull _ride && {(_ride distance _passenger) < 15} && {abs speed _ride < 3} && {(_ride emptyPositions "Cargo") > 0};
+		if (_canBoard) then {
+			[_passenger, _ride] remoteExec ["moveInCargo", _passenger];
+		};
+	};
+	private _target = EOT_hubs get (_job get "target");
+	private _hasArrived = (_vehicle distance2D (_target get "position")) < 120 && {abs speed _vehicle < 3};
+	if (_hasArrived && {!isNull _driver}) then {
+		[_passenger] remoteExec ["moveOut", _passenger];
+		[_driver, _job] call EOT_fnc_finishJob;
+	};
+};

@@ -227,3 +227,5 @@ class CfgLeaflets
 };
 
 #include "EOT\radioPanel.hpp"
+
+#include "EOT\drawer.hpp"

@@ -20,6 +20,7 @@ EOT_fnc_createRadio = {
      isBase       true for a base station, which nobody can silence
      duration     seconds it takes, if not as long as a report
      isShout      true for a call in a fight, which goes on under fire and is shown at once
+     isBroken     code that gets [transmission] and returns true when something else breaks it off
      onSent       code that runs with [transmission] when the message is through
      onCancelled  code that runs with [transmission] when it is not
    Returns the transmission, whose "status" is WAITING, TRANSMITTING, SENT, CANCELLED or DROPPED */
@@ -99,6 +100,9 @@ EOT_fnc_findFault = {
 	};
 	if !([_transmission get "net", getPosATL _speaker] call EOT_fnc_hasUplink) exitWith {
 		"NO UPLINK"
+	};
+	if ([_transmission] call (_transmission getOrDefault ["isBroken", {false}])) exitWith {
+		"BROKEN OFF"
 	};
 	private _target = _transmission getOrDefault ["target", objNull];
 	if (!isNull _target) then {

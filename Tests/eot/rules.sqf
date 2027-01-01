@@ -9,7 +9,8 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioChatter.sqf",
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
-		"EOT\UI\fn_uiStrips.sqf"
+		"EOT\UI\fn_uiStrips.sqf",
+		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf"
 	];
 };
 
@@ -77,4 +78,40 @@ private _check = {
 ["split_team_is_described", ([[0, 5, 90]] call EOT_fnc_describeSpread) == "two north, one east"] call _check;
 ["team_in_one_place_is_not_split", ([[20, 25, 30]] call EOT_fnc_describeSpread) == ""] call _check;
 ["several_enemies_allow_earlier_repeats", ([15, 15, 2, 2, EOT_callRepeatTimeMany] call EOT_fnc_mayCallOut) == "NOW"] call _check;
+
+// --- Places, power and fuel ---
+private _road = [[[0, 0, 0], [20, 0, 0], 6]];
+["pad_on_a_road_is_refused", !([[10, 2, 0], 1, _road] call EOT_fnc_isClearOfRoads)] call _check;
+["pad_reaching_onto_the_shoulder_is_refused", !([[10, 4, 0], 2, _road] call EOT_fnc_isClearOfRoads)] call _check;
+["pad_beside_the_road_is_fine", [[10, 9, 0], 2, _road] call EOT_fnc_isClearOfRoads] call _check;
+["road_ends_where_it_ends", [[32, 0, 0], 2, _road] call EOT_fnc_isClearOfRoads] call _check;
+["running_generator_burns_fuel", (["RUNNING", 100, 180, 40] call EOT_fnc_stepPower) isEqualTo ["RUNNING", 60, 180]] call _check;
+["battery_takes_over_when_fuel_runs_out", (["RUNNING", 30, 180, 90] call EOT_fnc_stepPower) isEqualTo ["NOFUEL", 0, 120]] call _check;
+["battery_lasts_three_minutes", ((["OFF", 500, 180, 179] call EOT_fnc_stepPower) # 2) == 1 && {((["OFF", 500, 180, 181] call EOT_fnc_stepPower) # 2) == 0}] call _check;
+["battery_charges_a_fifth_as_fast", (["RUNNING", 500, 0, 100] call EOT_fnc_stepPower) isEqualTo ["RUNNING", 400, 20]] call _check;
+["every_generator_can_be_inspected", ["RUNNING", "OFF", "NOFUEL", "FAULTY", "DESTROYED"] findIf {!("INSPECT" in ([_x] call EOT_fnc_generatorVerbs))} < 0] call _check;
+["broken_generator_offers_a_repair", "REPAIR" in (["FAULTY"] call EOT_fnc_generatorVerbs) && {!("REPAIR" in (["DESTROYED"] call EOT_fnc_generatorVerbs))}] call _check;
+["fuel_is_limited_by_the_wallet", ([50, 1000, 31, 2] call EOT_fnc_litresForSale) == 15] call _check;
+["fuel_is_limited_by_the_tank", ([50, 12, 500, 2] call EOT_fnc_litresForSale) == 12] call _check;
+["free_fuel_needs_no_money", ([50, 1000, 0, 0] call EOT_fnc_litresForSale) == 50] call _check;
+["blown_pump_gives_nothing", ([true, true, true, false] call EOT_fnc_pumpMode) == "BROKEN"] call _check;
+["pump_without_power_is_worked_by_hand", ([false, false, true, false] call EOT_fnc_pumpMode) == "HAND"] call _check;
+["attendant_wants_money", ([false, true, true, false] call EOT_fnc_pumpMode) == "PAID"] call _check;
+["unstaffed_pump_is_locked", ([false, true, false, false] call EOT_fnc_pumpMode) == "LOCKED"] call _check;
+["forced_pump_is_free", ([false, true, true, true] call EOT_fnc_pumpMode) == "FREE"] call _check;
+["near_place_wakes", ([[["a", 340, false], ["b", 360, false]], [350, 500], [8, 10]] call EOT_fnc_chooseAwake) isEqualTo ["a"]] call _check;
+["place_stays_awake_for_a_while", ([[["a", 490, true], ["b", 510, true]], [350, 500], [8, 10]] call EOT_fnc_chooseAwake) isEqualTo ["a"]] call _check;
+["new_places_stop_at_the_target", count ([[["a", 1, false], ["b", 2, false], ["c", 3, false]], [350, 500], [2, 3]] call EOT_fnc_chooseAwake) == 2] call _check;
+["farthest_place_is_dropped_first", ([[["d", 100, true], ["c", 200, true], ["b", 300, true], ["a", 400, true]], [350, 500], [2, 3]] call EOT_fnc_chooseAwake) isEqualTo ["d", "c", "b"]] call _check;
+["one_hub_for_each_district", count ([[[[100, 100, 0], 0, "RECTANGLE", [30, 30]], [[200, 100, 0], 0, "RECTANGLE", [90, 30]], [[3100, 100, 0], 0, "RECTANGLE", [10, 10]]]] call EOT_fnc_groupDistricts) == 2] call _check;
+["trouble_fades", ([1, 0] call EOT_fnc_heatLevel) == 1 && {([1, 1300] call EOT_fnc_heatLevel) == 0} && {([3, 0] call EOT_fnc_heatLevel) == 2}] call _check;
+
+// --- Shops, jobs and tasks ---
+["wanted_customer_is_sent_away", ([true, false, true] call EOT_fnc_shopAnswer) == "REFUSED"] call _check;
+["closed_shop_serves_nobody", ([true, true, false] call EOT_fnc_shopAnswer) == "CLOSED"] call _check;
+["till_does_not_tell_its_contents", ([false] call EOT_fnc_describeTill) == "Till: locked (unknown)"] call _check;
+["deadline_goes_on_in_a_cell", (["TAKEN", 100, 101] call EOT_fnc_jobState) == "EXPIRED"] call _check;
+["offer_does_not_run_out", (["OPEN", -1, 5000] call EOT_fnc_jobState) == "OPEN"] call _check;
+["half_the_time_is_half_the_work", ([5, 10] call EOT_fnc_taskShare) == 0.5] call _check;
+["message_may_arrive_a_little_early", ([9.5, 10] call EOT_fnc_taskShare) == 1] call _check;
 diag_log "EOT_RULE|DONE|";

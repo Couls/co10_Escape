@@ -140,3 +140,65 @@ EOT_civilianUniforms = [
 	"U_C_Poloshirt_blue", "U_C_Poloshirt_burgundy", "U_C_Poloshirt_stripped", "U_C_Poloshirt_tricolour",
 	"U_C_Poloshirt_salmon", "U_C_Poloshirt_redwhite", "U_C_Poor_1", "U_C_WorkerCoveralls", "U_C_HunterBody_grn"
 ];
+
+// --- Dealing with people and things -------------------------------------------------------
+EOT_serviceReach = 4.5;                // metres
+EOT_taskOfferTime = 30;                // seconds that a hold action is offered
+EOT_taskLeash = 2.5;                   // metres somebody may move while he is busy
+
+// --- Places that wake when somebody is near ------------------------------------------------
+EOT_districtSize = 3000;               // metres
+EOT_propRange = [350, 500];            // metres at which things appear, and disappear again
+EOT_peopleRange = [600, 850];          // the same for people
+EOT_activeHubs = [8, 10];              // places awake at once: no new ones beyond the first number, never more than the second
+EOT_largeHubArea = 20000;              // square metres of a village marker from which on a town counts as large
+EOT_heatDecay = 1200;                  // seconds until one reported incident is forgotten in a district
+EOT_closedTime = [900, 1800];          // seconds that a shop stays shut after a robbery
+EOT_restockTime = 1200;                // seconds without players until a place has filled up again
+
+// --- Placing things ------------------------------------------------------------------------
+EOT_padSlope = [0.982, 0.966];         // cosine of the steepest ground: 10.9 degrees, and 15 on the second try
+EOT_padHeight = [0.25, 0.45];          // metres of difference in height under it
+EOT_padShoulder = 1;                   // metres to keep free beside a road
+EOT_padStand = 0.7;                    // metres of free ground around somebody who uses it
+
+// --- Power and fuel ------------------------------------------------------------------------
+EOT_batteryTime = 180;                 // seconds that phones and terminals go on without the generator
+EOT_batteryCharge = 0.2;               // share of a second charged for each second with power
+EOT_generatorFuel = [1800, 2700];      // seconds that a full generator runs
+EOT_generatorLitres = 20;              // litres that fill it
+EOT_stationReach = 250;                // metres within which a fuel station belongs to a town
+EOT_stationTank = [600, 1500];         // litres
+EOT_fuelPrice = 2;                     // euros a litre
+EOT_pumpTime = 0.3;                    // seconds a litre
+EOT_handPumpFactor = 3;                // times as long without power, and for siphoning
+EOT_pumpVehicleReach = 9;              // metres from the player to the vehicle
+EOT_canLitres = 20;
+EOT_pumpTypes = ["Land_fs_feed_F", "Land_FuelStation_Feed_F", "Land_FuelStation_01_pump_F", "Land_FuelStation_02_pump_F", "Land_FuelStation_03_pump_F"];
+EOT_generatorTypes = ["Land_PowerGenerator_F", "Land_Portable_generator_F"];
+
+// --- Shops, money and work -----------------------------------------------------------------
+/* [name, label, price in euros, classes of which the first that exists is sold, how many at least and at most].
+   What does not exist in the loaded mods is not on the shelf. Items of ACE only show up with ACE */
+EOT_goods = [
+	["WATER", "Bottle of water", 2, ["ACE_WaterBottle"], [4, 10]],
+	["FOOD", "Canned food", 3, ["ACE_MRE_BeefStew", "ACE_MRE_MeatballsPasta"], [3, 8]],
+	["BANDAGE", "Bandage", 5, ["ACE_fieldDressing"], [6, 14]],
+	["TOURNIQUET", "Tourniquet", 10, ["ACE_tourniquet"], [1, 4]],
+	["FIRSTAID", "First aid kit", 20, ["FirstAidKit"], [2, 5]],
+	["MAP", "Map of Altis", 10, ["ItemMap"], [1, 2]],
+	["COMPASS", "Compass", 10, ["ItemCompass"], [1, 2]],
+	["BINOCULAR", "Binoculars", 40, ["Binocular"], [0, 1]],
+	["BAG", "Shoulder bag", 30, ["B_Messenger_Gray_F", "B_Messenger_Coyote_F", "B_AssaultPack_khk"], [0, 2]],
+	["TOOLKIT", "Toolkit", 50, ["ToolKit"], [1, 2]]
+];
+EOT_clothesPrice = 25;
+EOT_mealPrice = 15;
+EOT_canPrice = 15;                     // euros for an empty can
+EOT_sparePrice = 45;
+EOT_soldierCash = [10, 40];            // euros on a dead soldier...
+EOT_officerCash = [40, 100];           // ...and on an officer
+EOT_holdupTime = 3;                    // seconds
+EOT_jobPay = createHashMapFromArray [["DELIVERY", [40, 90]], ["SUPPLY", [80, 150]], ["REPAIR", [60, 150]], ["DRIVE", [50, 110]]];
+EOT_jobTime = [1800, 2700];            // seconds
+EOT_jobDistance = [1200, 7000];        // metres between the two places

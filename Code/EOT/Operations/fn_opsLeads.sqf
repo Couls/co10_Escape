@@ -78,6 +78,8 @@ EOT_fnc_showLead = {
 	private _kindName = switch (_kind) do {
 		case "AIR": {"By air"};
 		case "SEA": {"By sea"};
+		case "TOWN": {"Town"};
+		case "CONTACT": {"Contact"};
 		default {"Allied pickup"};
 	};
 	private _title = format ["%1 %2 (%3)", _timeLabel, _kindName, _status];
