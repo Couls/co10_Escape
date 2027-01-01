@@ -16,7 +16,6 @@ Compared with co10's `master` at commit `f006a4c` (21 December 2026). "co10" bel
 | In a fight | Arma's standard behaviour | Squads pin, flank, fall back and regroup |
 | Aim and awareness | One number for both | Set separately |
 | War-torn mode | The armies shoot each other but hunt you together | Two separate armies and a three-way war |
-| View when you are down | Free camera by default | First person by default |
 | Ways off the island | The allied pickup | Also two airfields, two harbours and a scheduled ship |
 | Listening to the enemy | No | Three radio nets, and calls between squads in a fight |
 | Being caught | No | Challenges, ID checks, jailhouses and breaking out |
@@ -136,7 +135,7 @@ The idea is co10's: you go down instead of dying, a teammate revives you, and th
 - **Treatment is open to everybody**, because a small team has no spare medic.
 - **You may wake up as a prisoner (Altis).** Six times out of ten, soldiers want you alive. Once those near you have seen no other player for a while, one of them comes, gets you on your feet and arrests you. As long as that can happen, the mission goes on even if everybody is down.
 - **Nobody reports a downed player,** so no squads or helicopters come for somebody waiting for help.
-- **The view is a lobby setting** with three choices: first person only (default), first and third person, or co10's free camera. co10 has no first-person-only choice.
+- **The view is a lobby setting** with three choices: co10's free camera (default), first person only, or first and third person. co10 has no first-person-only choice.
 
 ## Number of players
 

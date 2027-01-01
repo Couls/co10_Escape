@@ -181,9 +181,9 @@ class Params
 	class A3E_Param_ReviveView
 	{
 		title="View when you are down";
-		values[]={0,2,1};
-		texts[]={"First person only","First and third person","Hindsight Cam (free camera)"};
-		default = 0;
+		values[]={1,0,2};
+		texts[]={"Free camera, also around teammates","First person only","First and third person"};
+		default = 1;
 	};
 	class A3E_Param_ExtractionSelection
 	{
