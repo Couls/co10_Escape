@@ -1,10 +1,9 @@
 /* What single soldiers do by themselves: get behind something when bullets come close, and take over a gun
-   whose crew is dead. LAMBS brings its own reactions to near misses, so these stay off when it is loaded.
+   whose crew is dead. LAMBS moves its soldiers out of the line of fire itself, so with it they only call out.
    Server only. */
 
 EOT_fnc_watchNearMisses = {
 	params ["_group"];
-	if (!isNil "lambs_danger_fnc_brain") exitWith {};
 	{
 		if (isNil {_x getVariable "EOT_nextReaction"}) then {
 			_x setVariable ["EOT_nextReaction", 0];
@@ -26,6 +25,7 @@ EOT_fnc_reactToFire = {
 	if (_soldier == leader _soldier && {getSuppression _soldier > 0.7}) then {
 		[group _soldier, "PINNED", "", _soldier] call EOT_fnc_callOut;
 	};
+	if (!isNil "lambs_danger_fnc_brain") exitWith {};
 	// He hears roughly where the shots come from, and no more
 	private _direction = [_soldier getDir _shooter] call EOT_fnc_quantizeHeading;
 	private _mayMove = _soldier checkAIFeature "PATH" && {insideBuilding _soldier < 0.5};
@@ -37,6 +37,7 @@ EOT_fnc_reactToFire = {
 	_soldier setUnitPosWeak (["DOWN", "MIDDLE"] select _hasCover);
 	if (_hasCover) then {
 		_soldier doMove ((_objects # 0) getPos [1.5, _direction + 180]);
+		[group _soldier, "TAKE_COVER", "", _soldier] call EOT_fnc_callOut;
 	};
 	[_soldier, _hasCover] spawn {
 		params ["_soldier", "_hasMoved"];
@@ -76,12 +77,24 @@ EOT_fnc_manGun = {
 	_gunner assignAsGunner _gun;
 	[_gunner] orderGetIn true;
 	[_group, "GUN", "", _gunner] call EOT_fnc_callOut;
-	[_group, _gunner] spawn {
-		params ["_group", "_gunner"];
-		sleep 60;
+	private _direction = [_gun getDir _enemyPosition] call EOT_fnc_directionName;
+	[_group, _gunner, _gun, _direction] spawn {
+		params ["_group", "_gunner", "_gun", "_direction"];
+		private _arriveBy = time + 60;
+		waitUntil {
+			sleep 1;
+			!alive _gunner || {gunner _gun == _gunner} || {time > _arriveBy}
+		};
+		private _isManned = alive _gunner && {gunner _gun == _gunner};
+		if (_isManned) then {
+			[_group, "GUN_READY", _direction, _gunner] call EOT_fnc_callOut;
+		};
 		waitUntil {
 			sleep 5;
 			!alive _gunner || {isNull _group} || {!(_group getVariable ["DUO_resume", false])}
+		};
+		if (_isManned && {!alive _gunner} && {!isNull _group}) then {
+			[_group, "GUN_LOST"] call EOT_fnc_callOut;
 		};
 		if (alive _gunner) then {
 			_gunner setVariable ["EOT_isGunner", false];

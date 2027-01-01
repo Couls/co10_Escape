@@ -81,6 +81,7 @@ EOT_fnc_startServer = {
 	call EOT_fnc_createMemory;
 	call EOT_fnc_createRadio;
 	call EOT_fnc_createOperations;
+	call EOT_fnc_listenToLambs;
 
 	addMissionEventHandler ["EntityDeleted", {
 		[_this call EOT_fnc_payloadEntity] call EOT_fnc_dropSender;

@@ -43,12 +43,31 @@ EOT_combatCalls = createHashMapFromArray [
 	["SWEEP", [2, ["We take the other side and search.", "Sweeping the other side."]]],
 	["CLEARING", [3, ["Going into the house from the %1! Cover the windows!", "We clear the house, entering from the %1!"]]],
 	["CHECK_HOUSE", [2, ["We check the house here.", "Searching this house. Stay sharp."]]],
+	["AT_DOOR", [3, ["We are at the door. Going in!", "Breaching! Hold your fire on the door!", "Inside! Going room by room!"]]],
+	["NEXT_FLOOR", [2, ["Going upstairs!", "Moving up to the next floor!", "On the stairs, going up!"]]],
 	["FOUND", [4, ["He's in here!", "Contact inside the house!"], ["Found one of them in here!", "One of them is in the house!"]]],
 	["HOUSE_CLEAR", [2, ["House is clear. Nobody here.", "All rooms checked. Empty."]]],
+	["HOUSE_LEFT", [2, ["This takes too long. We come out!", "Breaking off, coming out of the house!"]]],
 	["ASSAULT_LOST", [3, ["We lost the men in the house!", "Nobody came out of the house!"]]],
 	["BOUND", [2, ["Cover us, we move up!", "Your turn to shoot, we go!", "Moving up! Keep firing!"]]],
+	["BOUND_SET", [2, ["We are in position! Your turn!", "Down and ready! Now you move!", "Set! Come up to us, we cover you!"]]],
+	["BOUND_CLOSE", [3,
+		["We are close to him! Finish it!", "Nearly there! He's right in front of us!"],
+		[],
+		["We are close to them! Finish it!", "Nearly there! They're right in front of us!"]
+	]],
+	["BOUND_STOPPED", [2, ["We get no further. Holding here!", "That's as far as we go. Dig in!"]]],
+	["FLANK_CORNER", [2, ["Half way round. Keep firing!", "We are past the corner, turning in now!"]]],
+	["TAKE_COVER", [1, ["Taking fire! Get behind something!", "Shots close by! Into cover!"]]],
+	["CHECK_FIRE", [1, ["Watch your fire, our men are in front!", "Careful! Friends in the line of fire!"]]],
 	["PINNED", [2, ["We are pinned down!", "Heavy fire! We cannot move!"]]],
-	["GUN", [2, ["Get on that gun!", "Manning the gun!"]]],
+	["GUN", [2, ["Get on that gun!", "That gun is empty. Man it!"]]],
+	["GUN_READY", [3, ["The gun is manned, aiming %1!", "On the gun! Covering the %1!"]]],
+	["GUN_LOST", [3, ["Our gunner is down!", "We lost the man on the gun!"]]],
+	// These three only happen with LAMBS Danger
+	["PANIC", [2, ["One of ours is panicking! Pull yourself together!", "He's lost his nerve! Somebody grab him!"]]],
+	["FLEEING", [3, ["Somebody is running away! Get back here!", "They're breaking! Stay and fight!"]]],
+	["CHECK_BODY", [2, ["Checking the body here.", "I look at the body. Cover me."]]],
 	["IN_HOUSE", [3,
 		["He's taking cover in the house!", "He went inside! Watch the windows!", "He's in the building!"],
 		["One of them is in the house, %1 of us!", "One went inside, %1! Watch the windows!"],
@@ -79,7 +98,7 @@ EOT_combatCalls = createHashMapFromArray [
 	["HANDS_DOWN", [4, ["He's taken his hands down! Watch him!"], ["One of them has taken his hands down! Watch out!"]]]
 ];
 // Nobody says these while the last enemy in sight stands there with raised hands
-EOT_fightCalls = ["CONTACT", "CLOSING", "PIN", "FLANK", "FLANK_SET", "BOUND", "CLEARING", "LOST"];
+EOT_fightCalls = ["CONTACT", "CLOSING", "PIN", "FLANK", "FLANK_SET", "FLANK_CORNER", "BOUND", "BOUND_SET", "BOUND_CLOSE", "CLEARING", "GUN_READY", "LOST"];
 
 // --- Rules without side effects ---
 /* A squad repeats the same call only after a while, and pauses between two different ones unless the new
@@ -264,6 +283,28 @@ EOT_fnc_callOutRetreat = {
 		};
 	};
 	[_group, _event, _detail] call EOT_fnc_callOut;
+};
+
+/* LAMBS tells other scripts what its soldiers do by themselves. Its events come as [soldier, group, ...] on the
+   machine of the soldier. The leader shouts about those who lose their nerve. */
+EOT_fnc_listenToLambs = {
+	if (isNil "lambs_danger_fnc_brain" || {isNil "CBA_fnc_addEventHandler"}) exitWith {};
+	["lambs_main_OnPanic", {
+		[_this # 1, "PANIC"] call EOT_fnc_callOutLambs;
+	}] call CBA_fnc_addEventHandler;
+	["lambs_main_OnFleeing", {
+		[_this # 1, "FLEEING"] call EOT_fnc_callOutLambs;
+	}] call CBA_fnc_addEventHandler;
+	["lambs_main_OnCheckBody", {
+		[_this # 1, "CHECK_BODY", _this # 0] call EOT_fnc_callOutLambs;
+	}] call CBA_fnc_addEventHandler;
+};
+
+EOT_fnc_callOutLambs = {
+	params ["_group", "_event", ["_speaker", objNull]];
+	if ((side _group) in DUO_enemySides) then {
+		[_group, _event, "", _speaker] call EOT_fnc_callOut;
+	};
 };
 
 // A comrade of a soldier who was killed reports it

@@ -162,10 +162,16 @@ EOT_fnc_isLineClear = {
 EOT_fnc_coverWithFire = {
 	params ["_soldiers", "_position"];
 	private _aimPosition = AGLToASL (_position vectorAdd [0, 0, 0.8]);
+	private _blocked = objNull;
 	{
 		_x doWatch _position;
 		if ([_x, _position] call EOT_fnc_isLineClear) then {
 			_x doSuppressiveFire _aimPosition;
+		} else {
+			_blocked = _x;
 		};
 	} forEach _soldiers;
+	if (!isNull _blocked) then {
+		[group _blocked, "CHECK_FIRE", "", _blocked] call EOT_fnc_callOut;
+	};
 };

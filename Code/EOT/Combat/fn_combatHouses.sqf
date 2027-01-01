@@ -22,11 +22,16 @@ EOT_fnc_canBeCleared = {
 	count (_house buildingPos -1) >= 2
 };
 
+EOT_fnc_floorOf = {
+	params ["_room"];
+	floor ((_room # 2) / 2.5)
+};
+
 // Floor by floor from below, and on each floor the closest room first
 EOT_fnc_orderRooms = {
 	params ["_rooms", "_startPosition"];
 	private _ranked = _rooms apply {
-		[floor ((_x # 2) / 2.5), _x distance2D _startPosition, _x]
+		[[_x] call EOT_fnc_floorOf, _x distance2D _startPosition, _x]
 	};
 	_ranked sort true;
 	(_ranked apply {
@@ -73,9 +78,13 @@ EOT_fnc_clearHouse = {
 	// --- Room by room ---
 	if !([_group, _ticket] call EOT_fnc_isTacticOver) then {
 		[_team, "UP"] call EOT_fnc_moveReady;
+		private _first = (_team select {alive _x}) param [0, objNull];
+		if (!isNull _first) then {
+			[_group, "AT_DOOR", "", _first] call EOT_fnc_callOut;
+		};
 	};
 	private _hasFound = false;
-	private _tasks = createHashMap;
+	private _tasks = createHashMapFromArray [["floor", [_rooms # 0] call EOT_fnc_floorOf]];
 	while {!([_group, _ticket] call EOT_fnc_isTacticOver) && {[_team, _rooms, _tasks] call EOT_fnc_takeRooms}} do {
 		if (!_hasFound) then {
 			private _spotter = [_team, _house] call EOT_fnc_spotterInHouse;
@@ -93,7 +102,8 @@ EOT_fnc_clearHouse = {
 	};
 	private _result = switch (true) do {
 		case (_survivors isEqualTo []): {"ASSAULT_LOST"};
-		case (_hasFound || {_rooms isNotEqualTo []}): {""};
+		case (_hasFound): {""};
+		case (_rooms isNotEqualTo []): {"HOUSE_LEFT"};
 		default {"HOUSE_CLEAR"};
 	};
 	if (_result != "") then {
@@ -125,6 +135,11 @@ EOT_fnc_takeRooms = {
 					_room = _rooms deleteAt 0;
 					_x doMove _room;
 					_tasks set [_key, [_room, time + 12]];
+					private _floor = [_room] call EOT_fnc_floorOf;
+					if (_floor > (_tasks get "floor")) then {
+						_tasks set ["floor", _floor];
+						[group _x, "NEXT_FLOOR", "", _x] call EOT_fnc_callOut;
+					};
 					_isBusy = true;
 				};
 			};

@@ -42,6 +42,10 @@ EOT_fnc_advanceInBounds = {
 		};
 		if ([_group, _ticket] call EOT_fnc_isReplaced) exitWith {};
 		[_movers, "MIDDLE"] call EOT_fnc_moveReady;
+		private _arrived = (_movers select {alive _x && {(_x distance2D _cover) <= 10}}) param [0, objNull];
+		if (!isNull _arrived) then {
+			[_group, "BOUND_SET", "", _arrived] call EOT_fnc_callOut;
+		};
 
 		// Only what the squad has seen in the meantime changes where it goes
 		private _ableSoldiers = [_group] call DUO_fnc_ableSoldiers;
@@ -54,7 +58,15 @@ EOT_fnc_advanceInBounds = {
 	};
 
 	if ([_group, _ticket] call EOT_fnc_isReplaced) exitWith {};
-	[_group, _soldiers select {alive _x}] call EOT_fnc_endTactic;
+	private _survivors = _soldiers select {
+		alive _x
+	};
+	if (_survivors isNotEqualTo []) then {
+		private _closest = selectMin (_survivors apply {_x distance2D _enemyPosition});
+		private _event = ["BOUND_STOPPED", "BOUND_CLOSE"] select (_closest < (EOT_boundRange # 0) + 10);
+		[_group, _event, "", _survivors # 0] call EOT_fnc_callOut;
+	};
+	[_group, _survivors] call EOT_fnc_endTactic;
 };
 
 /* Flankers who run straight to the side cross the enemy's view. This is the corner of a wider way round, or
@@ -86,9 +98,13 @@ EOT_fnc_turnCorner = {
 		} >= 0;
 		!_isOnTheWay || {time > _turnBy}
 	};
+	private _runners = _flankers select {
+		alive _x && {_x getVariable ["EOT_isLent", false]}
+	};
 	{
-		if (alive _x && {_x getVariable ["EOT_isLent", false]}) then {
-			_x doMove (_flankPosition getPos [2 + random 7, random 360]);
-		};
-	} forEach _flankers;
+		_x doMove (_flankPosition getPos [2 + random 7, random 360]);
+	} forEach _runners;
+	if (_runners isNotEqualTo []) then {
+		[group (_runners # 0), "FLANK_CORNER", "", _runners # 0] call EOT_fnc_callOut;
+	};
 };
