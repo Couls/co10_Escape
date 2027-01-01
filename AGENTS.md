@@ -23,7 +23,10 @@ Check every change against these:
 | `Code/functions/Hunter/` | Commander, squads, hearing, fighting |
 | `Code/functions/Support/` | Helicopters, drones, trucks, airdrops, routine traffic |
 | `Code/functions/Down/` | Going down and being revived with ACE |
-| `Code/functions/SearchLeader/` | co10's sighting reports, which feed the commander, and mortar and jet strikes |
+| `Code/functions/Server/` | Start-up (`fn_initServer.sqf` is the overview), places on the map, extraction |
+| `Code/functions/Zones/`, `Spawning/` | Villages and camps that wake when players are near, and roaming groups |
+| `Code/functions/AI/` | Orders and daily routines of squads and civilians |
+| `Code/functions/SearchLeader/` | Sighting reports by radio, which feed the commander, and mortar and jet strikes |
 | `Code/include/params.hpp` | Settings the host picks in the lobby |
 | `Code/cba_settings.sqf` | Forced ACE settings |
 | `Code/Revive/` | Git submodule with co10's revive. Don't edit it here |
@@ -56,6 +59,11 @@ Tests/run.sh rhs fight "-mod=@cba;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
 | `support` | Which aircraft comes at which alert, where it searches, when it leaves |
 | `vehicles` | Trucks, airdrops, armour, rules for attack helicopters |
 | `routine` | Flyovers and civilian cars |
+| `zones` | Places on a second visit, hunters that leave their village, which sides patrol |
+| `civilians` | Reactions to shots, war crimes, civilians who report players |
+| `extraction` | Endings, and being picked up by helicopter, boat and car |
+| `world` | Start-up time, how camps are spread out, what the crates hold |
+| `health` | Whether scripts, triggers or groups pile up over ten minutes of play |
 | `host` | A hosted game. Somebody has to pick the "TEST Escape Duo" mission by hand |
 
 - Only one game can run at a time. Run phases one after the other, and wait until the game has closed.
@@ -80,6 +88,11 @@ Tests/run.sh rhs fight "-mod=@cba;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
 - **Aircrews hardly ever notice people on foot.** `fn_lookForPlayers.sqf` makes up for that.
 - **`stance` is `"UNDEFINED"` inside vehicles,** so conditions on it leave out crews.
 - **The player list can be empty** when everybody is dead. Handle that before using a position from it.
+- **`call someFunction` without arguments passes on the caller's `_this`.** Write `[] call someFunction` when it has optional parameters.
+- **`exitWith` inside `if (...) then {...}` only leaves that block,** not the function. Squads used to get two orders at once because of this.
+- **Waypoint statements run on every player's machine.** `A3E_fnc_move` wraps them so that only the server acts.
+- **A script that waits for a soldier to arrive needs a way out.** He can die or get another order. Give it a time limit and check the group's `A3E_orderNumber`.
+- **Units made with `createUnit` have Arma's default skill,** which is far deadlier than the lobby setting. Always call `DUO_fnc_setSoldierSkill`.
 - **With ACE and without it, being down uses the same flag,** `AT_Revive_isUnconscious`. Check that one and not ACE's own.
 - **Starting the escape makes everybody visible.** co10 clears the captive flag half a second after `A3E_EscapeHasStarted` is set. A test that hides the player has to wait until after that, or the enemy spots them fairly and it looks like cheating.
 - **The Mac version writes no `.rpt` log.** Test results travel through the player profile, which `Tests/run.sh` restores.
@@ -91,7 +104,8 @@ Tests/run.sh rhs fight "-mod=@cba;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
 - Use long, clear names: `_enemyDistance`, not `_dist`.
 - Put readability first. Split a long function by what its parts do.
 - Comment only what the code can't say itself, such as a reason or a quirk of Arma.
-- Leave co10's own code as it is unless you have to change it. That keeps merging possible.
+- Change co10's code for a reason, such as a bug, a measured cost or code that exists twice. Ugly but working code can stay, which keeps merging possible.
+- Other maps and mods in this repo share `Code/`. Don't rename functions or settings that their files use.
 
 ## Git
 

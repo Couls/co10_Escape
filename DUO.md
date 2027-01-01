@@ -28,6 +28,14 @@ A fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape) on Altis, b
 
 **Going down works as in co10, with ACE as well.** Anything that would kill you puts you on the ground instead. You cannot be hurt there, the enemy ignores you, and you stay down until your teammate revives you, which takes 6 seconds next to you. If everybody is down, the mission is over. The lobby setting "View when you are down" picks first person only (the default), first and third person, or co10's free camera.
 
+**Old bugs are fixed.** These came with co10's version:
+
+- Enemies were four to five times as accurate when you came back to a place. Their aim now always follows the lobby setting.
+- Squads on your trail vanished when you got about 900 m away from their village. Now they keep coming.
+- The main army never patrolled villages, only the local forces did.
+- Civilians ignored shots or ran towards them, never managed to report war criminals, and counted as your victims when the enemy killed them.
+- Escaping with a war crime record could still end as a normal win.
+
 All the numbers are in `Code/duo_config.sqf`.
 
 ## Building
