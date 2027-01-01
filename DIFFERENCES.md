@@ -124,7 +124,7 @@ They drive the whole way. When a guard challenges a passenger, the driver halts 
 
 Headquarters says on the radio what has changed, and also when it is over. Extra soldiers only appear and disappear where nobody sees them. When their time is up and you are watching, they walk away first. Those who have fallen do not come back.
 
-**Calls in a fight.** They carry 3.5 km: contact, pinning, flanking with the direction they come from, smoke, falling back and regrouping, losses, losing you, and searching. Soldiers also call out what they see you do: going into a house, taking cover, running, getting into a vehicle, smoke, grenades, somebody going down. They count you: "Three of them are running, heading north!", "One of them is down, two left!", "They have split up: two north, one east!". A squad also says when somebody raises his hands. Only a soldier who sees it can call it. These calls tell you something, and those with a place in them tell their friends too.
+**Calls in a fight.** They carry 3.5 km. A squad normally leaves five seconds between calls. Urgent calls can interrupt. Soldiers need a fresh sighting to describe you running, entering a house or riding in a vehicle. They call the direction you travel, even when you aim another way. They announce pinning only when someone gets the order to fire. Calls about a place also tell their friends where to look.
 
 **Squads in a fight.** Besides pinning and flanking, a squad of four or more can:
 

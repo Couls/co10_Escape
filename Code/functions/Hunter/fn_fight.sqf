@@ -45,15 +45,20 @@ _group setVariable ["DUO_tactic", _tactic];
 _group setVariable ["DUO_tacticTime", time];
 
 private _aimPosition = AGLToASL (_enemyPosition vectorAdd [0, 0, 0.8]);
+// Escape Duo: announce suppressive fire only when somebody has a clear line and gets the order.
+private _isSuppressing = false;
 {
 	_x doWatch _enemyPosition;
 	if (_enemyDistance > 30 && {random 1 < 0.75} && {[_x, _enemyPosition] call EOT_fnc_isLineClear}) then {
 		_x doSuppressiveFire _aimPosition;
+		_isSuppressing = true;
 	};
 } forEach _baseOfFire;
 
 if (_flankers isNotEqualTo []) then {
 	[_group, _flankers, _enemyPosition] call DUO_fnc_flank;
 } else {
-	[_group, "PIN"] call EOT_fnc_callOut;
+	if (_isSuppressing) then {
+		[_group, "PIN"] call EOT_fnc_callOut;
+	};
 };

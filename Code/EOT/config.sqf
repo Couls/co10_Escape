@@ -135,13 +135,14 @@ EOT_radioCoverRange = 30;              // metres that somebody goes to speak out
 EOT_radioCoverTime = 12;               // seconds he has to get there
 // Calls between the squads in a fight
 EOT_callTime = 2;                      // seconds to shout one
-EOT_callPause = 4;                     // seconds between two calls of one squad
-EOT_callRepeatTime = 25;               // seconds until a squad repeats the same call
-EOT_callRepeatTimeMany = 12;           // the same for what one of several enemies does
+EOT_callPause = 5;                     // seconds between two calls of one squad
+EOT_callRepeatTime = 30;               // seconds until a squad repeats the same call
+EOT_callRepeatTimeMany = 15;           // the same for what one of several enemies does
+EOT_callSightAge = 3;                  // seconds a visual observation can describe a current action
 EOT_callMemory = 30;                   // seconds during which a squad counts an enemy it has seen
 EOT_callSightDistance = 200;           // metres at which a soldier in a fight makes out what is thrown
 EOT_messageLifetime = 90;              // seconds until a report that waits behind others is left to the radio log
-EOT_callLifetime = 15;                 // seconds until such a call is too old to be shown
+EOT_callLifetime = 8;                  // seconds until such a call is too old to be shown
 EOT_callsBeforeReport = 2;             // calls shown one after the other until a report that waits has its turn
 // What others make of them
 EOT_callError = [25, 0.15, 120];       // metres by which the place may be wrong: at least, more per metre, at most

@@ -38,6 +38,9 @@ private _check = {
 ["squad_does_not_repeat_itself", ([5, 100, 4, 1] call EOT_fnc_mayCallOut) == "NEVER"] call _check;
 ["flank_call_waits_behind_contact", ([1000, 0, 3, 3] call EOT_fnc_mayCallOut) == "WAIT"] call _check;
 ["retreat_interrupts_lesser_calls", ([1000, 2.5, 4, 1] call EOT_fnc_mayCallOut) == "NOW"] call _check;
+["combat_pause_between_routine_calls", ([100, 4, 1, 1] call EOT_fnc_mayCallOut) == "NEVER"] call _check;
+["combat_observation_needs_visible_target", ([false, true, true, [5, 0, 0], 180] call EOT_fnc_observedDeed) isEqualTo ["", ""]] call _check;
+["combat_movement_follows_travel_not_aim", ([true, false, false, [-5, 0, 0], 180] call EOT_fnc_observedDeed) isEqualTo ["RUNNING", "west"]] call _check;
 ["small_talk_is_dropped_when_busy", ([1000, 1, 1, 3] call EOT_fnc_mayCallOut) == "NEVER"] call _check;
 ["polo_is_civilian", ["U_C_Poloshirt_blue"] call EOT_fnc_isCivilianUniform] call _check;
 ["combat_uniform_is_not_civilian", !(["U_B_CombatUniform_mcam"] call EOT_fnc_isCivilianUniform)] call _check;
