@@ -25,7 +25,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 **Radio messages**
 - [ ] The strip sits above the squad bar and is readable at your interface size. Five bars, never a fraction.
 - [ ] The click is quieter than your own footsteps. If not, lower `EOT_squelchVolume`.
-- [ ] Killing a soldier while he reports stops the report.
+- [ ] Killing a soldier while he reports stops the report. He throws no grenade while he speaks, and has them on him afterwards.
 - [ ] With the speaker on, a teammate without a radio nearby gets the message once, and a guard within 12 m reacts.
 
 **Calls in a fight**

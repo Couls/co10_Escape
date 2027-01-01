@@ -64,9 +64,60 @@ EOT_fnc_startTransmission = {
 
 	private _speaker = _transmission get "speaker";
 	if (!isNull _speaker) then {
+		[_speaker] call EOT_fnc_putGrenadesAway;
 		[_speaker, ["RadioAmbient2", 60]] remoteExec ["say3D", 0];
 		[_speaker, true] remoteExec ["setRandomLip", 0];
 	};
+};
+
+EOT_fnc_isSpeaking = {
+	params ["_soldier"];
+	!isNil "EOT_radio" && {(EOT_radio get "transmitting") findIf {(_x get "speaker") isEqualTo _soldier} >= 0}
+};
+
+// What can be thrown by hand, with the grenades that mods add
+EOT_fnc_throwableMagazines = {
+	if (isNil "EOT_throwables") then {
+		EOT_throwables = [];
+		{
+			EOT_throwables append ((getArray (_x >> "magazines")) apply {toLowerANSI _x});
+		} forEach ("true" configClasses (configFile >> "CfgWeapons" >> "Throw"));
+	};
+	EOT_throwables
+};
+
+/* A soldier with the radio in his hand does not throw anything. Arma has no switch for that, so he has no
+   grenades until he is done. He may still shoot. */
+EOT_fnc_putGrenadesAway = {
+	params ["_speaker"];
+	if (isPlayer _speaker || {!alive _speaker}) exitWith {};
+	private _throwables = call EOT_fnc_throwableMagazines;
+	private _grenades = (magazines _speaker) select {
+		(toLowerANSI _x) in _throwables
+	};
+	{
+		_speaker removeMagazineGlobal _x;
+	} forEach _grenades;
+	// He may still have some put away for another call
+	_speaker setVariable ["EOT_grenadesAway", (_speaker getVariable ["EOT_grenadesAway", []]) + _grenades];
+};
+
+EOT_fnc_takeGrenadesBack = {
+	params ["_speaker"];
+	private _grenades = _speaker getVariable ["EOT_grenadesAway", []];
+	if (_grenades isEqualTo [] || {alive _speaker && {[_speaker] call EOT_fnc_isSpeaking}}) exitWith {};
+	_speaker setVariable ["EOT_grenadesAway", []];
+	if (alive _speaker) exitWith {
+		{
+			_speaker addMagazineGlobal _x;
+		} forEach _grenades;
+	};
+	// Whoever searches his body finds them where they were
+	private _pockets = ([vestContainer _speaker, uniformContainer _speaker] select {!isNull _x}) param [0, objNull];
+	if (isNull _pockets) exitWith {};
+	{
+		_pockets addMagazineCargoGlobal [_x, 1];
+	} forEach _grenades;
 };
 
 EOT_fnc_speakerPosition = {
@@ -126,6 +177,7 @@ EOT_fnc_endTransmission = {
 	private _speaker = _transmission get "speaker";
 	if (!isNull _speaker) then {
 		[_speaker, false] remoteExec ["setRandomLip", 0];
+		[_speaker] call EOT_fnc_takeGrenadesBack;
 	};
 
 	private _callback = "onCancelled";
