@@ -1,5 +1,5 @@
-/* How much a player in civilian clothes stands out, and the checks for missing prisoners around the
-   jailhouses. Clothes lower the profile. They do not make anybody invisible. Server only. */
+/* How much a player without armour, helmet and weapon stands out, and the checks for missing prisoners around
+   the jailhouses. Looking harmless lowers the profile. It does not make anybody invisible. Server only. */
 
 /* Suspicion per second that one guard adds. Known is for a face or outfit that this guard, his post or
    headquarters is looking for, and a clean check does not help against that. */

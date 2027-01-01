@@ -60,8 +60,13 @@ EOT_adaptationPause = 120;             // seconds within which reports of one ca
 EOT_alertPriority = createHashMapFromArray [["SIGHTING", 1], ["MISSED", 2], ["VEHICLE", 3], ["RUNNER", 4], ["BREAKOUT", 5]];
 
 // --- Eyes of the guards -----------------------------------------------------------------
-EOT_guardSight = 120;                  // metres at which guards look at people in civilian clothes
-EOT_hostileTime = 60;                  // seconds without being seen before civilian clothes work again
+EOT_guardSight = 120;                  // metres at which guards look at people who seem harmless
+EOT_hostileTime = 60;                  // seconds without being seen before somebody passes as harmless again
+EOT_vestArmour = 5;                    // points of protection in the config from which a vest is body armour...
+EOT_helmetArmour = 3;                  // ...and something on the head a helmet. Caps and most chest rigs have none
+EOT_unseenTime = 5;                    // seconds without an enemy's eyes on him for a change of clothes to go unnoticed
+EOT_calmAlert = 30;                    // points that the alert of headquarters falls then
+EOT_prisonRadius = 15;                 // metres around the cell of the start that are still inside
 EOT_challengeDistance = 45;            // metres at which a guard stops somebody
 EOT_suspicionLimit = 60;
 EOT_suspicionDecay = 4;                // points per second

@@ -1,6 +1,6 @@
 /* Rides with somebody else at the wheel: a car that was stopped, a taxi that was called from a payphone, and
-   the bus. All of them are real vehicles that drive the whole way. The driver takes nobody who shows a gun
-   or wears a uniform. He stops when a guard wants to see his passengers, and remembers a wanted face.
+   the bus. All of them are real vehicles that drive the whole way. The driver takes nobody who shows a gun,
+   body armour or a helmet. He stops when a guard wants to see his passengers, and remembers a wanted face.
    Server only, except for the part marked as client. */
 
 // --- Rules without side effects ---
@@ -9,7 +9,7 @@ EOT_fnc_judgeRider = {
 	params ["_isArmed", "_isDisguised", "_freeSeats"];
 	switch (true) do {
 		case (_isArmed): {"not with a gun"};
-		case (!_isDisguised): {"not in these clothes"};
+		case (!_isDisguised): {"not with that armour"};
 		case (_freeSeats < 1): {"no seat left"};
 		default {""};
 	}
