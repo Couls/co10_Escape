@@ -50,6 +50,7 @@ class CfgFunctions
 		};
 		class AI
 		{
+			class scareCivilian {};
 			class occupyBuilding {};
 			class guardWithVehicle {};
 			class followRoutine {};
@@ -73,7 +74,6 @@ class CfgFunctions
 			class ExtractionCar {};
 			class ExtractionChopper {};
 			class SpawnGarisson {};
-			class onEnemyDetected {};
 			class CivilianCommuter {};
 			class Stroll {};
 			class resumeTask {};
@@ -153,6 +153,7 @@ class CfgFunctions
 		};
 		class Spawning
 		{
+			class watchCivilian {};
 			class removeDistantGroups {};
 			class maintainRoamingGroups {};
 			//class initPatrolZone {};
@@ -256,6 +257,8 @@ class CfgFunctions
 		};
 		class Searchleader
 		{
+			class reportWarCriminal {};
+			class reportPlayer {};
 			class PlayerDetection {};
 			class recordSighting {};
 			class ReportToHQ {};
@@ -263,7 +266,6 @@ class CfgFunctions
 			class SearchLeaderInit {};
 			class SearchLeaderRadio {};
 			class CreateKnownPosition {};
-			class onPlayerSpotted {};
 
 		};
 	};
