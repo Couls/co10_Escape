@@ -173,10 +173,10 @@ class Params
 	};
 	class A3E_Param_ReviveView
 	{
-		title="Unconscious View";
-		values[]={0,1};
-		texts[]={"First-/Third-Person","Hindsight Cam"};
-		default = 1;
+		title="View when you are down";
+		values[]={0,2,1};
+		texts[]={"First person only","First and third person","Hindsight Cam (free camera)"};
+		default = 0;
 	};
 	class A3E_Param_ExtractionSelection
 	{
