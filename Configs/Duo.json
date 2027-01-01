@@ -8,18 +8,18 @@
 	"Missions" : [
 		{
 			"island" : "Altis",
-			"sqm" : "AltisDuo",
+			"sqm" : "Altis",
 			"mod" : "RHS d",
-			"name" : "co02_Escape_Duo_RHS_ACE",
+			"name" : "co10_Escape_Duo_RHS_ACE",
 			"require" : ["ace_main", "ace_medical"],
-			"replace" : { "PLAYERUNIT_1" : "rhsusf_army_ucp_teamleader", "PLAYERUNIT_2" : "rhsusf_army_ucp_medic" }
+			"replace" : { "PLAYERUNIT_2" : "rhsusf_army_ucp_medic", "PLAYERUNIT_10" : "rhsusf_army_ucp_javelin" }
 		},
 		{
 			"island" : "Altis",
-			"sqm" : "AltisDuo",
+			"sqm" : "Altis",
 			"mod" : "Vanilla",
-			"name" : "co02_Escape_Duo_Vanilla",
-			"replace" : { "PLAYERUNIT_1" : "B_Soldier_TL_F", "PLAYERUNIT_2" : "B_medic_F" }
+			"name" : "co10_Escape_Duo_Vanilla",
+			"replace" : { "PLAYERUNIT_2" : "B_medic_F", "PLAYERUNIT_10" : "B_soldier_AT_F" }
 		}
 	]
 }
