@@ -260,4 +260,28 @@ private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHa
 ["bus_comes_by_the_clock", ([1000, 420, 97] call EOT_fnc_nextDeparture) == 1357] call _check;
 ["bus_line_goes_round", ([["A", "B", "C", "D"], "C", 2] call EOT_fnc_followLine) isEqualTo ["D", "A"] && {([["A", "B"], "A", 6] call EOT_fnc_followLine) isEqualTo ["B"]}] call _check;
 ["punch_from_behind_always_works", [true, false, 0] call EOT_fnc_judgePunch && {[false, true, 0] call EOT_fnc_judgePunch} && {!([false, false, 0] call EOT_fnc_judgePunch)}] call _check;
+
+// --- The queue of the radio strip ---
+// 128 letters are what four lines hold at 4:3, measured with the font and the longest reports of the mission
+["page_fits_the_narrow_screen", ([4 / 3] call EOT_fnc_pageLength) <= 128 && {([5 / 4] call EOT_fnc_pageLength) <= 120}] call _check;
+["long_report_fits_on_one_wide_page", ([16 / 9] call EOT_fnc_pageLength) >= 165 && {([16 / 9] call EOT_fnc_pageLength) <= 182}] call _check;
+["every_word_of_a_long_report_is_on_a_page", (((["Prison escapee wearing a military uniform. Last seen NE of Pyrgos.", 20] call EOT_fnc_paginate) joinString " ") == "Prison escapee wearing a military uniform. Last seen NE of Pyrgos.")] call _check;
+private _queued = {
+	params ["_name", "_kind", "_receivedAt"];
+	[_name, "", 5, "", "", [_name], _kind, _receivedAt]
+};
+// Which one is next out of those that wait, and which ones wait on
+private _pick = {
+	params ["_waiting", "_currentTime", ["_callsInARow", 0]];
+	([_waiting apply {_x call _queued}, _currentTime, _callsInARow] call EOT_fnc_pickMessage) params ["_next", "_remaining"];
+	[_next param [0, ""], _remaining apply {_x # 0}]
+};
+["call_goes_before_waiting_reports", ([[["report", "REPORT", 100], ["first", "CALL", 101], ["second", "CALL", 102]], 103] call _pick) isEqualTo ["first", ["report", "second"]]] call _check;
+["call_from_a_minute_ago_is_not_shown", ([[["old", "CALL", 40], ["new", "CALL", 99]], 100] call _pick) isEqualTo ["new", []]] call _check;
+["report_outlasts_a_busy_minute", ([[["report", "REPORT", 40]], 100] call _pick) isEqualTo ["report", []]] call _check;
+["queue_never_runs_minutes_behind", ([[["old", "REPORT", 100], ["new", "REPORT", 290]], 300] call _pick) isEqualTo ["new", []]] call _check;
+["calls_do_not_lock_out_a_report", ([[["report", "REPORT", 100], ["call", "CALL", 101]], 103, 2] call _pick) isEqualTo ["report", ["call"]]] call _check;
+["calls_go_on_when_no_report_waits", ([[["call", "CALL", 101]], 103, 5] call _pick) isEqualTo ["call", []]] call _check;
+["own_radio_answers_first_and_always", ([[["call", "CALL", 299], ["answer", "ANSWER", 100]], 300] call _pick) isEqualTo ["answer", ["call"]]] call _check;
+["empty_queue_shows_nothing", ([[], 100] call _pick) isEqualTo ["", []]] call _check;
 diag_log "EOT_RULE|DONE|";

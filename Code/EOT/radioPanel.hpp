@@ -29,6 +29,35 @@ class EOT_PanelMessages
 		valign = "top";
 	};
 };
+// Scrolls when its text is longer than the window
+class EOT_PanelScroll
+{
+	type = 15;
+	idc = -1;
+	style = 16;
+	shadow = 0;
+	class VScrollbar
+	{
+		width = "0.008 * safezoneW";
+		autoScrollEnabled = 0;
+		autoScrollSpeed = -1;
+		autoScrollDelay = 5;
+		autoScrollRewind = 0;
+		color[] = {1, 1, 1, 0.6};
+		colorActive[] = {1, 1, 1, 1};
+		colorDisabled[] = {1, 1, 1, 0.3};
+		thumb = "\A3\ui_f\data\gui\cfg\scrollbar\thumb_ca.paa";
+		arrowEmpty = "\A3\ui_f\data\gui\cfg\scrollbar\arrowEmpty_ca.paa";
+		arrowFull = "\A3\ui_f\data\gui\cfg\scrollbar\arrowFull_ca.paa";
+		border = "\A3\ui_f\data\gui\cfg\scrollbar\border_ca.paa";
+		shadow = 0;
+	};
+	class HScrollbar: VScrollbar
+	{
+		width = 0;
+		height = 0;
+	};
+};
 class EOT_PanelButton
 {
 	type = 1;
@@ -287,13 +316,24 @@ class EOT_RadioPanel
 			text = "OFF";
 			action = "['OFF'] call EOT_fnc_pressMode";
 		};
-		class Recent: EOT_PanelMessages
+		class Recent: EOT_PanelScroll
 		{
 			idc = 7208;
 			x = "safezoneX + 0.712 * safezoneW";
 			y = "safezoneY + 0.538 * safezoneH";
 			w = "0.226 * safezoneW";
 			h = "0.120 * safezoneH";
+			class controls
+			{
+				class Messages: EOT_PanelMessages
+				{
+					idc = 7218;
+					x = 0;
+					y = 0;
+					w = "0.217 * safezoneW";
+					h = "0.120 * safezoneH";
+				};
+			};
 		};
 		class CallPickup: EOT_PanelButton
 		{
