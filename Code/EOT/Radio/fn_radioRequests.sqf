@@ -22,14 +22,14 @@ EOT_fnc_hasRadio = {
 	[_player] call EOT_fnc_hasHandset || {[_player] call EOT_fnc_hasVehicleRadio}
 };
 
-// A captured handset is still set to the local net of its last owner
+// A captured handset is still set to the channel of its last owner
 EOT_fnc_prepareReceiver = {
 	params ["_player"];
 	private _state = [_player] call EOT_fnc_playerState;
 	if ((_state get "channel") < 0) then {
-		private _localChannel = ((EOT_radio get "nets") get "LOCAL") get "channel";
-		_state set ["channel", _localChannel];
-		(_state get "knownChannels") pushBackUnique _localChannel;
+		private _channel = call EOT_fnc_armyChannel;
+		_state set ["channel", _channel];
+		(_state get "knownChannels") pushBackUnique _channel;
 	};
 	_state
 };
@@ -83,16 +83,17 @@ EOT_fnc_requestScan = {
 	if !([_player, "scan", 3] call EOT_fnc_acceptRequest) exitWith {};
 	if !([_player] call EOT_fnc_hasRadio) exitWith {};
 	private _state = [_player] call EOT_fnc_prepareReceiver;
-	private _carriers = [];
+	private _bestBars = 0;
 	{
-		private _isActive = (time - (_x get "lastCarrier")) < 60 && {(_x get "channel") != (_state get "channel")};
-		if (_isActive) then {
-			private _bars = [_player, _x get "id", _x get "lastSpeaker"] call EOT_fnc_measureSignal;
-			if (_bars > 0) then {
-				_carriers pushBack [_x get "channel", _x get "name", _bars];
-			};
+		if ((time - (_x get "lastCarrier")) < 60) then {
+			_bestBars = _bestBars max ([_player, _x get "id", _x get "lastSpeaker"] call EOT_fnc_measureSignal);
 		};
 	} forEach (values (EOT_radio get "nets"));
+	private _carriers = [];
+	private _armyChannel = call EOT_fnc_armyChannel;
+	if (_bestBars > 0 && {_armyChannel != (_state get "channel")}) then {
+		_carriers pushBack [_armyChannel, ([_armyChannel] call EOT_fnc_netOnChannel) get "name", _bestBars];
+	};
 	([_carriers, _state get "knownChannels"] call EOT_fnc_splitCarriers) params ["_known", "_otherCount"];
 	[_player, "EOT_fnc_showScan", [_known, _state get "channel", _otherCount]] call EOT_fnc_sendToPlayer;
 };
@@ -101,17 +102,11 @@ EOT_fnc_requestScan = {
 /* A radio holds the channels that were in use when its owner last had it in his hand. So the one of somebody
    who has just died is worth more than an old one, and after every change a new one is needed. Whoever listens
    while a net announces its change learns the new channel as well. */
-EOT_fnc_currentChannels = {
-	(values (EOT_radio get "nets")) apply {
-		_x get "channel"
-	}
-};
-
 EOT_fnc_rememberChannels = {
 	params ["_victim"];
 	private _isSoldier = _victim isKindOf "CAManBase" && {!isPlayer _victim} && {(getNumber (configOf _victim >> "side")) in [0, 1, 2]};
 	if (_isSoldier) then {
-		_victim setVariable ["EOT_radioChannels", call EOT_fnc_currentChannels];
+		_victim setVariable ["EOT_radioChannels", [call EOT_fnc_armyChannel]];
 	};
 };
 
@@ -149,7 +144,7 @@ EOT_fnc_takeRadio = {
 		[_soldier, "ItemRadio"] remoteExec ["unlinkItem", _soldier];
 		[_player, "ItemRadio"] remoteExec ["linkItem", _player];
 	};
-	[_player, _soldier getVariable ["EOT_radioChannels", call EOT_fnc_currentChannels]] call EOT_fnc_learnChannels;
+	[_player, _soldier getVariable ["EOT_radioChannels", [call EOT_fnc_armyChannel]]] call EOT_fnc_learnChannels;
 };
 
 // The same when he takes it out of the inventory of a body

@@ -1,6 +1,6 @@
 /* Support that headquarters calls for. Somebody is sent to look first: a car without weapons and a few
    soldiers. Headquarters calls them now and then, and only when they do not answer does the heavy support
-   come. Every call goes over Sector Command with what the witness said about the suspect. Server only. */
+   come. Every call goes over the radio with what the witness said about the suspect. Server only. */
 
 // --- Rule without side effects ---
 // Which of the possible types of support may come now: [[type, alert it needs], ...]

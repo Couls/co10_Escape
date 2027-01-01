@@ -87,8 +87,9 @@ EOT_fnc_playRadioMessages = {
 	disableSerialization;
 	while {EOT_radioMessages isNotEqualTo []} do {
 		(EOT_radioMessages deleteAt 0) params ["_netName", "_call", "_bars", "_source", "_mode", "_pages", "_isUrgent", "_receivedAt"];
-		// An old call from a fight would mislead. It is still in the radio log
-		if (_isUrgent && {(time - _receivedAt) > EOT_callLifetime}) then {
+		// Everything comes in on one channel, and an old call would mislead. It is still in the radio log
+		private _lifetime = [EOT_messageLifetime, EOT_callLifetime] select _isUrgent;
+		if ((time - _receivedAt) > _lifetime) then {
 			_pages = [];
 		};
 		{

@@ -90,8 +90,9 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["disguise_challenge_runner", "killing_the_speaker_stops_the_report", (_report get "status") == "CANCELLED", _report get "status"] call _assert;
 	["disguise_challenge_runner", "nobody_acts_on_a_stopped_report", count (EOT_memory get "alerts") == _alertCount] call _assert;
 	_guard = [_ground getPos [30, 90]] call _spawnGuard;
-	_report = ["LOCAL", _guard, "Test.", createHashMapFromArray [["compromisedNet", "OPS"], ["onSent", {params ["_transmission"]; [_transmission get "compromisedNet", true] call EOT_fnc_requestShift}]]] call EOT_fnc_transmit;
+	_report = ["LOCAL", _guard, "Test.", createHashMapFromArray [["compromisedNet", "OPS"], ["onSent", {params ["_transmission"]; [true] call EOT_fnc_requestShift}]]] call EOT_fnc_transmit;
 	private _oldChannel = ((EOT_radio get "nets") get "OPS") get "channel";
+	["disguise_challenge_runner", "everybody_is_on_one_channel", count (((values (EOT_radio get "nets")) apply {_x get "channel"}) arrayIntersect [_oldChannel]) == 1] call _assert;
 	["disguise_challenge_runner", "captured_radio_shifts_the_net", [{(((EOT_radio get "nets") get "OPS") get "channel") != _oldChannel}, 40] call _waitFor] call _assert;
 	[group _guard, _ground getPos [60, 180], _ground] call EOT_fnc_callOutFlank;
 	private _calls = (EOT_radio get "transmitting") select {_x getOrDefault ["isShout", false]};
@@ -247,10 +248,9 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["papers_ferry_spoof", "locker_gives_them_back", count ([_player] call EOT_fnc_pouchOf) == 1 && {_evidence isEqualTo []}] call _assert;
 	[_player] call EOT_fnc_giveCodebook;
 	private _book = ([_player] call EOT_fnc_pouchOf) # 1;
-	private _bookNet = (EOT_radio get "nets") get (_book get "net");
-	private _wasValid = count ([_player, _book get "net"] call EOT_fnc_validCodebook) > 0;
-	_bookNet set ["channel", (_bookNet get "channel") + 1];
-	["papers_ferry_spoof", "codebook_dies_with_the_channel", _wasValid && {count ([_player, _book get "net"] call EOT_fnc_validCodebook) == 0}] call _assert;
+	private _wasValid = count ([_player] call EOT_fnc_validCodebook) > 0;
+	_book set ["channel", (_book get "channel") + 1];
+	["papers_ferry_spoof", "codebook_dies_with_the_channel", _wasValid && {count ([_player] call EOT_fnc_validCodebook) == 0}] call _assert;
 	([_player] call EOT_fnc_playerState) set ["pouch", []];
 
 	// --- Guards who are knocked out, and things that travel with a prisoner ---

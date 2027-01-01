@@ -60,7 +60,7 @@ EOT_fnc_reportBreakout = {
 				_details set ["side", (_x get "sides") # 0];
 				["BREAKOUT", _transmission get "position", 0, EOT_breakoutRadius, EOT_breakoutLifetime, _details] call EOT_fnc_raiseAlert;
 			} forEach DUO_headquarters;
-			["SECTOR", false] call EOT_fnc_requestShift;
+			[false] call EOT_fnc_requestShift;
 		}]
 	]] call EOT_fnc_transmit;
 };

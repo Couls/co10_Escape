@@ -17,7 +17,7 @@ Compared with co10's `master` at commit `f006a4c` (21 December 2026). "co10" bel
 | Aim and awareness | One number for both | Set separately |
 | War-torn mode | The armies shoot each other but hunt you together | Two separate armies and a three-way war |
 | Ways off the island | The allied pickup | Also two airfields, two harbours and a scheduled ship |
-| Listening to the enemy | No | Three radio nets, and calls between squads in a fight |
+| Listening to the enemy | No | The radio of the army, with the calls between squads in a fight |
 | Being caught | No | Challenges, ID checks, jailhouses and breaking out |
 | Online statistics | Sent to co10's website by default | Removed |
 
@@ -65,7 +65,7 @@ No squad or aircraft is given your real position. In co10, the leaflet drone and
 In co10, most of these wait for a report once their time has come, and the airdrops don't even do that. In Escape Duo:
 
 - On Altis an unarmed patrol car with a few soldiers comes first. Headquarters calls it about once a minute. When it stays silent for two calls, or has lost its car, everything else in this table may come for 15 minutes. Until then nothing does.
-- Each call for support goes over Sector Command and says what the witness saw: "Prison escapee wearing a military uniform", "Escapee is driving a white pickup truck north". It also is in your radio log.
+- Each call for support goes over the radio and says what the witness saw: "Prison escapee wearing a military uniform", "Escapee is driving a white pickup truck north". It also is in your radio log.
 - Only one comes at a time for two players, up to three for ten.
 - They search where the enemy thinks you are, follow new reports and leave when the trail is cold.
 - Destroying one keeps that kind away for 30 minutes.
@@ -93,9 +93,9 @@ Altis only. Other maps in the repository play without it.
 
 **Ways out.** An aircraft counts as an escape 2.5 km beyond the coast and above 40 m, a boat 1.5 km out, both in the direction named in the leads. The ship sails 45 to 60 minutes after the start, and once more as long after that. The pickup needs 25 seconds at a terminal or with a long-range radio, lets you choose between two landing zones, and arrives after 3 to 6 minutes. If it fails, another one is possible after 3 to 5 minutes at a different place. In co10, one player's escape ends the mission for all. Here the others play on.
 
-**Radio.** Local Watch is short range. Sector Command and Ops / Transit go through the masts at the communications centres, and blowing one up leaves a blind spot. A radio holds the channels that were in use when its owner died, and so does the set of an army vehicle from the moment you take it. After a change you need a fresh one, unless you hear the warning or a dealer sells you one. Scanning only tells which of the channels you know are in use, and that there are others. A net changes its channel only for a reason, such as a captured radio, and warns twice before it does. A speaker lets teammates listen, and guards within 12 m as well.
+**Radio.** The whole army speaks on one channel, so you hear everything once you have it. Calls from man to man carry 3.5 km. Reports and orders go through the masts at the communications centres, and blowing one up leaves a blind spot. A radio holds the channel that was in use when its owner died, and so does the set of an army vehicle from the moment you take it. After a change you need a fresh one, unless you hear the warning or a dealer sells you one. Scanning only tells whether another channel that you know is in use, or that there is one you don't know. A net changes its channel only for a reason, such as a captured radio, and warns twice before it does. A speaker lets teammates listen, and guards within 12 m as well.
 
-**Calls in a fight.** They travel over Local Watch: contact, pinning, flanking with the direction they come from, smoke, falling back and regrouping, losses, losing you, and searching. Soldiers also call out what they see you do: going into a house, taking cover, running, getting into a vehicle, smoke, grenades, somebody going down. They count you: "Three of them are running, heading north!", "One of them is down, two left!", "They have split up: two north, one east!". A squad also says when somebody raises his hands. Only a soldier who sees it can call it. These calls tell you something, but they never tell headquarters anything.
+**Calls in a fight.** They carry 3.5 km: contact, pinning, flanking with the direction they come from, smoke, falling back and regrouping, losses, losing you, and searching. Soldiers also call out what they see you do: going into a house, taking cover, running, getting into a vehicle, smoke, grenades, somebody going down. They count you: "Three of them are running, heading north!", "One of them is down, two left!", "They have split up: two north, one east!". A squad also says when somebody raises his hands. Only a soldier who sees it can call it. These calls tell you something, but they never tell headquarters anything.
 
 **Squads in a fight.** Besides pinning and flanking, a squad of four or more can:
 

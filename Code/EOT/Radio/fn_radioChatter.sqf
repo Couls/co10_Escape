@@ -1,4 +1,4 @@
-/* What squads tell each other in a fight, on Local Watch. Every call comes from a decision that was really
+/* What squads tell each other in a fight, from man to man. Every call comes from a decision that was really
    made or from something a soldier has really seen, so a player who listens can follow the plan of the
    enemy. The calls tell headquarters nothing. Server only. */
 

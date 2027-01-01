@@ -43,7 +43,7 @@ EOT_fnc_seedLeads = {
 	["ALLIED", "Note in the prison", "communications centres", "The terminal of a communications centre can reach our people, as long as its mast stands. So can the radio of a military vehicle that is close enough to one.", "unconfirmed"] call EOT_fnc_addLead;
 };
 
-// Who listens to Ops / Transit now and then hears about something that is still open
+// Who listens to the army now and then hears about something that is still open
 EOT_fnc_sendChatter = {
 	if (time < (EOT_ops get "nextChatter")) exitWith {};
 	EOT_ops set ["nextChatter", time + ([480, 900] call EOT_fnc_randomBetween)];

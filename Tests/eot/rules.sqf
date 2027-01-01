@@ -194,14 +194,12 @@ private _sideLength = {
 ["no_shift_change_in_a_fight", !([true, false, false, 2] call EOT_fnc_isShiftDue)] call _check;
 ["garrison_does_not_grow_back", !([true, false, true, 0] call EOT_fnc_isShiftDue)] call _check;
 ["missing_envelope_is_noticed", [2, 1] call EOT_fnc_isLogWrong && {!([1, 1] call EOT_fnc_isLogWrong)}] call _check;
-["dead_post_can_be_played", (["KNOWN", false, false, true, false, 0] call EOT_fnc_judgeSpoof) == "BELIEVED"] call _check;
-["living_post_protests", (["KNOWN", true, false, true, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
-["fresh_sighting_beats_the_radio", (["KNOWN", false, true, true, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
-["unknown_station_is_asked_back", (["UNKNOWN", false, false, true, false, 0] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
-["third_call_of_a_shift_is_asked_back", (["KNOWN", false, false, true, false, 2] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
-["no_orders_beyond_the_rank", (["KNOWN", false, false, false, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
+["dead_post_can_be_played", (["KNOWN", false, false, false, 0] call EOT_fnc_judgeSpoof) == "BELIEVED"] call _check;
+["living_post_protests", (["KNOWN", true, false, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
+["fresh_sighting_beats_the_radio", (["KNOWN", false, true, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
+["unknown_station_is_asked_back", (["UNKNOWN", false, false, false, 0] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
+["third_call_of_a_shift_is_asked_back", (["KNOWN", false, false, false, 2] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
 ["no_mast_no_bearing", ([0] call EOT_fnc_bearingError) < 0 && {([1] call EOT_fnc_bearingError) == 40} && {([3] call EOT_fnc_bearingError) == 22}] call _check;
-["transit_net_gives_no_passage", !(["OPS", "BAIT"] call EOT_fnc_isInScope) && {["OPS", "DECOY"] call EOT_fnc_isInScope}] call _check;
 
 // --- Support and what is said about the suspect ---
 ["suspect_on_foot_is_described", (["a military uniform", [], "", false, ""] call EOT_fnc_phraseSuspect) == "Prison escapee wearing a military uniform"] call _check;

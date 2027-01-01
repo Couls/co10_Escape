@@ -214,16 +214,12 @@ EOT_fnc_searchPapers = {
 	};
 };
 
-// Good for one net, until that net changes its channel
+// Good until the army changes its channel
 EOT_fnc_giveCodebook = {
-	params ["_player", ["_netId", ""]];
-	if (_netId == "") then {
-		_netId = selectRandom ["LOCAL", "SECTOR"];
-	};
-	private _net = (EOT_radio get "nets") get _netId;
+	params ["_player"];
 	private _word = selectRandom ["OLIVE", "HARBOUR", "LANTERN", "MARBLE", "SPARROW", "ANCHOR"];
-	private _details = createHashMapFromArray [["net", _netId], ["channel", _net get "channel"], ["word", _word]];
-	[_player, ["CODEBOOK", _net get "name", "legit", "", _details] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
+	private _details = createHashMapFromArray [["channel", call EOT_fnc_armyChannel], ["word", _word]];
+	[_player, ["CODEBOOK", "words of the army", "legit", "", _details] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
 };
 
 /* Arrested: money, goods and papers go to the same place as the rest of his things. Nothing comes back by

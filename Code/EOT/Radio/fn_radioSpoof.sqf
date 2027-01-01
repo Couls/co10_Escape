@@ -1,23 +1,17 @@
-/* Players speak on the nets of the enemy: as a post that has gone silent, as somebody who has seen them
+/* Players speak on the radio of the enemy: as a post that has gone silent, as somebody who has seen them
    elsewhere, or as headquarters. What the others believe follows from what they know, and never from chance.
    Who is found out is asked for a code word, or located roughly by the masts. Server only. */
 
 EOT_spoofActions = [["CHECKIN", "All quiet at this post"], ["DECOY", "Report us somewhere else"], ["HOLDOFF", "Call off a check"], ["BAIT", "Ask for help there"]];
 
 // --- Rules without side effects ---
-// Ops / Transit moves boats and aircraft. Nobody gets a passage or a patrol by asking there
-EOT_fnc_isInScope = {
-	params ["_netId", "_action"];
-	_netId != "OPS" || {_action == "DECOY"}
-};
-
 /* KNOWN, STALE or UNKNOWN is the name that is used. Returns BELIEVED, CALLBACK or BLOWN. A post that hears
-   its own name, somebody who sees the players right now, and orders beyond the rank all give it away */
+   its own name, and somebody who sees the players right now, give it away */
 EOT_fnc_judgeSpoof = {
-	params ["_identity", "_isOwnerListening", "_isContradicted", "_isInScope", "_isDoubted", "_earlierCalls"];
+	params ["_identity", "_isOwnerListening", "_isContradicted", "_isDoubted", "_earlierCalls"];
 	switch (true) do {
 		case (_identity != "UNKNOWN" && _isOwnerListening): {"BLOWN"};
-		case (_isContradicted || !_isInScope): {"BLOWN"};
+		case (_isContradicted): {"BLOWN"};
 		case (_identity != "KNOWN" || _isDoubted || _earlierCalls >= EOT_spoofsPerName): {"CALLBACK"};
 		default {"BELIEVED"};
 	}
@@ -40,7 +34,7 @@ EOT_fnc_learnCallsign = {
 	private _speaker = _transmission get "speaker";
 	if (isNull _speaker || {side group _speaker == civilian} || {isPlayer _speaker}) exitWith {};
 	private _postId = [_speaker] call EOT_fnc_postOf;
-	private _channel = ((EOT_radio get "nets") get (_transmission get "net")) get "channel";
+	private _channel = call EOT_fnc_armyChannel;
 	(_state getOrDefault ["callsigns", createHashMap, true]) set [_postId, [[_postId] call EOT_fnc_callsignOfPost, _channel]];
 };
 
@@ -82,7 +76,8 @@ EOT_fnc_readDraft = {
 	params ["_player", "_state"];
 	private _draft = [_state] call EOT_fnc_draftOf;
 	private _channel = _state get "channel";
-	private _net = [_channel] call EOT_fnc_netOnChannel;
+	// To reach headquarters a call has to go through the masts
+	private _netId = ["", "SECTOR"] select (_channel == call EOT_fnc_armyChannel);
 	private _callsigns = _state getOrDefault ["callsigns", createHashMap, true];
 	private _posts = [""] + keys _callsigns;
 	private _postId = _posts select ((_draft get "NAME") mod count _posts);
@@ -93,7 +88,7 @@ EOT_fnc_readDraft = {
 	};
 	private _targets = [_player] call EOT_fnc_spoofTargets;
 	private _target = _targets param [(_draft get "TARGET") mod ((count _targets) max 1), ["here", getPosATL _player]];
-	[(EOT_spoofActions select ((_draft get "ACTION") mod count EOT_spoofActions)) # 0, _postId, _identity, _target, _net getOrDefault ["id", ""]]
+	[(EOT_spoofActions select ((_draft get "ACTION") mod count EOT_spoofActions)) # 0, _postId, _identity, _target, _netId]
 };
 
 EOT_fnc_viewSpoof = {
@@ -119,17 +114,14 @@ EOT_fnc_viewSpoof = {
 	};
 	private _wait = ceil ((_state getOrDefault ["nextSpoof", 0]) - time) max 0;
 	private _isOff = (_state get "radioMode") == "OFF";
-	private _hasBook = count ([_player, _netId] call EOT_fnc_validCodebook) > 0;
+	private _hasBook = count ([_player] call EOT_fnc_validCodebook) > 0;
 	private _lines = [
 		format ["On %1. Uplink: %2.", ([_state get "channel"] call EOT_fnc_netOnChannel) getOrDefault ["name", "a dead channel"], [_bars] call EOT_fnc_signalWord],
 		format ["You have to speak aloud. It can be heard %1 m away.", EOT_speakerGuardRange],
-		["No codebook: you can't answer if they ask you back.", "You have the codebook of this net."] select _hasBook
+		["No codebook: you can't answer if they ask you back.", "You have their codebook."] select _hasBook
 	];
 	if (_isOff) then {
 		_lines = ["The radio is off."];
-	};
-	if (_netId == "OPS") then {
-		_lines pushBack "Nobody gets a boat or an aircraft by asking here.";
 	};
 	private _actionIndex = EOT_spoofActions findIf {(_x # 0) == _action};
 	["Speak on the radio", _lines, [
@@ -235,7 +227,7 @@ EOT_fnc_hearSpoof = {
 	private _action = _transmission get "action";
 	private _isContradicted = _isSeen && {_action in ["DECOY", "HOLDOFF"]};
 	private _isDoubted = _bars <= 2 || {([_position] call EOT_fnc_districtHeat) >= 2};
-	private _verdict = [_transmission get "identity", _isOwnerListening, _isContradicted, [_netId, _action] call EOT_fnc_isInScope, _isDoubted, _spoofs getOrDefault [_postId, 0]] call EOT_fnc_judgeSpoof;
+	private _verdict = [_transmission get "identity", _isOwnerListening, _isContradicted, _isDoubted, _spoofs getOrDefault [_postId, 0]] call EOT_fnc_judgeSpoof;
 	// Twice from the same area within a few minutes is enough for a bearing, believed or not
 	private _sentAt = (_state getOrDefault ["spoofedAt", []]) select {
 		time - _x < EOT_bearingMemory
@@ -345,12 +337,12 @@ EOT_fnc_callOffCheck = {
 };
 
 // --- When they ask back ---
-// The codebook for the channel that this net uses now, or an empty map
+// The codebook for the channel that is in use now, or an empty map
 EOT_fnc_validCodebook = {
-	params ["_player", "_netId"];
-	private _channel = ((EOT_radio get "nets") getOrDefault [_netId, createHashMap]) getOrDefault ["channel", -1];
+	params ["_player"];
+	private _channel = call EOT_fnc_armyChannel;
 	private _books = ([_player] call EOT_fnc_pouchOf) select {
-		(_x get "kind") == "CODEBOOK" && {(_x get "net") == _netId} && {(_x get "channel") == _channel}
+		(_x get "kind") == "CODEBOOK" && {(_x get "channel") == _channel}
 	};
 	_books param [0, createHashMap]
 };
@@ -358,7 +350,7 @@ EOT_fnc_validCodebook = {
 EOT_fnc_viewCallback = {
 	params ["_player", "_state"];
 	private _callback = _state get "callback";
-	private _book = [_player, (_callback get "transmission") get "net"] call EOT_fnc_validCodebook;
+	private _book = [_player] call EOT_fnc_validCodebook;
 	private _hasBook = count _book > 0;
 	private _wordLabel = "Read the code word";
 	if (_hasBook) then {
@@ -368,7 +360,7 @@ EOT_fnc_viewCallback = {
 		format ["""Who is this? Give me today's word."" About %1 seconds.", ceil ((_callback get "until") - time) max 0],
 		["Officers carry codebooks, and dealers sell them now and then.", "The word is in your codebook."] select _hasBook
 	], [
-		["WORD", _wordLabel, ["no codebook for this net", ""] select _hasBook, _hasBook],
+		["WORD", _wordLabel, ["no codebook for this channel", ""] select _hasBook, _hasBook],
 		["STALL", "Stall: ""Say again?""", "", !(_callback getOrDefault ["hasStalled", false])],
 		["CUT", "Say nothing and switch off", "", true]
 	]]
@@ -426,7 +418,7 @@ EOT_fnc_blowSpoof = {
 	} forEach (values EOT_players);
 	[_player, _netId] call EOT_fnc_takeBearing;
 	[getPosATL _player] call EOT_fnc_raiseHeat;
-	[_netId, false] call EOT_fnc_requestShift;
+	[false] call EOT_fnc_requestShift;
 	EOT_radio set ["baitAt", time + ([120, 300] call EOT_fnc_randomBetween)];
 };
 
@@ -444,7 +436,7 @@ EOT_fnc_takeBearing = {
 	private _bearing = (_from getDir _player) + ([-_error, _error] call EOT_fnc_randomBetween);
 	private _distance = (round ((_from distance2D _player) / 1000) max 1) * 1000;
 	private _centre = [_from getPos [_distance, _bearing]] call EOT_fnc_quantizePosition;
-	private _text = format ["Somebody is playing with us on this net. Bearing %1 from the mast %2.", [[_bearing mod 360] call EOT_fnc_quantizeHeading] call EOT_fnc_compassName, [_from] call EOT_fnc_describePlace];
+	private _text = format ["Somebody is playing with us on this channel. Bearing %1 from the mast %2.", [[_bearing mod 360] call EOT_fnc_quantizeHeading] call EOT_fnc_compassName, [_from] call EOT_fnc_describePlace];
 	[_netId, objNull, _text, createHashMapFromArray [
 		["isBase", true],
 		["position", _centre],

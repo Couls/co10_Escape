@@ -39,7 +39,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Killing a soldier while he reports stops the report. He throws no grenade while he speaks, and has them on him afterwards.
 - [ ] With the speaker on, a teammate without a radio nearby gets the message once, and a guard within 12 m reacts.
 
-- [ ] Get reported: Sector Command describes you, on foot and in a vehicle with its colour and direction, and sends a patrol car
+- [ ] With one channel tuned you hear reports, patrol cars and calls in a fight, and the strip keeps up with them.
+- [ ] Get reported: headquarters describes you, on foot and in a vehicle with its colour and direction, and sends a patrol car
       without weapons. The radio log has the same words.
 - [ ] Get seen with a weapon near houses and near trees: the one who reports goes inside or behind something first. In an open
       field he kneels. Change clothes while he runs: the report has the old ones.
@@ -47,7 +48,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       then backup. Burn its car and let somebody live: he asks for backup himself.
 
 **Calls in a fight**
-- [ ] Start a fight with a squad while tuned to Local Watch. Contact, flank and smoke calls come while it happens.
+- [ ] Start a fight with a squad while tuned to the army. Contact, flank and smoke calls come while it happens.
 - [ ] The direction in "coming in from the west" is where the flankers turn up.
 - [ ] Go into a house in view of a soldier: "He's taking cover in the house!". Go in unseen: no such call.
 - [ ] Throw smoke in view of them. Kill a squad's leader in mid-sentence: no message.

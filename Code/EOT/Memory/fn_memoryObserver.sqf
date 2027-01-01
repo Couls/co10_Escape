@@ -128,7 +128,7 @@ EOT_fnc_watchVehicle = {
 	// The set of an army vehicle holds the channels from the day it was stolen
 	if (_hasJustEntered && {[_player] call EOT_fnc_hasVehicleRadio}) then {
 		if (isNil {_vehicle getVariable "EOT_radioChannels"}) then {
-			_vehicle setVariable ["EOT_radioChannels", call EOT_fnc_currentChannels];
+			_vehicle setVariable ["EOT_radioChannels", [call EOT_fnc_armyChannel]];
 		};
 		[_player, _vehicle getVariable "EOT_radioChannels"] call EOT_fnc_learnChannels;
 	};

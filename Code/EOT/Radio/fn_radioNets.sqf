@@ -1,18 +1,16 @@
-/* The three radio nets, where they reach, and how they change their channels. Server only.
-   LOCAL is short range and needs no mast. SECTOR and OPS go through the masts of the communications centres. */
+/* The radio of the army, how far it reaches, and how it changes its channel. Server only.
+   Everybody speaks on one channel, so whoever listens hears all of it. The three nets only say how a call
+   travels: LOCAL from man to man, for a few kilometres and without a mast, SECTOR and OPS through the masts of the
+   communications centres. */
 
 EOT_fnc_createNets = {
-	private _channels = [];
-	while {count _channels < 3} do {
-		_channels pushBackUnique (10 + floor random 80);
-	};
+	private _channel = 10 + floor random 80;
 	private _nets = createHashMap;
 	{
-		_x params ["_id", "_name"];
-		_nets set [_id, createHashMapFromArray [
-			["id", _id],
-			["name", _name],
-			["channel", _channels # _forEachIndex],
+		_nets set [_x, createHashMapFromArray [
+			["id", _x],
+			["name", "Army net"],
+			["channel", _channel],
 			["lastCarrier", -1e6],
 			["lastSpeaker", [0, 0, 0]],
 			["lastShiftAt", -1e6],
@@ -20,8 +18,13 @@ EOT_fnc_createNets = {
 			["nextChannel", -1],
 			["warnings", 0]
 		]];
-	} forEach [["LOCAL", "Local Watch"], ["SECTOR", "Sector Command"], ["OPS", "Ops / Transit"]];
+	} forEach ["LOCAL", "SECTOR", "OPS"];
 	_nets
+};
+
+// The one that everybody uses now
+EOT_fnc_armyChannel = {
+	((EOT_radio get "nets") get "SECTOR") get "channel"
 };
 
 // The mast closest to a position, intact or not, or an empty map before there are any
@@ -61,8 +64,7 @@ EOT_fnc_loseMast = {
 	_mast set ["isIntact", false];
 	[] spawn {
 		sleep ([240, 360] call EOT_fnc_randomBetween);
-		["SECTOR", false] call EOT_fnc_requestShift;
-		["OPS", false] call EOT_fnc_requestShift;
+		[false] call EOT_fnc_requestShift;
 	};
 };
 
@@ -101,17 +103,15 @@ EOT_fnc_callsignOf = {
 };
 
 EOT_fnc_requestShift = {
-	params ["_netId", "_isCompromised"];
-	private _net = (EOT_radio get "nets") get _netId;
+	params ["_isCompromised"];
+	// The masts carry the warning, so this net keeps the time for all of them
+	private _net = (EOT_radio get "nets") get "SECTOR";
 	private _isShifting = (_net get "shiftAt") > 0;
 	if (_isShifting || {!([time, _net get "lastShiftAt", _isCompromised] call EOT_fnc_mayShift)}) exitWith {
 		false
 	};
-	private _usedChannels = (values (EOT_radio get "nets")) apply {
-		_x get "channel"
-	};
-	private _nextChannel = _usedChannels # 0;
-	while {_nextChannel in _usedChannels} do {
+	private _nextChannel = _net get "channel";
+	while {_nextChannel == (_net get "channel")} do {
 		_nextChannel = 10 + floor random 80;
 	};
 	_net set ["nextChannel", _nextChannel];
@@ -120,29 +120,28 @@ EOT_fnc_requestShift = {
 	true
 };
 
-// Warns twice on the old channel, and then changes it
+// Warns twice on the old channel, and then everybody changes it together
 EOT_fnc_updateNets = {
+	private _net = (EOT_radio get "nets") get "SECTOR";
+	private _shiftAt = _net get "shiftAt";
+	if (_shiftAt <= 0) exitWith {};
+	private _warningsDue = [1, 2] select (time >= _shiftAt - EOT_shiftWarning / 2);
+	if ((_net get "warnings") < _warningsDue) then {
+		_net set ["warnings", _warningsDue];
+		[_net] call EOT_fnc_sendShiftWarning;
+	};
+	if (time < _shiftAt) exitWith {};
+	private _oldChannel = _net get "channel";
+	private _newChannel = _net get "nextChannel";
 	{
-		private _net = _x;
-		private _shiftAt = _net get "shiftAt";
-		if (_shiftAt > 0) then {
-			private _warningsDue = [1, 2] select (time >= _shiftAt - EOT_shiftWarning / 2);
-			if ((_net get "warnings") < _warningsDue) then {
-				_net set ["warnings", _warningsDue];
-				[_net] call EOT_fnc_sendShiftWarning;
-			};
-			if (time >= _shiftAt) then {
-				private _oldChannel = _net get "channel";
-				_net set ["channel", _net get "nextChannel"];
-				_net set ["lastShiftAt", time];
-				_net set ["shiftAt", -1];
-				EOT_radio set ["spoofs", createHashMap];
-				{
-					_x set ["knownChannels", (_x get "knownChannels") - [_oldChannel]];
-				} forEach (values EOT_players);
-			};
-		};
+		_x set ["channel", _newChannel];
 	} forEach (values (EOT_radio get "nets"));
+	_net set ["lastShiftAt", time];
+	_net set ["shiftAt", -1];
+	EOT_radio set ["spoofs", createHashMap];
+	{
+		_x set ["knownChannels", (_x get "knownChannels") - [_oldChannel]];
+	} forEach (values EOT_players);
 };
 
 // A warning goes out at once: it has to arrive before the change. Who hears it clearly knows the new channel

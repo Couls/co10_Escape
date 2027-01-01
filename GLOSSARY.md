@@ -101,7 +101,7 @@ _Avoid_: Teleport transfer, auto-booking
 ### Radio & Comms
 
 **Radio Net**:
-One of the faction's three named functional traffic lanes (Local Watch, Sector Command, or Ops/Transit), each serving distinct senders and ranges.
+How a call of the faction travels: from man to man over a short range, or through the relay masts. All of them share one channel, so a listener who has it hears every net.
 _Avoid_: Global chat, freq spam
 
 **Intercept**:

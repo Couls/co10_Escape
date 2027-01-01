@@ -104,12 +104,10 @@ EOT_fnc_confiscate = {
 	[_player, "EOT_fnc_loseGear", []] call EOT_fnc_sendToPlayer;
 
 	if (!_hadRadio) exitWith {};
-	private _net = [([_player] call EOT_fnc_playerState) get "channel"] call EOT_fnc_netOnChannel;
 	["LOCAL", _guard, "We took a radio from a prisoner. They have been listening.", createHashMapFromArray [
-		["compromisedNet", _net getOrDefault ["id", "LOCAL"]],
 		["onSent", {
 			params ["_transmission"];
-			[_transmission get "compromisedNet", true] call EOT_fnc_requestShift;
+			[true] call EOT_fnc_requestShift;
 		}]
 	]] call EOT_fnc_transmit;
 };

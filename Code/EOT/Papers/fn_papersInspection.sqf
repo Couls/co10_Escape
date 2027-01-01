@@ -150,7 +150,7 @@ EOT_fnc_answerSerialTruly = {
 			["onSent", {
 				params ["_transmission"];
 				[_transmission get "position"] call EOT_fnc_raiseHeat;
-				["LOCAL", true] call EOT_fnc_requestShift;
+				[true] call EOT_fnc_requestShift;
 			}]
 		]] call EOT_fnc_transmit;
 	};
