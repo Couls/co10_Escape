@@ -49,13 +49,18 @@ EOT_fnc_requestClothes = {
 // What the body had in its pockets stays with it on the ground
 EOT_fnc_undressBody = {
 	params ["_player", "_body", "_uniform"];
-	private _contents = uniformItems _body;
+	private _magazines = magazinesAmmoCargo (uniformContainer _body);
+	private _contents = (uniformItems _body) select {!isClass (configFile >> "CfgMagazines" >> _x)};
 	[_body] remoteExec ["removeUniform", _body];
-	if (_contents isNotEqualTo []) then {
+	if ((_contents + _magazines) isNotEqualTo []) then {
 		private _pile = createVehicle ["GroundWeaponHolder", getPosATL _body, [], 0, "CAN_COLLIDE"];
 		{
 			[_pile, _x] call EOT_fnc_dropItem;
 		} forEach _contents;
+		{
+			_pile addMagazineAmmoCargo [_x # 0, 1, _x # 1];
+		} forEach _magazines;
+		[_pile] call EOT_fnc_unpackCans;
 	};
 };
 
@@ -144,6 +149,7 @@ EOT_fnc_wearClothes = {
 			};
 		};
 	} forEach _pockets;
+	[_pile] spawn EOT_fnc_reportPile;
 
 	private _message = "You have changed clothes. Your old ones are on the ground.";
 	if (_droppedCount > 0) then {

@@ -364,6 +364,7 @@ class CfgFunctions
 			file = "EOT\Economy";
 			class economyHubs {};
 			class economyPower {};
+			class economyCans {};
 			class economyShops {};
 			class economyJobs {};
 			class economyDrivers {};
@@ -443,6 +444,7 @@ class CfgFunctions
 			class uiHolds {};
 			class uiRadioPanel {};
 			class uiDrawer {};
+			class uiGenerator {};
 			class uiPlate {};
 			class uiInput {};
 		};

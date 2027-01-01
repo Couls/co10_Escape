@@ -228,6 +228,10 @@ EOT_pumpTime = 0.3;                    // seconds a litre
 EOT_handPumpFactor = 3;                // times as long without power, and for siphoning
 EOT_pumpVehicleReach = 9;              // metres from the player to the vehicle
 EOT_canLitres = 20;
+EOT_canItem = "ButaneCanister";        // magazine that is a fuel can in the inventory. Its rounds are the fuel
+EOT_canObject = "Land_CanisterFuel_F"; // and what stands on the ground
+EOT_canReach = 6;                      // metres from the player to a can on the ground
+EOT_lockNoise = 80;                    // metres at which soldiers hear a pump being forced
 EOT_pumpTypes = ["Land_fs_feed_F", "Land_FuelStation_Feed_F", "Land_FuelStation_01_pump_F", "Land_FuelStation_02_pump_F", "Land_FuelStation_03_pump_F"];
 EOT_generatorTypes = ["Land_PowerGenerator_F", "Land_Portable_generator_F"];
 
