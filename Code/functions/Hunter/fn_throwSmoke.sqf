@@ -7,6 +7,7 @@ if (_grenadesLeft <= 0) exitWith {};
 _group setVariable ["DUO_smokeGrenades", _grenadesLeft - 1];
 
 _soldier playActionNow "ThrowGrenade";
+[_group, "OWN_SMOKE", "", _soldier] call EOT_fnc_callOut;
 [_soldier, _enemyPosition] spawn {
 	params ["_soldier", "_enemyPosition"];
 	sleep 0.8;

@@ -6,3 +6,4 @@ _group setVariable ["DUO_contact", _contactId];
 _group setVariable ["DUO_arrived", 0];
 _group setVariable ["DUO_moveUntil", 0];
 [_group, "HUNT"] call A3E_fnc_SetTaskState;
+[_group, _role] call EOT_fnc_callOut;

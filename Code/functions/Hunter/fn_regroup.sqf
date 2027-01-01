@@ -10,6 +10,7 @@ if (_hasReachedFriends) exitWith {
 	private _joinedStrength = (count ([_groupToJoin] call DUO_fnc_ableSoldiers)) + count _ableSoldiers;
 	_groupToJoin setVariable ["DUO_strength", _joinedStrength];
 	_ableSoldiers joinSilent _groupToJoin;
+	[_groupToJoin, "REGROUPED"] call EOT_fnc_callOut;
 };
 
 private _isTimeUp = time > ((_group getVariable ["DUO_fallBackUntil", 0]) - 5);

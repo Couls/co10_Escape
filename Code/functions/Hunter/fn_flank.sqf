@@ -23,6 +23,7 @@ if ((_lastSideRoute # 0) && {!(_otherSideRoute # 0)}) then {
 _chosenRoute params ["", "_flankPosition", "_chosenSide"];
 if (surfaceIsWater _flankPosition) exitWith {};
 _group setVariable ["DUO_side", _chosenSide];
+[_group, _flankPosition, _enemyPosition] call EOT_fnc_callOutFlank;
 
 if (_enemyDistance < 250 && {random 1 < 0.5}) then {
 	[_flankers # 0, _enemyPosition] call DUO_fnc_throwSmoke;
@@ -63,6 +64,7 @@ _group setVariable ["DUO_flankers", _flankers];
 	private _survivors = _flankers select {
 		alive _x
 	};
+	[_group, ["FLANK_SET", "FLANK_LOST"] select (_survivors isEqualTo []), "", _survivors param [0, objNull]] call EOT_fnc_callOut;
 	[_group, _survivors] call DUO_fnc_restoreNormalBehaviour;
 	{
 		_x setCombatBehaviour "COMBAT";

@@ -13,6 +13,7 @@ private _hasLauncher = (_ableSoldiers findIf {secondaryWeapon _x != ""}) >= 0;
 private _isBeaten = _strengthLeft < 0.45 || {_isFacingArmour && {!_hasLauncher}};
 if (_isBeaten && {random 1 < 0.8}) exitWith {
 	[_group, _ableSoldiers, _enemyPosition] call DUO_fnc_fallBack;
+	[_group, _group getVariable ["DUO_groupToJoin", grpNull], _isFacingArmour] call EOT_fnc_callOutRetreat;
 };
 
 _group setVariable ["DUO_nextTactic", time + 25 + random 12];
@@ -24,6 +25,7 @@ _group setSpeedMode "FULL";
 private _isNewFight = (time - (_group getVariable ["DUO_tacticTime", -1e6])) > 60;
 if (_isNewFight) then {
 	[_group, _enemy] call DUO_fnc_shoutForHelp;
+	[_group, _enemyPosition] call EOT_fnc_callOutContact;
 };
 [_group, _enemyPosition] call DUO_fnc_takeFightingPosition;
 
@@ -45,4 +47,6 @@ private _aimPosition = AGLToASL (_enemyPosition vectorAdd [0, 0, 0.8]);
 
 if (_flankers isNotEqualTo []) then {
 	[_group, _flankers, _enemyPosition] call DUO_fnc_flank;
+} else {
+	[_group, "PIN"] call EOT_fnc_callOut;
 };

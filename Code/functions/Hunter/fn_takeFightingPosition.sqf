@@ -23,6 +23,7 @@ if (_isClosingIn || {!_isAlreadyHolding}) then {
 		private _closerPosition = _enemyPosition getPos [_fightingDistance, _enemyPosition getDir _leader];
 		_fightingPosition = [_closerPosition, 60, _enemyPosition] call DUO_fnc_findCover;
 		_waypointType = "MOVE";
+		[_group, "CLOSING"] call EOT_fnc_callOut;
 	};
 
 	_waypoint setWaypointPosition [_fightingPosition, 0];
