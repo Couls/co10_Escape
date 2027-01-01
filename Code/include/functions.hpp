@@ -4,7 +4,6 @@ class CfgFunctions
 	{
 		class Common
 		{
-			class findNightVision {};
 			class BootstrapEscape {
 	#ifndef A3E_EDITOR
 				preInit = 0; // 1 to call the function upon mission start, before objects are initialized. Passed arguments are ["preInit"]
@@ -12,21 +11,18 @@ class CfgFunctions
 				recompile = 0;
 	#endif
 			};
-			class GetSideColor {};
 			class RandomSpawnPos {};
 			class KeyDown {};
-			class RandomPatrolPos {};
 			class WriteParamBriefing {};
 			class findFlatArea{};
 			class findFlatAreaNear{};
 			class RotatePosition{};
-			class GetEnemyCount{};
 			class systemChat {};
-			class groupChat {};
 			class addUserActions {};
 			class Hijack {};
 			class HealAtBuilding {};
 			class GetPlayers {};
+			class findNightVision {};
 			class GetRandomPlayer {};
 			class GetPlayerGroup {};
 			class CallRandomFunction {};
@@ -49,15 +45,6 @@ class CfgFunctions
 		};
 		class AI
 		{
-			class scareCivilian {};
-			class occupyBuilding {};
-			class fleeFromStrike {};
-			class ExtractionVehicle {};
-			class guardWithVehicle {};
-			class followRoutine {};
-			class RandomPatrolRoute {};
-			class EngageReportedGroup {};
-			class InCombat {};
 			class Move {};
 			class Patrol {};
 			class MilitaryTrafficPatrol {};
@@ -65,30 +52,26 @@ class CfgFunctions
 			class Flee {};
 			class FireArtillery {};
 			class CallCAS {};
-			class OrderSearch {};
 			class SetTaskState {};
 			class GetTaskState {};
-			class AquaticPatrol {};
 			class AddStaticGunner {};
-			class SpawnGarisson {};
+			class followRoutine {};
+			class guardWithVehicle {};
+			class ExtractionVehicle {};
+			class fleeFromStrike {};
+			class occupyBuilding {};
+			class scareCivilian {};
 			class CivilianCommuter {};
 			class Stroll {};
-			class resumeTask {};
-			class SeekShelter {};
 			//class SearchBuilding {};
 		};
 		class Garrison
 		{
 			class findBuildingNearby {};
-			class GetBuildingPositionsInMarker {};
-			class GetRndBuilding {};
-
 		};
 		class Debug
 		{
-			//class unit_debug_marker {};
 			class drawMapLine {};
-			class TrackGroup {};
 			class TrackGroup_Add {};
 			class TrackGroup_Update {};
             class DebugMsg {};
@@ -110,18 +93,9 @@ class CfgFunctions
 			class NearestObjectDis {};
 			class GetCircularSpawnPos {};
 			class RandomMarkerPos {};
-			class calcMarkerArea {};
-			class getBuildingsInMarker {};
-			class getSideColor {};
 		};
 		class Server
 		{
-			class watchEscapeStart {};
-			class startEscape {};
-			class createPrisonGuards {};
-			class setTimeOfDay {};
-			class addCentreArmour {};
-			class findDispersedPositions {};
 			class initServer {
                     preInit = 0; // 1 to call the function upon mission start, before objects are initialized. Passed arguments are ["preInit"]
                     postInit = 0; // 1 to call the function upon mission start, after objects are initialized. Passed arguments are ["postInit"]
@@ -144,6 +118,12 @@ class CfgFunctions
 			class FindSpawnRoad {};
 			class EndMissionServer {};
 			class SelectExtractionZone {};
+			class findDispersedPositions {};
+			class addCentreArmour {};
+			class setTimeOfDay {};
+			class createPrisonGuards {};
+			class startEscape {};
+			class watchEscapeStart {};
 			class RoadBlocks {};
 			class MissionFlow {};
 			class createStartpos {};
@@ -152,14 +132,7 @@ class CfgFunctions
 		};
 		class Spawning
 		{
-			class watchCivilian {};
-			class addSupplyCrate {};
-			class removeDistantGroups {};
-			class maintainRoamingGroups {};
-			//class initPatrolZone {};
 			class initVillages {};
-			//class activatePatrolZone {};
-			//class deactivatePatrolZone {};
 			class onEnemySoldierSpawn {};
 			class onCivilianSpawn {};
 			class spawnPatrol {};
@@ -167,14 +140,17 @@ class CfgFunctions
 			class spawnCivilianVehicle {};
 			class spawnCivilianStroller {};
 			class getDynamicSquadsize {};
-			class findSpawnPosBuilding {};
 			class populateVillageZone {};
 			class populateLocationZone {};
 			class AmbientPatrols {};
+			class maintainRoamingGroups {};
+			class removeDistantGroups {};
 			class MilitaryTraffic {};
 			class CivilianCommuters {};
 			class onEnemyGroupSpawn {};
 			class onCivilianGroupSpawn {};
+			class addSupplyCrate {};
+			class watchCivilian {};
 			class OnVehicleSpawn {};
 		};
 		class Zones
@@ -225,12 +201,6 @@ class CfgFunctions
 			class MortarSite_VN_US1 {};
 			class MortarSite_VN_NVA1 {};
 			class MortarSite_spe1 {};
-			class Roadblock {};
-			class Roadblock2 {};
-			class Roadblock3 {};
-			class Roadblock4 {};
-			class Roadblock_VN1 {};
-			class Roadblock_VN2 {};
 			class isoTemplateStore {};
 			class isoTemplateRestore {};
 			class LoadTemplates {};
@@ -253,15 +223,14 @@ class CfgFunctions
 		};
 		class Searchleader
 		{
-			class reportWarCriminal {};
-			class reportPlayer {};
 			class PlayerDetection {};
 			class recordSighting {};
 			class ReportToHQ {};
 			class SearchLeader {};
 			class SearchLeaderInit {};
 			class CreateKnownPosition {};
-
+			class reportPlayer {};
+			class reportWarCriminal {};
 		};
 	};
 	class DUO
