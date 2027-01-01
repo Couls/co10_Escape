@@ -119,8 +119,15 @@ EOT_fnc_loseGear = {
 	removeBackpack player;
 };
 
-/* A short way is walked. For a long one a vehicle comes, drives off, and the rest is cut short. Running
-   away on the walk counts as bolting. */
+// --- Rule without side effects ---
+// A prisoner who is ahead of his guard on the way to the cell does what he was told
+EOT_fnc_hasLeftEscort = {
+	params ["_guardDistance", "_cellDistance", "_closestDistance"];
+	_guardDistance > 25 && {_cellDistance > _closestDistance + 15}
+};
+
+/* A short way is walked, the prisoner ahead and the guard behind him. For a long one a vehicle comes,
+   drives off, and the rest is cut short. Running away on the walk counts as bolting. */
 EOT_fnc_escortPrisoner = {
 	params ["_player", "_guard", "_custody"];
 	private _jail = _custody get "jail";
@@ -130,13 +137,32 @@ EOT_fnc_escortPrisoner = {
 	};
 	private _hasBolted = false;
 	private _wasStopped = false;
+	// Time to read why he was arrested
+	sleep 4;
+	if !(call _isStillEscorted) exitWith {};
 	if ((_player distance (_jail get "position")) <= EOT_footEscortDistance) then {
-		[_player, _guard, "Walk ahead of me. No tricks."] call EOT_fnc_sayToPlayer;
-		private _giveUpAt = time + 90;
-		while {call _isStillEscorted && {alive _guard} && {time < _giveUpAt} && {(_player distance _cell) > 6} && {!_hasBolted}} do {
-			[_guard, _cell] remoteExec ["doMove", _guard];
+		private _sayDirection = {
+			params ["_format"];
+			[_player, _guard, format [_format, [_player getDir _cell] call EOT_fnc_directionName, 10 * ceil ((_player distance2D _cell) / 10)]] call EOT_fnc_sayToPlayer;
+		};
+		["Walk ahead of me, to the %1. It's %2 metres. No tricks."] call _sayDirection;
+		private _closestDistance = _player distance _cell;
+		private _progressAt = time;
+		private _remindAt = time + EOT_escortReminder;
+		while {call _isStillEscorted && {alive _guard} && {time < _progressAt + EOT_escortPatience} && {(_player distance _cell) > 6} && {!_hasBolted}} do {
+			[_guard, _player getPos [3, _cell getDir _player]] remoteExec ["doMove", _guard];
 			sleep 2;
-			_hasBolted = (_player distance _guard) > 25 && {(_player distance _cell) > 15} && {!([_player] call EOT_fnc_isDown)};
+			private _distance = _player distance _cell;
+			if (_distance < _closestDistance - 1) then {
+				_closestDistance = _distance;
+				_progressAt = time;
+				_remindAt = time + EOT_escortReminder;
+			};
+			if (time > _remindAt) then {
+				_remindAt = time + EOT_escortReminder;
+				["Keep walking! To the %1, %2 metres."] call _sayDirection;
+			};
+			_hasBolted = [_player distance _guard, _distance, _closestDistance] call EOT_fnc_hasLeftEscort && {!([_player] call EOT_fnc_isDown)};
 		};
 	} else {
 		_wasStopped = !([_player, _guard, _custody] call EOT_fnc_ridePrisoner);

@@ -106,20 +106,9 @@ EOT_fnc_toggleHands = {
 EOT_fnc_setCuffed = {
 	params ["_isCuffed"];
 	EOT_isCuffed = _isCuffed;
-	EOT_hasHandsUp = false;
 	player forceWalk _isCuffed;
-	if (!_isCuffed) exitWith {
-		[] spawn EOT_fnc_recoverPose;
-	};
-	[] spawn {
-		while {EOT_isCuffed && {alive player}} do {
-			private _needsPose = isNull objectParent player && {!([player] call EOT_fnc_isDown)} && {speed player < 1};
-			if (_needsPose) then {
-				player playActionNow "Surrender";
-			};
-			sleep 2;
-		};
-	};
+	// Nobody can walk with raised hands, so a prisoner must not stay in that pose
+	[] spawn EOT_fnc_recoverPose;
 };
 
 // --- Captivity ---
@@ -135,9 +124,9 @@ EOT_fnc_updateCaptive = {
 };
 
 // --- Back to a normal pose ---
-// Clears raised hands and a forced lying pose that were left over. Real cuffs stay on
+// Clears raised hands and a forced lying pose that were left over
 EOT_fnc_recoverPose = {
-	if (EOT_isCuffed || {[player] call EOT_fnc_isDown} || {!isNull objectParent player}) exitWith {};
+	if ([player] call EOT_fnc_isDown || {!isNull objectParent player}) exitWith {};
 	private _animation = toLowerANSI animationState player;
 	private _isStuck = ["ssur", "unconscious", "ainjppne", "acts_"] findIf {_x in _animation} >= 0;
 	if (EOT_hasHandsUp && {!_isStuck}) then {
