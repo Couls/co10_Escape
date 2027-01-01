@@ -59,7 +59,7 @@ EOT_fnc_arrest = {
 	params ["_player", "_guard", "_reason"];
 	private _state = [_player] call EOT_fnc_playerState;
 	if (count (_state get "custody") == 0) then {
-		_state set ["custody", createHashMapFromArray [["startedAt", time], ["separatedSince", -1], ["downSince", -1], ["loosened", -1]]];
+		_state set ["custody", createHashMapFromArray [["startedAt", time], ["separatedSince", -1], ["downSince", -1], ["loosened", 0], ["isWorking", false]]];
 	};
 	private _custody = _state get "custody";
 	private _jail = [getPosATL _player] call EOT_fnc_findJail;

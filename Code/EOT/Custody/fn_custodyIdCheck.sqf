@@ -55,7 +55,8 @@ EOT_fnc_startIdCheck = {
 		["evidence", [_player, _guard, _state] call EOT_fnc_collectEvidence],
 		["separatedSince", -1],
 		["downSince", -1],
-		["loosened", -1]
+		["loosened", 0],
+		["isWorking", false]
 	]];
 	_player setVariable ["EOT_custody", "CHECK", true];
 	if (!isNull objectParent _player) then {
@@ -132,7 +133,7 @@ EOT_fnc_updateCustody = {
 	} forEach (call A3E_fnc_GetPlayers);
 };
 
-// Work on the cuffs is lost when somebody is knocked out, or the next wake-up would free him by itself
+// Work on the cuffs stops when somebody is knocked out, or he would go on with it while he lies there
 EOT_fnc_watchKnockout = {
 	params ["_player", "_state"];
 	private _isDown = [_player] call EOT_fnc_isDown;
@@ -146,7 +147,7 @@ EOT_fnc_watchKnockout = {
 			[_player] call EOT_fnc_endChallenge;
 		};
 		if (count _custody > 0) then {
-			_custody set ["loosened", -1];
+			[_player, _custody] call EOT_fnc_pauseLoosening;
 			_custody set ["separatedSince", -1];
 			_custody set ["downSince", time];
 		};
