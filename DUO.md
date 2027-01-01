@@ -25,7 +25,16 @@ All the numbers are in `Code/duo_config.sqf`.
 
 `./build.py --install` builds the missions and copies them into Arma 3's `MPMissions` folder. It needs only Python 3 and works on Mac, Windows and Linux.
 
-Mods for the main version: CBA_A3, ace, RHSAFRF, RHSUSAF, RHSGREF, RHSSAF. Both players need the same mods and the same version of Arma 3.
+`Tests/run.sh` plays an automatic scenario in the real game on a Mac and prints what the enemy did, along with any script errors.
+
+## Playing
+
+Both players need the same version of Arma 3 and, for the RHS and ACE version, the same mods from the Steam Workshop: CBA_A3, ace, RHSAFRF, RHSUSAF, RHSGREF and RHSSAF.
+
+- **Windows:** tick the mods in the Arma 3 Launcher.
+- **Mac:** there is no launcher, so the mods go in Steam's launch options as `-mod=folder;folder`. Use the Intel version of the game.
+
+The host needs the mission file in `MPMissions`. The other player downloads it on joining.
 
 ## Licence and credits
 
