@@ -45,16 +45,12 @@ if(isServer) then {
 	_trigger setTriggerInterval 2;
 	_trigger setTriggerArea[0, 0, 0, false];
 	_trigger setTriggerActivation["NONE", "PRESENT", false];
-	// Escape Duo: with ACE a downed player can wake up, so two players get a minute before it counts as a loss
-	private _grace = [0, 60] select (isClass (configFile >> "CfgPatches" >> "ACE_Medical"));
-	_trigger setTriggerTimeout [_grace, _grace, _grace, true];
+	_trigger setTriggerTimeout [0, 0, 0, true];
 	A3E_fnc_InlineEverybodyUnconscious = {
-		private _return = 	(
-								((([] call A3E_fnc_GetPlayers) findIf {!(_x getVariable ["AT_Revive_isUnconscious",false]);}) == -1) 
-							OR 	((([] call A3E_fnc_GetPlayers) findIf {!(_x getVariable ["ACE_Revive_isUnconscious",false]);}) == -1)
-							);
-		_return;
-	
+		private _playerStillUp = ([] call A3E_fnc_GetPlayers) findIf {
+			!(_x getVariable ["AT_Revive_isUnconscious", false])
+		};
+		_playerStillUp < 0
 	};
 	_trigger setTriggerStatements["A3E_EscapeHasStarted && ([] call A3E_fnc_InlineEverybodyUnconscious)", "missionNamespace setvariable [""a3e_var_Escape_AllPlayersDead"",true,true];[] spawn A3E_FNC_FailTasks;", ""];
 	

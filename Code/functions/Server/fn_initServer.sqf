@@ -45,7 +45,6 @@ AT_Revive_Camera = A3E_Param_ReviveView; //Needs to be stored on server now
 ACE_MedicalServer = false;
 if (isClass(configFile >> "CfgPatches" >> "ACE_Medical")) then {
 	ACE_MedicalServer = true;
-	["ace_unconscious", {params["_unit", "_isDown"]; [_unit,_isDown] spawn ACE_fnc_HandleUnconscious;}] call CBA_fnc_addEventHandler;
 };
 publicVariable "ACE_MedicalServer";
 

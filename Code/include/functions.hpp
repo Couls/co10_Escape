@@ -271,6 +271,17 @@ class CfgFunctions
 	};
 	class DUO
 	{
+		class Down
+		{
+			class addReviveAction {};
+			class findDownedTeammate {};
+			class getUp {};
+			class goDown {};
+			class initAceRevive {};
+			class lockDownedView {};
+			class respawnDowned {};
+			class reviveTeammate {};
+		};
 		class Hunter
 		{
 			class ableSoldiers {};
@@ -345,16 +356,6 @@ class CfgFunctions
 			file = "Revive\functions\HSC";
 			#include "..\Revive\functions\HSC\hsc.hpp"
 #endif
-		};
-	};
-	class ace
-	{
-		class ace
-		{
-			class HandleUnconscious {};
-			class ATCam {};
-			class CaptiveHandle {};
-			class GroundHandler {};
 		};
 	};
 };

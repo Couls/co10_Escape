@@ -47,6 +47,10 @@ DUO_explosionHearingRange = 900;
 DUO_shoutRange = 300;                  // squads this close to a fight join it without needing the radio
 DUO_hearingError = 0.22;               // metres of error per metre of distance to a shot
 
+// --- Going down ------------------------------------------------------------------------
+DUO_reviveTime = 6;                    // seconds to hold the action, the same as co10's own revive
+publicVariable "DUO_reviveTime";
+
 // --- Marksmanship and wits are set separately: clever, not aimbots ---------------------
 // [aimingAccuracy, aimingShake, aimingSpeed, spotDistance, spotTime] per Enemy Skill setting
 DUO_skillLevels = [

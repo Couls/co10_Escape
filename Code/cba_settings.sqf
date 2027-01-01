@@ -1,9 +1,11 @@
 // Only used when CBA is loaded. Names checked against ACE 3.21.4.
+// Players go down and wait for a teammate, as in co10: they never die from wounds,
+// do not run out of time and do not wake up by themselves. See functions/Down.
+force force ace_medical_statemachine_fatalInjuriesPlayer = 2;       // never
+force force ace_medical_statemachine_cardiacArrestTime = 3600;
+force force ace_medical_statemachine_cardiacArrestBleedoutEnabled = false;
+force force ace_medical_spontaneousWakeUpChance = 0;
 // With two players there is no spare medic, so nobody is locked out of treatment
-// and a downed player has a real chance to be saved or to wake up.
-force force ace_medical_statemachine_fatalInjuriesPlayer = 1;       // only in cardiac arrest
-force force ace_medical_statemachine_cardiacArrestTime = 480;
-force force ace_medical_spontaneousWakeUpChance = 0.25;
 force force ace_medical_treatment_medicEpinephrine = 0;
 force force ace_medical_treatment_medicMorphine = 0;
 force force ace_medical_treatment_medicIV = 0;
