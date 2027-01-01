@@ -8,7 +8,7 @@ if (isNil "EOT_gridSize") then {
 	} forEach [
 		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioNets.sqf", "EOT\Radio\fn_radioChatter.sqf",
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
-		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
+		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf", "EOT\Custody\fn_custodyClothing.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
 		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyCans.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
 		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Operations\fn_opsPatrol.sqf", "EOT\Combat\fn_combatReactions.sqf",
@@ -40,6 +40,12 @@ private _check = {
 ["small_talk_is_dropped_when_busy", ([1000, 1, 1, 3] call EOT_fnc_mayCallOut) == "NEVER"] call _check;
 ["polo_is_civilian", ["U_C_Poloshirt_blue"] call EOT_fnc_isCivilianUniform] call _check;
 ["combat_uniform_is_not_civilian", !(["U_B_CombatUniform_mcam"] call EOT_fnc_isCivilianUniform)] call _check;
+["uniform_alone_alarms_nobody", [["", ""], false] call EOT_fnc_looksHarmless] call _check;
+["armour_helmet_or_weapon_does", !([["V_PlateCarrier1_rgr", ""], false] call EOT_fnc_looksHarmless) && {!([["", "H_HelmetB"], false] call EOT_fnc_looksHarmless)} && {!([["", ""], true] call EOT_fnc_looksHarmless)}] call _check;
+["changing_unseen_shakes_them_off", ([false, true, false] call EOT_fnc_judgeChange) == "LOST"] call _check;
+["changing_in_view_gains_nothing", ([true, true, false] call EOT_fnc_judgeChange) == "SEEN"] call _check;
+["changing_into_a_wanted_look_gains_nothing", ([false, true, true] call EOT_fnc_judgeChange) == "NOTHING"] call _check;
+["nobody_hunted_has_nothing_to_gain", ([false, false, false] call EOT_fnc_judgeChange) == "NOTHING"] call _check;
 ["plate_is_the_same_everywhere", (["2:45"] call EOT_fnc_makePlate) == (["2:45"] call EOT_fnc_makePlate)] call _check;
 ["plate_differs_between_vehicles", (["2:45"] call EOT_fnc_makePlate) != (["2:46"] call EOT_fnc_makePlate)] call _check;
 ["place_is_rounded", ([[1013, 1037, 9]] call EOT_fnc_quantizePosition) isEqualTo [1025, 1025, 0]] call _check;
@@ -220,6 +226,7 @@ private _sideLength = {
 ["suspect_in_a_car_is_described", (["civilian clothes", ["a weapon"], "white pickup truck", true, "north"] call EOT_fnc_phraseSuspect) == "Escapee is driving a white pickup truck north"] call _check;
 ["passenger_is_not_the_driver", (["civilian clothes", [], "armoured car", false, ""] call EOT_fnc_phraseSuspect) == "Escapee is in an armoured car"] call _check;
 ["what_he_carries_is_mentioned", (["civilian clothes", ["a backpack", "a weapon"], "", false, "west"] call EOT_fnc_phraseSuspect) == "Prison escapee wearing civilian clothes, with a backpack and a weapon, moving west"] call _check;
+["armour_and_helmet_are_mentioned", (["a military uniform", ["body armour", "a helmet", "a weapon"], "", false, ""] call EOT_fnc_phraseSuspect) == "Prison escapee wearing a military uniform, with body armour, a helmet and a weapon"] call _check;
 ["patrol_car_comes_first", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, false] call EOT_fnc_supportStep) isEqualTo [["PATROL", 35]]] call _check;
 ["nothing_else_comes_while_it_answers", ([[["PATROL", 35], ["TRUCK", 35]], true, false] call EOT_fnc_supportStep) isEqualTo []] call _check;
 ["silence_brings_the_rest", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, true] call EOT_fnc_supportStep) isEqualTo [["TRUCK", 35], ["GUNSHIP", 95]]] call _check;
@@ -277,10 +284,18 @@ private _eachAlone = (keys _district) select {
 	_sum == 1 && {((_fresh get _x) get "level") == 1}
 };
 ["no_category_leaks_into_another", count _eachAlone == 8] call _check;
-["clothes_tell_the_loud_ones_apart", (["U_C_Poloshirt_blue", "", ""] call EOT_fnc_loudCategory) == "loudCiv" && {(["U_B_CombatUniform_mcam", "", ""] call EOT_fnc_loudCategory) == "loudMil"}] call _check;
+[_district, "loudCiv", 10000] call EOT_fnc_raiseCategory;
+[_district, "loudCiv", 10200] call EOT_fnc_raiseCategory;
+[_district, "fuel", 10200] call EOT_fnc_raiseCategory;
+[_district, "loudCiv", 10300] call EOT_fnc_lowerCategory;
+["change_of_clothes_lowers_by_one_step", ([_district] call _levels) isEqualTo [1, 0, 0, 0, 1, 0, 0, 0]] call _check;
+[_district, "loudCiv", 10300] call EOT_fnc_lowerCategory;
+[_district, "loudCiv", 10300] call EOT_fnc_lowerCategory;
+["level_never_falls_below_nothing", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0]] call _check;
+["armour_tells_the_loud_ones_apart", (["U_B_CombatUniform_mcam", "", ""] call EOT_fnc_loudCategory) == "loudCiv" && {(["U_C_Poloshirt_blue", "V_PlateCarrier1_rgr", ""] call EOT_fnc_loudCategory) == "loudMil"} && {(["U_C_Poloshirt_blue", "", "H_HelmetB"] call EOT_fnc_loudCategory) == "loudMil"}] call _check;
 ["attacker_nobody_saw_has_no_category", ([] call EOT_fnc_loudCategory) == ""] call _check;
 ["station_is_about_fuel_and_a_shop_is_not", ([true, true, false, ["U_C_Poloshirt_blue"]] call EOT_fnc_crimeCategory) == "fuel" && {([false, true, false, ["U_C_Poloshirt_blue"]] call EOT_fnc_crimeCategory) == "loudCiv"}] call _check;
-["cut_power_is_about_fuel_where_there_are_pumps", ([false, true, true, ["U_B_CombatUniform_mcam"]] call EOT_fnc_crimeCategory) == "fuel" && {([false, false, true, ["U_B_CombatUniform_mcam"]] call EOT_fnc_crimeCategory) == "loudMil"}] call _check;
+["cut_power_is_about_fuel_where_there_are_pumps", ([false, true, true, ["U_B_CombatUniform_mcam", "V_PlateCarrier1_rgr", ""]] call EOT_fnc_crimeCategory) == "fuel" && {([false, false, true, ["U_B_CombatUniform_mcam", "V_PlateCarrier1_rgr", ""]] call EOT_fnc_crimeCategory) == "loudMil"}] call _check;
 
 // --- What is known, and what is on the map ---
 ["hearsay_is_marked_as_such", (["AIR", "unconfirmed", "Aircraft"] call EOT_fnc_markLook) isEqualTo ["c_air", "ColorOrange", "Aircraft?"]] call _check;

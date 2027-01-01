@@ -81,6 +81,8 @@ EOT_fnc_requestHello = {
 	_state set ["task", createHashMap];
 	_state set ["serialCheck", createHashMap];
 	_state deleteAt "callback";
+	// Whoever joins again starts in other clothes, which is no disguise
+	_state deleteAt "look";
 	// The client has just started and knows nothing about the lights around it
 	_state set ["shownHubs", createHashMap];
 	_player setVariable ["EOT_custody", "", true];

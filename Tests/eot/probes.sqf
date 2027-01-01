@@ -42,7 +42,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// --- Start-up ---
 	["core_boot", "escape_systems_ready", _isReady] call _assert;
 	["core_boot", "roaming_systems_registered", (A3E_CronProcesses apply {_x # 0}) arrayIntersect ["A3E_fnc_RoadBlocks", "A3E_fnc_AmbientPatrols", "A3E_fnc_MilitaryTraffic"] isEqualTo ["A3E_fnc_RoadBlocks", "A3E_fnc_AmbientPatrols", "A3E_fnc_MilitaryTraffic"]] call _assert;
-	["core_boot", "no_civilian_clothes_in_prison", (nearestObjects [A3E_StartPos, ["ReammoBox_F", "WeaponHolder"], 12]) findIf {([_x, _player] call EOT_fnc_civilianUniformIn) != ""} < 0] call _assert;
+	["core_boot", "no_civilian_clothes_in_prison", (nearestObjects [A3E_StartPos, ["ReammoBox_F", "WeaponHolder"], 12]) findIf {([_x, _player] call EOT_fnc_uniformIn) != ""} < 0] call _assert;
 	["core_boot", "deleted_payload_as_object", (_player call EOT_fnc_payloadEntity) isEqualTo _player] call _assert;
 	["core_boot", "deleted_payload_as_array", ([_player] call EOT_fnc_payloadEntity) isEqualTo _player] call _assert;
 	["core_boot", "lambs_radio_disabled", lambs_main_radioDisabled] call _assert;
@@ -79,6 +79,39 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["clothing_swap", "other_items_stay", (getItemCargo _pile) isEqualTo [["FirstAidKit"], [2]], getItemCargo _pile] call _assert;
 	_player forceAddUniform "U_C_Poloshirt_blue";
 	["clothing_swap", "west_soldier_wears_them", uniform _player == "U_C_Poloshirt_blue"] call _assert;
+	private _protections = ["V_PlateCarrier1_rgr", "V_TacVest_oli", "V_Chestrig_oli", "H_HelmetB", "H_Cap_blu"] apply {[_x] call EOT_fnc_protectionOf};
+	private _isArmoured = (_protections # 0) >= EOT_vestArmour && {(_protections # 1) >= EOT_vestArmour} && {(_protections # 3) >= EOT_helmetArmour};
+	["clothing_swap", "protection_comes_from_the_config", _isArmoured && {(_protections # 2) < EOT_vestArmour} && {(_protections # 4) < EOT_helmetArmour}, _protections] call _assert;
+	_pile addItemCargoGlobal ["U_I_CombatUniform", 1];
+	["clothing_swap", "army_uniform_is_found_as_well", ([_pile, _player] call EOT_fnc_uniformIn) == "U_I_CombatUniform"] call _assert;
+	removeVest _player;
+	removeHeadgear _player;
+	removeAllWeapons _player;
+	_player forceAddUniform "U_I_CombatUniform";
+	["clothing_swap", "uniform_without_armour_is_harmless", [_player] call EOT_fnc_isDisguised] call _assert;
+
+	// --- Shaking them off ---
+	private _changer = [_player] call EOT_fnc_playerState;
+	private _oldLook = ["U_C_Poloshirt_blue", "V_PlateCarrier1_rgr", ""];
+	["SIGHTING", getPosATL _player, 0, 50, 600, createHashMapFromArray [["look", _oldLook]]] call EOT_fnc_raiseAlert;
+	private _districtKey = [getPosATL _player, A3E_VAR_Side_Ind] call EOT_fnc_adaptationKey;
+	private _district = call EOT_fnc_createAdaptation;
+	[_district, "loudMil", time] call EOT_fnc_raiseCategory;
+	[_district, "fuel", time] call EOT_fnc_raiseCategory;
+	(EOT_memory get "districtAdaptation") set [_districtKey, _district];
+	_changer set ["look", _oldLook];
+	_changer set ["hostileUntil", time + 60];
+	[_player, _changer, [_player] call EOT_fnc_readLook, [_player]] call EOT_fnc_watchClothes;
+	["clothing_swap", "change_in_view_changes_nothing", (_changer get "hostileUntil") > time] call _assert;
+	_changer set ["look", _oldLook];
+	_changer deleteAt "watchedAt";
+	_changer deleteAt "usedLooks";
+	[_player, _changer, [_player] call EOT_fnc_readLook, []] call EOT_fnc_watchClothes;
+	["clothing_swap", "unseen_change_shakes_them_off", (_changer get "hostileUntil") < time] call _assert;
+	["clothing_swap", "headquarters_keeps_the_old_look", ([0, _oldLook, time] call EOT_fnc_alertsAbout) isNotEqualTo []] call _assert;
+	["clothing_swap", "district_calms_down_by_one", ((_district get "loudMil") get "level") == 0 && {((_district get "fuel") get "level") == 1}] call _assert;
+	EOT_memory set ["alerts", []];
+	EOT_memory set ["districtAdaptation", createHashMap];
 
 	// --- Radio reports and memory ---
 	private _guard = [_ground getPos [30, 0]] call _spawnGuard;

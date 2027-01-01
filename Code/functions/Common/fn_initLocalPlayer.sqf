@@ -30,6 +30,10 @@ removeBackpack player;
 removeVest player;
 removeHeadgear player;
 removeGoggles player;
+// Escape Duo: prisoners wear civilian clothes. Here they reach whoever joins late as well
+if (EOT_isActive) then {
+	call EOT_fnc_wearStartClothes;
+};
 if(hmd player != "") then {
 	private _hmd = hmd player;
 	player unlinkItem _hmd;
