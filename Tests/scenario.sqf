@@ -152,6 +152,22 @@ private _spawnPosition = [800, 1500, "ROAD"] call A3E_fnc_GetCircularSpawnPos;
 (format ["nobody alive: players=%1 spawn position=%2", count (call A3E_fnc_GetPlayers), _spawnPosition]) call DUO_test_note;
 A3E_fnc_GetPlayers = _getPlayers;
 
+// --- A roadblock at a dead end, where the road has only one neighbour ---
+private _deadEnds = ((getPosATL player) nearRoads 3000) select {
+	count (roadsConnectedTo _x) == 1
+};
+if (_deadEnds isNotEqualTo []) then {
+	DUO_test_deadEnd = getPos (_deadEnds # 0);
+	private _getSpawnPosition = A3E_fnc_GetCircularSpawnPos;
+	A3E_fnc_GetCircularSpawnPos = {DUO_test_deadEnd};
+	A3E_MaxNumberOfRoadblocks = 1000;
+	A3E_MinRoadblockDistance = 0;
+	private _zonesBefore = count A3E_Zones;
+	call A3E_fnc_RoadBlocks;
+	A3E_fnc_GetCircularSpawnPos = _getSpawnPosition;
+	(format ["dead end roadblock: %1 dead ends, zones %2 -> %3", count _deadEnds, _zonesBefore, count A3E_Zones]) call DUO_test_note;
+};
+
 // --- Going down with ACE: the mission must wait for help, not end at once ---
 if (isClass (configFile >> "CfgPatches" >> "ace_medical")) then {
 	{

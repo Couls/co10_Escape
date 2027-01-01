@@ -29,7 +29,12 @@ if(count(_roadConnectedTo) == 0) exitwith {["RoadSegment is has no connected roa
 
 _connectedRoad = _roadConnectedTo select 0;
 
-private _dir = [_roadConnectedTo select 0, _roadConnectedTo  select 1] call BIS_fnc_DirTo;
+// Escape Duo: a dead end has only one neighbour, so measure from the segment itself
+private _otherRoad = _roadSegment;
+if (count _roadConnectedTo > 1) then {
+	_otherRoad = _roadConnectedTo select 1;
+};
+private _dir = [_roadConnectedTo select 0, _otherRoad] call BIS_fnc_DirTo;
 
 _pos = getPos _roadSegment;
 
