@@ -177,7 +177,9 @@ EOT_fnc_searchHouse = {
 	_ableSoldiers = _ableSoldiers select {
 		isNull objectParent _x
 	};
-	if (count _ableSoldiers < EOT_assaultStrength || {random 1 > EOT_searchChance}) exitWith {
+	// A patrol car brings fewer, and looks all the same
+	private _menNeeded = [EOT_assaultStrength, 2] select ((_group getVariable ["EOT_postId", ""]) != "");
+	if (count _ableSoldiers < _menNeeded || {random 1 > EOT_searchChance}) exitWith {
 		false
 	};
 	private _houses = (nearestObjects [leader _group, ["House"], EOT_searchDistance]) select {

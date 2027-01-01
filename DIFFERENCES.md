@@ -64,7 +64,7 @@ No squad or aircraft is given your real position. In co10, the leaflet drone and
 
 In co10, most of these wait for a report once their time has come, and the airdrops don't even do that. In Escape Duo:
 
-- On Altis an unarmed patrol car with a few soldiers comes first. It goes wherever a squad calls out a contact that it can hear, even on its way home. Where there is a fight or fresh news, all of them get out short of it and join in, and otherwise they look around. Headquarters calls it about once a minute. When it stays silent for two calls, or has lost its car to fire or a thief, everything else in this table may come for 15 minutes. Until then nothing does.
+- On Altis an unarmed patrol car with a few soldiers comes first. It goes wherever a squad calls out a contact that it can hear, even on its way home. All of them get out short of the place. They join a fight, or look around on foot for some minutes when there is none, and then go back to their car and leave together. Headquarters calls it about once a minute. When it stays silent for two calls, or has lost its car to fire or a thief, everything else in this table may come for 15 minutes. Until then nothing does.
 - Each call for support goes over the radio and says what the witness saw: "Prison escapee wearing a military uniform", "Escapee is driving a white pickup truck north". It also is in your radio log.
 - Only one comes at a time for two players, up to three for ten.
 - They search where the enemy thinks you are, follow new reports and leave when the trail is cold.

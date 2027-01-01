@@ -262,12 +262,13 @@ private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHa
 ["punch_from_behind_always_works", [true, false, 0] call EOT_fnc_judgePunch && {[false, true, 0] call EOT_fnc_judgePunch} && {!([false, false, 0] call EOT_fnc_judgePunch)}] call _check;
 // --- What others make of a call ---
 ["far_enemy_is_placed_less_exactly", ([100] call EOT_fnc_callErrorAt) == 40 && {([0] call EOT_fnc_callErrorAt) == 25} && {([2000] call EOT_fnc_callErrorAt) == 120}] call _check;
-["patrol_leaves_a_cold_search_for_a_call", (["SEARCHING", false, false, false] call EOT_fnc_judgeNews) == "GO"] call _check;
+["patrol_leaves_a_cold_search_for_a_call", (["ON_FOOT", false, false, false] call EOT_fnc_judgeNews) == "GO" && {(["ON_FOOT", true, false, false] call EOT_fnc_judgeNews) == "ANSWER"}] call _check;
 ["patrol_turns_round_on_its_way_home", (["LEAVING", true, true, false] call EOT_fnc_judgeNews) == "GO"] call _check;
 ["patrol_on_its_way_answers_once", (["INBOUND", true, false, true] call EOT_fnc_judgeNews) == "ANSWER" && {(["INBOUND", true, true, true] call EOT_fnc_judgeNews) == "STAY"}] call _check;
-["patrol_does_not_leave_one_fight_for_another", (["INBOUND", false, false, true] call EOT_fnc_judgeNews) == "STAY" && {(["ON_FOOT", false, false, false] call EOT_fnc_judgeNews) == "STAY"}] call _check;
+["patrol_does_not_leave_one_fight_for_another", (["INBOUND", false, false, true] call EOT_fnc_judgeNews) == "STAY" && {(["ON_FOOT", false, false, true] call EOT_fnc_judgeNews) == "STAY"}] call _check;
 ["patrol_follows_players_who_have_moved_on", (["INBOUND", false, true, false] call EOT_fnc_judgeNews) == "GO"] call _check;
-["fighting_patrol_has_something_to_report", !("Nothing" in (["ON_FOOT", true, "in Kavala"] call EOT_fnc_patrolReport)) && {"in Kavala" in (["INBOUND", true, "in Kavala"] call EOT_fnc_patrolReport)}] call _check;
+["fighting_patrol_has_something_to_report", !("Nothing" in (["ON_FOOT", true, true, "in Kavala"] call EOT_fnc_patrolReport)) && {"in Kavala" in (["INBOUND", true, true, "in Kavala"] call EOT_fnc_patrolReport)}] call _check;
+["patrol_on_a_cold_trail_says_so", "Nothing so far" in (["ON_FOOT", false, false, "in Kavala"] call EOT_fnc_patrolReport) && {!("Nothing" in (["ON_FOOT", false, true, "in Kavala"] call EOT_fnc_patrolReport))}] call _check;
 ["helpers_count_with_those_they_help", ([3, 4] call EOT_fnc_combinedStrength) == 7 && {([1, 6] call EOT_fnc_combinedStrength) == 1}] call _check;
 
 // --- The queue of the radio strip ---

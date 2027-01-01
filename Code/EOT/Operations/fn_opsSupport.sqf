@@ -204,7 +204,7 @@ EOT_fnc_answerCall = {
 	private _report = switch (true) do {
 		case (!alive (_support get "vehicle")): {"They have destroyed our car! We need backup!"};
 		case (_hasLostCar): {"Somebody has taken our car! We need backup!"};
-		default {[_support get "state", _isFighting, _place] call EOT_fnc_patrolReport};
+		default {[_support get "state", _isFighting, (time - (_support get "targetAt")) < EOT_patrolFreshTime, _place] call EOT_fnc_patrolReport};
 	};
 	["SECTOR", [_speakers] call EOT_fnc_chooseSpeaker, _report, createHashMapFromArray [
 		["duration", 4],

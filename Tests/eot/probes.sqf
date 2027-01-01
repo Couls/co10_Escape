@@ -299,15 +299,18 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _patrol = (DUO_support select {(_x get "type") == "PATROL"}) param [0, createHashMap];
 	private _members = _patrol getOrDefault ["members", []];
 	private _car = _patrol getOrDefault ["vehicle", objNull];
-	if (_wasSent) then {
-		[_patrol, _car getPos [200, 0], time] call EOT_fnc_sendPatrolTo;
-	};
-	["calls_patrol", "everybody_gets_out_to_fight", _wasSent && {[{(_patrol get "state") == "ON_FOOT"}, 30] call _waitFor} && {_members findIf {alive _x && {!isNull objectParent _x}} < 0}, [_patrol getOrDefault ["state", ""], count _members]] call _assert;
-	["calls_patrol", "commander_leads_them", _wasSent && {(_patrol get "group") in ([] call DUO_fnc_enemyGroups)}] call _assert;
+	// Nobody has heard of the enemy for a long time, and the drive has taken too long
 	_command set ["contacts", []];
+	_patrol set ["target", _car getPos [200, 0]];
 	_patrol set ["targetAt", -1e6];
+	_patrol set ["unloadAt", 0];
+	["calls_patrol", "everybody_gets_out_on_a_cold_trail", _wasSent && {[{(_patrol get "state") == "ON_FOOT"}, 30] call _waitFor} && {_members findIf {alive _x && {!isNull objectParent _x}} < 0}, [_patrol getOrDefault ["state", ""], count _members]] call _assert;
+	["calls_patrol", "commander_leads_them", _wasSent && {(_patrol get "group") in ([] call DUO_fnc_enemyGroups)}] call _assert;
+	sleep 20;
+	["calls_patrol", "they_look_around_on_foot", _wasSent && {(_patrol get "state") == "ON_FOOT"} && {_members findIf {alive _x && {!isNull objectParent _x}} < 0}, _patrol getOrDefault ["state", ""]] call _assert;
+	_patrol set ["lookUntil", 0];
 	_patrol set ["hotAt", -1e6];
-	["calls_patrol", "they_drive_home_when_it_is_over", _wasSent && {[{(_patrol get "state") == "LEAVING"}, 150] call _waitFor}, _patrol getOrDefault ["state", ""]] call _assert;
+	["calls_patrol", "they_drive_home_together", _wasSent && {[{(_patrol get "state") == "LEAVING"}, 150] call _waitFor} && {_members findIf {alive _x && {objectParent _x != _car}} < 0}, _patrol getOrDefault ["state", ""]] call _assert;
 	deleteVehicleCrew _car;
 	deleteVehicle _car;
 

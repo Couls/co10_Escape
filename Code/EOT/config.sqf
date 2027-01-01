@@ -310,10 +310,12 @@ EOT_decoyTime = 240;                   // seconds that a false report is followe
 
 EOT_patrolSize = 2;                    // soldiers in a patrol car besides its crew
 EOT_patrolCallTime = [50, 80];         // seconds between two calls from headquarters to a patrol
-EOT_patrolFreshTime = 120;             // seconds that news of the enemy makes a patrol get out and fight
+EOT_patrolFreshTime = 120;             // seconds that news of the enemy counts as fresh for a patrol
 EOT_patrolStop = [150, 350];           // metres short of the enemy where it stops
-EOT_patrolPickUp = 150;                // metres to those who get back in when it drives on...
-EOT_patrolReturn = 600;                // ...and when it drives home
+EOT_patrolReturn = 1500;               // metres from the car. Who is further away counts as lost
+EOT_patrolLookTime = 240;              // seconds that it looks around where the trail is cold, besides the walk there
+EOT_patrolLookRange = 80;              // metres around the place in which it does
+EOT_patrolHouses = 2;                  // houses that it checks there
 EOT_patrolPushPause = 45;              // seconds until it is sent towards the enemy again
 EOT_patrolCalmTime = 60;               // seconds without a fight or fresh news until it goes back to its car
 EOT_patrolRetryTime = 20;              // seconds until it calls again when nobody answers

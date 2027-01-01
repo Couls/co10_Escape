@@ -2,8 +2,8 @@
    call knows roughly where the enemy is: the patrol goes there and gets out to fight, headquarters through its
    masts, and squads close by. It is no report: nobody learns what the players look like. Server only.
 
-   States of the patrol besides those of fn_updateTruck: GETTING_OUT, ON_FOOT (the commander leads them like any
-   other squad) and MOUNTING (back to the car). */
+   States of the patrol: INBOUND, GETTING_OUT (all of them, also where the trail is cold), ON_FOOT (the commander
+   leads them like any other squad), MOUNTING (back to the car) and LEAVING. */
 
 // --- Rules without side effects ---
 // Metres by which the place in a call may be wrong: more when the enemy is further away
@@ -14,12 +14,12 @@ EOT_fnc_callErrorAt = {
 };
 
 /* What a patrol does about news of the enemy. GO there, ANSWER because it is on its way already, or STAY with
-   what it does. _isBusy is true while squads still fight where it is going now */
+   what it does. _isBusy is true while it fights, or others do where it is now or going to */
 EOT_fnc_judgeNews = {
 	params ["_state", "_isSameFight", "_isAnswered", "_isBusy"];
 	switch (true) do {
-		case (_state in ["GETTING_OUT", "ON_FOOT"]): {"STAY"};
-		case (_state != "INBOUND"): {"GO"};
+		case (_state == "GETTING_OUT"): {"STAY"};
+		case !(_state in ["INBOUND", "ON_FOOT"]): {"GO"};
 		case (_isSameFight): {["ANSWER", "STAY"] select _isAnswered};
 		default {["GO", "STAY"] select _isBusy};
 	}
@@ -27,16 +27,20 @@ EOT_fnc_judgeNews = {
 
 // What it says when headquarters asks
 EOT_fnc_patrolReport = {
-	params ["_state", "_isFighting", "_place"];
+	params ["_state", "_isFighting", "_isNewsFresh", "_place"];
 	switch (_state) do {
 		case "INBOUND": {format ["On our way, %1.", _place]};
-		case "UNLOADING": {"We are there. Getting out to have a look."};
 		case "GETTING_OUT": {"We are there. Everybody out, we go in on foot."};
 		case "ON_FOOT": {
-			format [["We are on foot %1, looking for them.", "We are on foot with the others %1. Still fighting."] select _isFighting, _place]
+			private _sentence = switch (true) do {
+				case (_isFighting): {"We are on foot with the others %1. Still fighting."};
+				case (_isNewsFresh): {"We are on foot %1, looking for them."};
+				default {"We are on foot %1, looking around. Nothing so far."};
+			};
+			format [_sentence, _place]
 		};
-		case "MOUNTING": {"It has gone quiet here. We are going back to the car."};
-		default {"Still looking. Nothing to report so far."};
+		case "MOUNTING": {"It is quiet here. We are going back to the car."};
+		default {"Nothing more here. We are on our way home."};
 	}
 };
 
@@ -87,6 +91,10 @@ EOT_fnc_hearCall = {
 	};
 	{
 		_x set ["heard", [_place, time]];
+		// They need not tell anybody that they have heard themselves
+		if (_speaker in (_x get "members")) then {
+			_x set ["isAnswered", true];
+		};
 	} forEach _patrols;
 	// The patrol passes it on to headquarters. Without either, only those who have heard it can help
 	if (!_isHeardByBase && {_patrols isEqualTo []}) then {
@@ -186,13 +194,8 @@ EOT_fnc_updatePatrolCar = {
 	switch (_support get "state") do {
 		case "INBOUND": {
 			[_support] call EOT_fnc_drivePatrol;
-		};
-		case "UNLOADING";
-		case "SEARCHING": {
-			if ([_support] call EOT_fnc_isPatrolNeeded) then {
+			if ((_support get "state") == "UNLOADING") then {
 				[_support] call EOT_fnc_getOut;
-			} else {
-				[_support] call DUO_fnc_updateTruck;
 			};
 		};
 		case "GETTING_OUT": {
@@ -237,7 +240,7 @@ EOT_fnc_directPatrol = {
 	private _entry = [_support] call EOT_fnc_entryOfPatrol;
 	// Headquarters has given it up, or another one is out already
 	private _isFree = !(_support get "isRoutine") && {count _entry > 0 || {count ((_support get "headquarters") getOrDefault ["patrol", createHashMap]) == 0}};
-	if (!_isFree || {_support getOrDefault ["isOrdered", false]}) exitWith {};
+	if (!_isFree || {_support getOrDefault ["isOrdered", false]} || {(_support get "state") == "GETTING_OUT"}) exitWith {};
 	private _news = [_support] call EOT_fnc_newsForPatrol;
 	if (_news isEqualTo []) exitWith {};
 	_news params ["_place", "_newsAt", "_isHeard"];
@@ -246,7 +249,7 @@ EOT_fnc_directPatrol = {
 	private _state = _support get "state";
 	private _isSameFight = ((_support get "target") distance2D _place) < EOT_sameFight;
 	private _isAnswered = _isSameFight && {_support getOrDefault ["isAnswered", false]};
-	private _isBusy = [(_support get "headquarters") get "sides", _support get "target"] call EOT_fnc_areFriendsFighting;
+	private _isBusy = [_support] call EOT_fnc_isPatrolFighting || {[(_support get "headquarters") get "sides", _support get "target"] call EOT_fnc_areFriendsFighting};
 	private _verdict = [_state, _isSameFight, _isAnswered || !_isHeard, _isBusy] call EOT_fnc_judgeNews;
 	if (_isSameFight) then {
 		_support set ["target", _place];
@@ -315,8 +318,8 @@ EOT_fnc_orderPatrol = {
 			private _support = _transmission get "support";
 			_support set ["isOrdered", false];
 			// Meanwhile they may have got into a fight, lost the car or been given up
-			private _isStillFree = !(_support get "isFinished") && {!(_support get "isRoutine")} && {!((_support get "state") in ["GETTING_OUT", "ON_FOOT"])};
-			if (!_isStillFree || {([_support] call EOT_fnc_ableMembers) isEqualTo []}) exitWith {};
+			private _isStillFree = !(_support get "isFinished") && {!(_support get "isRoutine")} && {(_support get "state") != "GETTING_OUT"};
+			if (!_isStillFree || {([_support] call EOT_fnc_ableMembers) isEqualTo []} || {[_support] call EOT_fnc_isPatrolFighting}) exitWith {};
 			[_support, _transmission get "place", _transmission get "newsAt"] call EOT_fnc_sendPatrolTo;
 			_support set ["isAnswered", true];
 			["SECTOR", [[_support] call EOT_fnc_ableMembers] call EOT_fnc_chooseSpeaker, "Understood. On our way.", createHashMapFromArray [["duration", 3]]] call EOT_fnc_transmit;
@@ -343,28 +346,20 @@ EOT_fnc_sendPatrolTo = {
 	if (_isFar && {(_support get "state") == "MOUNTING"}) exitWith {
 		_support set ["next", "INBOUND"];
 	};
+	if ((_support get "state") == "ON_FOOT") exitWith {
+		if (_isFar && {!(_support getOrDefault ["isCarTaken", false])}) then {
+			[_support] call EOT_fnc_mountPatrol;
+			_support set ["next", "INBOUND"];
+		} else {
+			[_support] call EOT_fnc_startLooking;
+		};
+	};
 	private _driver = driver _vehicle;
 	private _canDrive = alive _driver && {_driver in (_support get "members")} && {canMove _vehicle};
 	if (!_canDrive && {(_support get "state") == "LEAVING"}) exitWith {};
 	if (!_canDrive || {!_isFar}) exitWith {
 		[_support] call EOT_fnc_getOut;
 	};
-	private _onFoot = ([_support] call EOT_fnc_ableMembers) select {
-		isNull objectParent _x
-	};
-	if (_onFoot findIf {(_x distance2D _vehicle) < EOT_patrolPickUp} >= 0) exitWith {
-		[_support, "INBOUND"] call EOT_fnc_mountPatrol;
-	};
-	// Those who were left to search further away walk, if it is not too far
-	private _squads = [];
-	{
-		_squads pushBackUnique group _x;
-	} forEach (_onFoot select {(_x distance2D _place) < DUO_recruitRange});
-	{
-		if (!([_x] call EOT_fnc_isFighting)) then {
-			[_x, _place] call EOT_fnc_sendTowards;
-		};
-	} forEach _squads;
 	[_support] call EOT_fnc_startDrive;
 };
 
@@ -372,6 +367,7 @@ EOT_fnc_startDrive = {
 	params ["_support"];
 	(_support get "vehicle") forceSpeed -1;
 	_support set ["state", "INBOUND"];
+	_support set ["isWalking", false];
 	_support set ["unloadAt", time + DUO_longestDrive];
 	_support set ["hasArrived", false];
 	_support set ["searchUntil", time + DUO_longestJourney];
@@ -448,26 +444,43 @@ EOT_fnc_finishGettingOut = {
 		moveOut _x;
 	} forEach _stillInside;
 	_vehicle forceSpeed -1;
-	private _group = [_support, _support get "passengers", getPosATL _vehicle, EOT_patrolReturn] call EOT_fnc_gatherPatrol;
+	// When it was gone, they only know where they had left it
+	if !(_support getOrDefault ["isWalking", false]) then {
+		_support set ["parkedAt", getPosATL _vehicle];
+	};
+	private _group = [_support, _support get "passengers", _support get "parkedAt"] call EOT_fnc_gatherPatrol;
 	_support set ["passengers", grpNull];
 	if (isNull _group) exitWith {
 		[_support] call EOT_fnc_endPatrol;
 	};
 	_support set ["state", "ON_FOOT"];
-	_support set ["parkedAt", getPosATL _vehicle];
 	_support set ["destination", _support get "target"];
 	_support set ["hotAt", time];
-	_support set ["nextPush", time + EOT_patrolPushPause];
 	_group setVariable ["DUO_exempt", false];
-	[_group, _support get "target"] call EOT_fnc_sendTowards;
+	[_support] call EOT_fnc_startLooking;
 };
 
-/* Puts those around a place into one squad with the name of the patrol. Without a group to use it gets a new one,
+// Towards the place, with time to walk there and to look around
+EOT_fnc_startLooking = {
+	params ["_support"];
+	private _group = _support get "group";
+	private _target = _support get "target";
+	_support set ["nextPush", time + EOT_patrolPushPause];
+	_support set ["nextLook", time + EOT_patrolPushPause];
+	_support set ["housesChecked", 0];
+	if (isNull _group) exitWith {};
+	private _walk = (leader _group) distance2D _target;
+	_support set ["nextLook", time + _walk / 2];
+	_support set ["lookUntil", time + EOT_patrolLookTime + ((_walk / 2) min 300)];
+	[_group, _target] call EOT_fnc_sendTowards;
+};
+
+/* Puts everybody who is not lost into one squad with the name of the patrol. Without a group to use it gets a new one,
    so nobody else's orders or scripts still hold for it. Returns grpNull when nobody is there. */
 EOT_fnc_gatherPatrol = {
-	params ["_support", "_group", "_place", "_range"];
+	params ["_support", "_group", "_place"];
 	private _nearby = ([_support] call EOT_fnc_ableMembers) select {
-		(_x distance2D _place) < _range
+		(_x distance2D _place) < EOT_patrolReturn
 	};
 	if (_nearby isEqualTo []) exitWith {
 		grpNull
@@ -505,12 +518,15 @@ EOT_fnc_gatherPatrol = {
 // The commander leads them. This only watches whether it is over, and keeps them from wandering off before
 EOT_fnc_fightOnFoot = {
 	params ["_support"];
-	private _survivors = [_support] call EOT_fnc_ableMembers;
 	private _group = _support get "group";
-	private _isFighting = [group (_survivors # 0)] call EOT_fnc_isFighting;
+	private _isFighting = [_support] call EOT_fnc_isPatrolFighting;
 	private _isNeeded = [_support] call EOT_fnc_isPatrolNeeded;
 	if (_isFighting || {_isNeeded}) then {
 		_support set ["hotAt", time];
+	};
+	if (_isFighting) then {
+		// They have found what they were looking for
+		_support set ["lookUntil", 0];
 	};
 	private _isIdle = !isNull _group
 		&& {!_isFighting}
@@ -520,35 +536,64 @@ EOT_fnc_fightOnFoot = {
 		_support set ["nextPush", time + EOT_patrolPushPause];
 		[_group, _support get "target"] call EOT_fnc_sendTowards;
 	};
-	if ((time - (_support get "hotAt")) <= EOT_patrolCalmTime) exitWith {};
+	if (!_isNeeded && {_isIdle} && {!(_group getVariable ["DUO_resume", false])}) then {
+		[_support] call EOT_fnc_lookAround;
+	};
+	if (time < (_support getOrDefault ["lookUntil", 0]) || {(time - (_support get "hotAt")) <= EOT_patrolCalmTime}) exitWith {};
 	if (_support getOrDefault ["isCarTaken", false]) then {
 		[_support] call EOT_fnc_endPatrol;
 	} else {
-		[_support, "HOME"] call EOT_fnc_mountPatrol;
+		[_support] call EOT_fnc_mountPatrol;
 	};
 };
 
+EOT_fnc_isPatrolFighting = {
+	params ["_support"];
+	([_support] call EOT_fnc_ableMembers) findIf {[group _x] call EOT_fnc_isFighting} >= 0
+};
+
+/* The trail is cold, and the commander has nothing for them. They check a house or two around the place, and
+   places to hide. */
+EOT_fnc_lookAround = {
+	params ["_support"];
+	private _group = _support get "group";
+	private _target = _support get "target";
+	if (time < (_group getVariable ["EOT_searchUntil", 0])) exitWith {};
+	private _housesLeft = EOT_patrolHouses - (_support get "housesChecked");
+	private _isThere = ((leader _group) distance2D _target) < EOT_patrolLookRange + EOT_searchDistance;
+	if (_isThere && {_housesLeft > 0} && {[_group, [_group] call DUO_fnc_ableSoldiers] call EOT_fnc_searchHouse}) exitWith {
+		_support set ["housesChecked", (_support get "housesChecked") + 1];
+		_support set ["nextLook", 0];
+	};
+	if (time < (_support get "nextLook")) exitWith {};
+	private _houses = (nearestObjects [_target, ["House"], EOT_patrolLookRange]) select {
+		_housesLeft > 0 && {[_x] call EOT_fnc_canBeCleared} && {time > (_x getVariable ["EOT_searchedAt", -1e6]) + EOT_searchedTime}
+	};
+	private _spot = [_target getPos [random EOT_patrolLookRange, random 360], 30] call DUO_fnc_findCover;
+	if (_houses isNotEqualTo []) then {
+		private _house = _houses # 0;
+		_spot = _house getPos [12, _house getDir (leader _group)];
+	};
+	if (surfaceIsWater _spot) exitWith {};
+	_support set ["nextLook", time + 15 + ((leader _group) distance2D _spot) / 1.2];
+	[_group, _spot, "MOVE", "WEDGE", "NORMAL", "AWARE"] call A3E_fnc_move;
+};
+
 // --- Back into the car ---
-// _next is what they do then: drive HOME, or INBOUND to another place
+// Then they drive home, unless news sends them somewhere else meanwhile
 EOT_fnc_mountPatrol = {
-	params ["_support", "_next"];
+	params ["_support"];
 	private _vehicle = _support get "vehicle";
 	private _driver = driver _vehicle;
-	private _range = EOT_patrolPickUp;
-	if (_next == "HOME") then {
-		_range = EOT_patrolReturn;
-	} else {
-		_support set ["parkedAt", getPosATL _vehicle];
-	};
 	private _parkedAt = _support get "parkedAt";
-	private _group = [_support, grpNull, _parkedAt, _range] call EOT_fnc_gatherPatrol;
+	private _group = [_support, grpNull, _parkedAt] call EOT_fnc_gatherPatrol;
 	_support set ["passengers", grpNull];
 	if (isNull _group) exitWith {
 		[_support] call EOT_fnc_endPatrol;
 	};
 	private _soldiers = units _group;
 	_support set ["state", "MOUNTING"];
-	_support set ["next", _next];
+	_support set ["next", "HOME"];
 	_support set ["isWalking", false];
 	private _farthest = selectMax (_soldiers apply {_x distance2D _parkedAt});
 	_support set ["mountBy", time + 45 + _farthest / 2];
@@ -594,6 +639,10 @@ EOT_fnc_finishMounting = {
 	};
 	if ([_support] call EOT_fnc_isCarGone && {!(_support getOrDefault ["isWalking", false])}) exitWith {
 		[_support] call EOT_fnc_walkToCar;
+	};
+	// The commander does not lead them now, so they would not fight back
+	if ([_soldiers, _vehicle] call DUO_fnc_canSeePlayers) exitWith {
+		[_support] call EOT_fnc_getOut;
 	};
 	private _isReady = (driver _vehicle) in _soldiers && {_soldiers findIf {objectParent _x != _vehicle} < 0};
 	if (!canMove _vehicle || {!_isReady && {time > (_support get "mountBy")}}) exitWith {
