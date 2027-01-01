@@ -16,7 +16,7 @@ Check every change against these:
 6. **A headquarters only knows what its own sides know.** Normally both enemy sides share one. In the war-torn mode (`DUO_isWarTorn`) each has its own, and the two are at war. Never loop over all enemy groups to share information: pass the sides of the headquarters to `DUO_fnc_enemyGroups`.
 
 7. **Escape 2.0 decides on the server.** A client only asks, with an `EOT_fnc_request...` function that starts with `EOT_fnc_acceptRequest`. Nothing that gives away a position may reach a client or a public variable.
-8. **A report goes over the radio, or it does not exist.** Use `EOT_fnc_transmit` and act in `onSent`, so that players can stop it and overhear it. Calls in a fight (`EOT_fnc_callOut`) never inform headquarters.
+8. **A report goes over the radio, or it does not exist.** Use `EOT_fnc_transmit` and act in `onSent`, so that players can stop it and overhear it. Calls in a fight (`EOT_fnc_callOut`) go out on the same channel: whoever of their side hears one that says where the enemy is acts on it (`EOT_fnc_hearCall`), by range and masts. It is no report, so it brings no description, no wanted look and no support.
 9. **What takes time is held, and what has settings is a window.** Hold actions are in `fn_uiHolds.sqf` and the radio window is in `fn_uiRadioPanel.sqf`. The action menu is for things that happen at once.
 
 ## Where things are
@@ -29,7 +29,7 @@ Check every change against these:
 | `Code/EOT/Radio/` | Nets, the queue of transmissions, the receiver, and the calls of squads in a fight |
 | `Code/EOT/Combat/` | Clearing houses, advancing in turns, the flankers' way round, reactions to near misses |
 | `Code/EOT/Memory/` | What guards, posts and headquarters remember about clothes, faces and vehicles |
-| `Code/EOT/Operations/` | Airfields, harbours, the ship, allied pickup, leads and their marks on the map, and who has escaped |
+| `Code/EOT/Operations/` | The patrol car and what calls in a fight set off (`fn_opsPatrol.sqf`), airfields, harbours, the ship, allied pickup, leads and their marks on the map, and who has escaped |
 | `Code/EOT/Custody/` | Challenges, ID checks, jailhouses, breaking out, changing clothes |
 | `Code/EOT/Economy/` | Towns and fuel stations, generators, shops, jobs, stopping cars, rides, fists, dealers and bribes |
 | `Code/EOT/Papers/` | Papers, inspections, ferries |
