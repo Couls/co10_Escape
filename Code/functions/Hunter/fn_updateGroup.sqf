@@ -33,7 +33,7 @@ if (!isNull _rival) then {
 	};
 };
 if (!isNull _enemy) exitWith {
-	[_group, _ableSoldiers, _enemy, _enemyPosition] call EOT_fnc_callOutEnemy;
+	[_group, _ableSoldiers] call EOT_fnc_callOutEnemy;
 	[_group, _ableSoldiers, _enemy, _enemyPosition] call DUO_fnc_fight;
 };
 
@@ -41,7 +41,7 @@ if (!isNull _enemy) exitWith {
 
 private _hasOrdersToResume = _group getVariable ["DUO_resume", false];
 if (_hasOrdersToResume) then {
-	[_group, "LOST"] call EOT_fnc_callOut;
+	[_group, _ableSoldiers] call EOT_fnc_callOutLost;
 	_hasOrdersToResume = !([_group] call DUO_fnc_resumeOrders);
 };
 

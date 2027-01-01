@@ -67,6 +67,7 @@ EOT_fnc_newTactic = {
 	params ["_group"];
 	_group setVariable ["EOT_tacticNumber", (_group getVariable ["EOT_tacticNumber", 0]) + 1];
 	_group setVariable ["EOT_searchUntil", 0];
+	_group setVariable ["EOT_standDownUntil", 0];
 	// Patrols are registered before their soldiers exist, and others join later
 	if (EOT_isActive) then {
 		[_group] call EOT_fnc_watchNearMisses;

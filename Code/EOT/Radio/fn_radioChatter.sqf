@@ -4,12 +4,27 @@
 
 EOT_callSigns = ["Kilo", "Echo", "Delta", "Sierra", "Tango", "Victor", "Zulu", "Romeo", "Hotel", "Bravo"];
 
-// Event: [priority, sentences]. %1 is a direction or a place. A higher priority may interrupt the pause
+/* Event: [priority, about one man, about one of several, about several]. Without the last two there is one way
+   to say it. %1 is a direction or a place, %2 and %3 the number of men it is about ("three", "Three"), and %4
+   the number of the others. A higher priority may interrupt the pause */
 EOT_combatCalls = createHashMapFromArray [
-	["CONTACT", [3, ["Contact, %1 of us!", "Enemy in sight, %1!", "We have them, %1 of us!"]]],
-	["CLOSING", [1, ["Too far. Moving closer.", "Closing in on them."]]],
-	["PIN", [1, ["Laying down fire. Keep their heads down!", "Suppressing! Nobody lets them move!"]]],
-	["FLANK", [3, ["Moving to flank, coming in from the %1!", "Cover us, we go round to the %1 of them!", "Flanking! We come from the %1!"]]],
+	["CONTACT", [3,
+		["Contact, one man, %1 of us!", "Enemy in sight, %1! Just one.", "We have him, %1 of us!"],
+		[],
+		["Contact, %2 of them, %1 of us!", "%3 enemies in sight, %1!", "We have them, %2 men, %1 of us!"]
+	]],
+	["SPLIT", [3, ["They have split up: %1!", "Watch out, they are in different places: %1!"]]],
+	["CLOSING", [1, ["Too far. Moving closer.", "Closing in on him."], [], ["Too far. Moving closer.", "Closing in on them."]]],
+	["PIN", [1,
+		["Laying down fire. Keep his head down!", "Suppressing! He stays where he is!"],
+		[],
+		["Laying down fire. Keep their heads down!", "Suppressing %2 of them! Nobody lets them move!"]
+	]],
+	["FLANK", [3,
+		["Moving to flank, coming in from the %1!", "Cover us, we go round to the %1 of him!"],
+		[],
+		["Moving to flank, coming in from the %1!", "Cover us, we go round to the %1 of them!"]
+	]],
 	["FLANK_SET", [2, ["Flank team in position.", "We are round the side. Ready."]]],
 	["FLANK_LOST", [3, ["The flank team is gone!", "We lost the men on the flank!"]]],
 	["OWN_SMOKE", [2, ["Throwing smoke!", "Smoke out, move behind it!"]]],
@@ -18,39 +33,102 @@ EOT_combatCalls = createHashMapFromArray [
 	["FALL_BACK_ARMOUR", [4, ["Armour! We have nothing for that. Pull back!"]]],
 	["REGROUPED", [2, ["We have joined up. Let's go again.", "Back with friends. Ready."]]],
 	["MAN_DOWN", [3, ["Man down!", "They got one of us!"]]],
-	["LOST", [2, ["Lost sight of them. Keep your eyes open!", "Where did they go? I see nobody."]]],
-	["TRACK", [2, ["We follow the trail.", "On their trail now."]]],
-	["CUTOFF", [2, ["We get ahead of them and wait.", "Cutting them off. We lie in wait."]]],
+	["LOST", [2,
+		["Lost sight of him. Keep your eyes open!", "Where did he go?"],
+		[],
+		["Lost sight of them. Keep your eyes open!", "Where did they go? I see nobody."]
+	]],
+	["TRACK", [2, ["We follow the trail.", "On the trail now."]]],
+	["CUTOFF", [2, ["We get ahead and wait.", "Cutting off the way. We lie in wait."]]],
 	["SWEEP", [2, ["We take the other side and search.", "Sweeping the other side."]]],
 	["CLEARING", [3, ["Going into the house from the %1! Cover the windows!", "We clear the house, entering from the %1!"]]],
 	["CHECK_HOUSE", [2, ["We check the house here.", "Searching this house. Stay sharp."]]],
-	["FOUND", [4, ["He's in here!", "Contact inside the house!"]]],
+	["FOUND", [4, ["He's in here!", "Contact inside the house!"], ["Found one of them in here!", "One of them is in the house!"]]],
 	["HOUSE_CLEAR", [2, ["House is clear. Nobody here.", "All rooms checked. Empty."]]],
 	["ASSAULT_LOST", [3, ["We lost the men in the house!", "Nobody came out of the house!"]]],
 	["BOUND", [2, ["Cover us, we move up!", "Your turn to shoot, we go!", "Moving up! Keep firing!"]]],
 	["PINNED", [2, ["We are pinned down!", "Heavy fire! We cannot move!"]]],
 	["GUN", [2, ["Get on that gun!", "Manning the gun!"]]],
-	["IN_HOUSE", [3, ["He's taking cover in the house!", "He went inside! Watch the windows!", "He's in the building!"]]],
-	["IN_COVER", [1, ["He's behind cover. I have no shot!", "He's keeping his head down."]]],
-	["RUNNING", [2, ["He's running, heading %1!", "He's on the move, going %1!"]]],
-	["IN_VEHICLE", [3, ["He's in a vehicle!", "They have a vehicle, %1 of us!"]]],
-	["SMOKE", [3, ["They're throwing smoke!", "Smoke! They are hiding something!"]]],
+	["IN_HOUSE", [3,
+		["He's taking cover in the house!", "He went inside! Watch the windows!", "He's in the building!"],
+		["One of them is in the house, %1 of us!", "One went inside, %1! Watch the windows!"],
+		["%3 of them are taking cover in the house, %1 of us!", "%3 in the building, %1! Watch the windows!"]
+	]],
+	["IN_COVER", [1,
+		["He's behind cover. I have no shot!", "He's keeping his head down."],
+		["One is behind cover, %1. No shot!", "One of them keeps his head down, %1."],
+		["%3 of them are behind cover, %1. No shot!", "They're keeping their heads down, %1."]
+	]],
+	["RUNNING", [2,
+		["He's running, heading %1!", "He's on the move, going %1!"],
+		["One of them is running, heading %1!", "One breaks away, going %1!"],
+		["%3 of them are running, heading %1!", "They're on the move, %2 men going %1!"]
+	]],
+	["IN_VEHICLE", [3,
+		["He's in a vehicle, %1 of us!", "He has a vehicle, %1!"],
+		["One of them has a vehicle, %1 of us!"],
+		["%3 of them in a vehicle, %1 of us!", "They have a vehicle, %1! %3 men on board!"]
+	]],
+	["SMOKE", [3, ["He's throwing smoke!", "Smoke! He's hiding something!"], ["They're throwing smoke!", "Smoke! They are hiding something!"]]],
 	["GRENADE", [4, ["Grenade! Get away!", "Grenade!"]]],
-	["ENEMY_DOWN", [3, ["He's down!", "Got one of them!"]]]
+	["ENEMY_DOWN", [3, ["He's down!", "Got him!"], ["One of them is down, %4 left!", "Got one! %4 more to go!"]]],
+	["HANDS_UP", [4,
+		["He's giving up! Hold your fire!", "Hands up over there! Don't shoot, he surrenders!"],
+		["One of them gives up! Watch the other %4!", "One has his hands up! Keep an eye on the other %4!"]
+	]],
+	["HANDS_DOWN", [4, ["He's taken his hands down! Watch him!"], ["One of them has taken his hands down! Watch out!"]]]
 ];
+// Nobody says these while the last enemy in sight stands there with raised hands
+EOT_fightCalls = ["CONTACT", "CLOSING", "PIN", "FLANK", "FLANK_SET", "BOUND", "CLEARING", "LOST"];
 
-// --- Rule without side effects ---
+// --- Rules without side effects ---
 /* A squad repeats the same call only after a while, and pauses between two different ones unless the new
    one matters more than the last. Returns "NOW", "WAIT" for the end of the pause, or "NEVER" */
 EOT_fnc_mayCallOut = {
-	params ["_sinceSameCall", "_sinceAnyCall", "_priority", "_lastPriority"];
+	params ["_sinceSameCall", "_sinceAnyCall", "_priority", "_lastPriority", ["_repeatTime", EOT_callRepeatTime]];
 	switch (true) do {
-		case (_sinceSameCall < EOT_callRepeatTime): {"NEVER"};
+		case (_sinceSameCall < _repeatTime): {"NEVER"};
 		case (_sinceAnyCall >= EOT_callPause): {"NOW"};
 		case (_sinceAnyCall >= EOT_callTime && {_priority > _lastPriority}): {"NOW"};
 		case (_priority >= 2): {"WAIT"};
 		default {"NEVER"};
 	}
+};
+
+// Which way to say it: 0 for the only man, 1 for one of several, 2 for several
+EOT_fnc_callForm = {
+	params ["_count", "_known"];
+	switch (true) do {
+		case (_known <= 1): {0};
+		case (_count == 1): {1};
+		default {2};
+	}
+};
+
+EOT_fnc_numberWord = {
+	params ["_number"];
+	["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"] param [_number, "many"]
+};
+
+// "two north, one east" for directions in degrees, or "" when everybody is in the same one
+EOT_fnc_describeSpread = {
+	params ["_directions"];
+	// Two men next to each other can have different names for their direction
+	private _isApart = _directions findIf {
+		private _first = _x;
+		_directions findIf {cos (_first - _x) < 0.7} >= 0
+	} >= 0;
+	if (!_isApart) exitWith {
+		""
+	};
+	private _names = _directions apply {
+		[_x] call EOT_fnc_directionName
+	};
+	private _places = _names arrayIntersect _names;
+	(_places apply {
+		private _place = _x;
+		format ["%1 %2", [{_x == _place} count _names] call EOT_fnc_numberWord, _place]
+	}) joinString ", "
 };
 
 EOT_fnc_callSignOf = {
@@ -65,11 +143,38 @@ EOT_fnc_callSignOf = {
 	_callSign
 };
 
-/* [group, event, direction or place, speaker] call EOT_fnc_callOut. Without a speaker the leader talks.
+/* Players whom the squad has seen or been shot at by just now, each with the place where: [[player, place], ...].
+   Players who have surrendered, are down or pass for civilians are no targets and do not count. */
+EOT_fnc_seenPlayers = {
+	params ["_group"];
+	private _observers = ([_group] call DUO_fnc_ableSoldiers) select [0, 6];
+	private _seen = [];
+	{
+		private _player = _x;
+		private _latest = -1;
+		private _place = [];
+		{
+			(_x targetKnowledge vehicle _player) params ["", "", "_lastSeen", "_lastThreatened", "", "", "_position"];
+			private _noticedAt = _lastSeen max _lastThreatened;
+			if (_noticedAt > _latest) then {
+				_latest = _noticedAt;
+				_place = ASLToAGL _position;
+			};
+		} forEach _observers;
+		if (_latest > 0 && {(time - _latest) < EOT_callMemory}) then {
+			_seen pushBack [_player, _place];
+		};
+	} forEach ((call A3E_fnc_GetPlayers) select {!captive _x});
+	_seen
+};
+
+/* [group, event, direction or place, speaker, how many it is about, how many there are]. Without a speaker the
+   leader talks, and without numbers it is about everybody the squad has seen.
    Killing him cuts the call short, but being shot at does not: these are shouts and not reports. */
 EOT_fnc_callOut = {
-	params ["_group", "_event", ["_detail", ""], ["_speaker", objNull]];
+	params ["_group", "_event", ["_detail", ""], ["_speaker", objNull], ["_count", -1], ["_known", -1]];
 	if (!isServer || {!EOT_isActive} || {isNil "EOT_radio"} || {isNull _group}) exitWith {};
+	if (_event in EOT_fightCalls && {time < (_group getVariable ["EOT_standDownUntil", 0])}) exitWith {};
 	if (isNull _speaker) then {
 		_speaker = leader _group;
 	};
@@ -77,7 +182,7 @@ EOT_fnc_callOut = {
 	private _isNetFull = count (EOT_radio get "transmitting") >= EOT_maxTransmitting / 2;
 	if (!alive _speaker || {isPlayer _speaker} || {_isNetFull}) exitWith {};
 
-	(EOT_combatCalls get _event) params ["_priority", "_sentences"];
+	(EOT_combatCalls get _event) params ["_priority", "_forOne", ["_forOneOfMany", []], ["_forMany", []]];
 	private _lastCalls = _group getVariable "EOT_lastCalls";
 	if (isNil "_lastCalls") then {
 		_lastCalls = createHashMapFromArray [["any", [-1e6, 0]]];
@@ -85,7 +190,9 @@ EOT_fnc_callOut = {
 	};
 	(_lastCalls get "any") params ["_lastTime", "_lastPriority"];
 	private _sinceSameCall = time - ((_lastCalls getOrDefault [_event, [-1e6]]) # 0);
-	private _answer = [_sinceSameCall, time - _lastTime, _priority, _lastPriority] call EOT_fnc_mayCallOut;
+	// With several enemies the same thing happens more often, each time to somebody else
+	private _repeatTime = [EOT_callRepeatTime, EOT_callRepeatTimeMany] select (_count > 0 && {_known > 1});
+	private _answer = [_sinceSameCall, time - _lastTime, _priority, _lastPriority, _repeatTime] call EOT_fnc_mayCallOut;
 	if (_answer == "WAIT" && {!(_group getVariable ["EOT_isCallWaiting", false])}) exitWith {
 		// A squad often sees the enemy and sends out its flankers in the same moment. Both are worth a call
 		_group setVariable ["EOT_isCallWaiting", true];
@@ -103,7 +210,25 @@ EOT_fnc_callOut = {
 	_lastCalls set ["any", [time, _priority]];
 	_lastCalls set [_event, [time]];
 
-	private _text = format ["%1: %2", [_group] call EOT_fnc_callSignOf, format [selectRandom _sentences, _detail]];
+	if (_known < 0 && {_forOneOfMany isNotEqualTo [] || {_forMany isNotEqualTo []}}) then {
+		_known = (count ([_group] call EOT_fnc_seenPlayers)) max _count;
+		if (_known == 0 && {DUO_isWarTorn}) then {
+			// It is about the other army. Nobody counts those
+			_known = 99;
+		};
+	};
+	if (_count < 0) then {
+		_count = _known;
+	};
+	private _sentences = [_forOne, _forOneOfMany, _forMany] select ([_count, _known] call EOT_fnc_callForm);
+	if (_sentences isEqualTo []) then {
+		_sentences = _forOne;
+	};
+	private _number = [_count max 0] call EOT_fnc_numberWord;
+	private _others = [(_known - _count) max 0] call EOT_fnc_numberWord;
+	private _numberFirst = toUpperANSI (_number select [0, 1]) + (_number select [1]);
+	private _sentence = format [selectRandom _sentences, _detail, _number, _numberFirst, _others];
+	private _text = format ["%1: %2", [_group] call EOT_fnc_callSignOf, _sentence];
 	["LOCAL", _speaker, _text, createHashMapFromArray [
 		["duration", EOT_callTime],
 		["isShout", true]
@@ -154,20 +279,50 @@ EOT_fnc_callOutLoss = {
 	};
 };
 
-/* What a squad in a fight sees the player do. It has seen him within the last seconds, or it would not be
-   fighting him, and he must still be close to the place where it did. Called at every turn of the squad. */
+/* What a squad in a fight sees the players do, not only the closest one. Players who do the same in the same
+   direction share a call, and the one that matters most goes first. Called at every turn of the squad. */
 EOT_fnc_callOutEnemy = {
-	params ["_group", "_ableSoldiers", "_enemy", "_knownPosition"];
+	params ["_group", "_ableSoldiers"];
 	if (!EOT_isActive) exitWith {};
-	private _player = ((crew _enemy) select {isPlayer _x}) param [0, objNull];
-	if (isNull _player || {(_player distance2D _knownPosition) > 15}) exitWith {};
+	private _seen = [_group] call EOT_fnc_seenPlayers;
+	if (_seen isEqualTo []) exitWith {};
+	private _leader = leader _group;
+	private _spread = [_seen apply {_leader getDir (_x # 1)}] call EOT_fnc_describeSpread;
+	if (_spread != "") then {
+		[_group, "SPLIT", _spread] call EOT_fnc_callOut;
+	};
+
+	private _deeds = createHashMap;
+	{
+		_x params ["_player", "_place"];
+		// Somebody who is not where he was seen does things that the squad knows nothing about
+		if ((_player distance2D _place) < 15) then {
+			([_player, _ableSoldiers] call EOT_fnc_deedOf) params ["_event", "_direction", "_spotter"];
+			if (_event != "") then {
+				private _deed = _deeds getOrDefault [_event + _direction, [0, _event, _direction, _spotter], true];
+				_deed set [0, (_deed # 0) + 1];
+			};
+		};
+	} forEach _seen;
+
+	private _lastCalls = _group getVariable ["EOT_lastCalls", createHashMap];
+	private _repeatTime = [EOT_callRepeatTime, EOT_callRepeatTimeMany] select (count _seen > 1);
+	private _news = (values _deeds) select {
+		(time - ((_lastCalls getOrDefault [_x # 1, [-1e6]]) # 0)) >= _repeatTime
+	};
+	if (_news isEqualTo []) exitWith {};
+	_news = [_news, [], {((EOT_combatCalls get (_x # 1)) # 0) * 100 + (_x # 0)}, "DESCEND"] call BIS_fnc_sortBy;
+	(_news # 0) params ["_count", "_event", "_direction", "_spotter"];
+	[_group, _event, _direction, _spotter, _count, count _seen] call EOT_fnc_callOut;
+};
+
+// What one player is doing: [event or "", direction, who sees it]
+EOT_fnc_deedOf = {
+	params ["_player", "_ableSoldiers"];
 	private _spotters = _ableSoldiers select {
 		[_x, _player] call EOT_fnc_hasSightline
 	};
 	private _spotter = _spotters param [0, _ableSoldiers # 0];
-	private _direction = [getDir vehicle _player] call EOT_fnc_directionName;
-	private _bearing = [_spotter getDir _player] call EOT_fnc_directionName;
-
 	private _event = switch (true) do {
 		case (!isNull objectParent _player): {"IN_VEHICLE"};
 		case ([_player] call EOT_fnc_isInHouse): {"IN_HOUSE"};
@@ -175,8 +330,31 @@ EOT_fnc_callOutEnemy = {
 		case (speed _player > 12): {"RUNNING"};
 		default {""};
 	};
-	if (_event != "") then {
-		[_group, _event, [_direction, _bearing] select (_event == "IN_VEHICLE"), _spotter] call EOT_fnc_callOut;
+	private _direction = [_spotter getDir _player, getDir _player] select (_event == "RUNNING");
+	[_event, [_direction] call EOT_fnc_directionName, _spotter]
+};
+
+/* The squad has nobody to fight any more. Somebody who stands there with raised hands or in cuffs is not lost,
+   so the squad stops its tactics and says nothing. Neither is somebody who is down in front of it. */
+EOT_fnc_callOutLost = {
+	params ["_group", "_ableSoldiers"];
+	if (!EOT_isActive) exitWith {};
+	private _harmless = (call A3E_fnc_GetPlayers) select {
+		private _player = _x;
+		private _hasGivenUp = ([_player] call EOT_fnc_playerState) get "isSurrendering"
+			|| {(_player getVariable ["EOT_custody", ""]) != ""}
+			|| {[_player] call EOT_fnc_isDown};
+		_hasGivenUp && {_ableSoldiers findIf {(_x distance _player) < EOT_callSightDistance && {[_x, _player] call EOT_fnc_hasSightline}} >= 0}
+	};
+	private _seenCount = count ([_group] call EOT_fnc_seenPlayers);
+	if (_harmless isNotEqualTo [] && {_seenCount == 0}) exitWith {
+		if (time >= (_group getVariable ["EOT_standDownUntil", 0])) then {
+			[_group] call EOT_fnc_newTactic;
+		};
+		_group setVariable ["EOT_standDownUntil", time + 10];
+	};
+	if (_seenCount > 0) then {
+		[_group, "LOST"] call EOT_fnc_callOut;
 	};
 };
 
@@ -188,7 +366,7 @@ EOT_fnc_isInHouse = {
 	_above isNotEqualTo [] && {((_above # 0) # 2) isKindOf "House"}
 };
 
-// Somebody who sees it calls out what a player has done: thrown something, or gone down
+// Somebody who sees it calls out what a player has done: thrown something, gone down, or raised his hands
 EOT_fnc_callOutSeen = {
 	params ["_player", "_event"];
 	private _spotters = ([_player, EOT_callSightDistance] call EOT_fnc_findGuards) select {
@@ -196,7 +374,11 @@ EOT_fnc_callOutSeen = {
 	};
 	if (_spotters isNotEqualTo []) then {
 		private _spotter = _spotters # 0;
-		[group _spotter, _event, "", _spotter] call EOT_fnc_callOut;
+		// He may not count as a target any more, so he is added to the others
+		private _others = ([group _spotter] call EOT_fnc_seenPlayers) select {
+			(_x # 0) != _player
+		};
+		[group _spotter, _event, "", _spotter, 1, 1 + count _others] call EOT_fnc_callOut;
 	};
 };
 

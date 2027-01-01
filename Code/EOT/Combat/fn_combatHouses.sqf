@@ -81,7 +81,7 @@ EOT_fnc_clearHouse = {
 			private _spotter = [_team, _house] call EOT_fnc_spotterInHouse;
 			if (!isNull _spotter) then {
 				_hasFound = true;
-				[_group, "FOUND", "", _spotter] call EOT_fnc_callOut;
+				[_group, "FOUND", "", _spotter, 1] call EOT_fnc_callOut;
 			};
 		};
 		sleep 1;

@@ -93,6 +93,8 @@ EOT_squelchVolume = 0.12;
 EOT_callTime = 2;                      // seconds to shout one
 EOT_callPause = 4;                     // seconds between two calls of one squad
 EOT_callRepeatTime = 25;               // seconds until a squad repeats the same call
+EOT_callRepeatTimeMany = 12;           // the same for what one of several enemies does
+EOT_callMemory = 30;                   // seconds during which a squad counts an enemy it has seen
 EOT_callSightDistance = 200;           // metres at which a soldier in a fight makes out what is thrown
 EOT_callLifetime = 6;                  // seconds until such a call is too old to be shown
 // The places whose silence is noticed
