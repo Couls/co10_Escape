@@ -32,7 +32,21 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] After a call for pickup it offers two landing zones, also to a player without a radio.
 
 **Clothes**
-- [ ] Change from a pile in a village, from a dead civilian, and from a box. The old clothes lie on the ground.
+- [ ] Everybody starts in civilian clothes that differ, without armour or a helmet. So does somebody who joins late. After a
+      respawn he still wears what he had on, with what was in its pockets. With and without ACE.
+- [ ] In an army uniform without armour, helmet and weapon you walk past a squad. A cap and a plain chest rig change nothing.
+      Put on a plate carrier, then a helmet, then a rifle: each alone makes them shoot. The same with the gear of RHS, also
+      with soft caps and with helmets that are no armour.
+- [ ] Prison: unarmed inside the walls nobody shoots. Walk out in view of a guard: he shoots. Slip out unseen: nobody does, and
+      soldiers further away stop you for a check.
+- [ ] Get hunted, break the line of sight for 5 seconds and change, or take off armour and helmet: the message says that they
+      have lost you, the squad stops shooting and searches the last place, and does not come straight to the new one. The same
+      with a helicopter overhead, and with a second player who keeps his clothes: they go on hunting him.
+- [ ] The same in view of a soldier: the message says so, and they keep shooting. Change back and forth: it works only once.
+- [ ] Change with a rifle on your back: the message names it, and they shoot again when they see you.
+- [ ] Change while a patrol car comes, and while a car rams yours: get out, change, and let them drive past.
+- [ ] Change from a pile in a village, from a dead civilian, from a dead soldier and from a box. The old clothes lie on the
+      ground.
 - [ ] Pockets: part-used magazines keep their rounds, and nothing disappears.
 - [ ] Changing while a guard watches does not fool him. Changing out of sight does.
 
@@ -55,8 +69,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] With the speaker on, a teammate without a radio nearby gets the message once, and a guard within 12 m reacts.
 
 - [ ] With one channel tuned you hear reports, patrol cars and calls in a fight, and the strip keeps up with them.
-- [ ] Get reported: headquarters describes you, on foot and in a vehicle with its colour and direction, and sends a patrol car
-      without weapons. The radio log has the same words.
+- [ ] Get reported: headquarters describes you, on foot with armour and helmet if you wear them, and in a vehicle with its
+      colour and direction, and sends a patrol car without weapons. The radio log has the same words.
 - [ ] Get seen with a weapon near houses and near trees: the one who reports goes inside or behind something first. In an open
       field he kneels. Change clothes while he runs: the report has the old ones.
 - [ ] Hide from the patrol: it answers the calls, goes home, and nothing heavier comes. Kill it: two calls without an answer,
@@ -97,7 +111,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Two or more players: calls say "one of them" or a number, and report you when you split up.
 
 **Guards**
-- [ ] Surrender with a rifle on your back, in a uniform: the guard says once that you keep your hands up, comes over and
+- [ ] Surrender with a rifle on your back, in body armour: the guard says once that you keep your hands up, comes over and
       arrests you. Shoot instead, and they shoot back.
 - [ ] A challenge shows in amber at the bottom centre while radio traffic is showing at the left.
 - [ ] Hands up: ID check. Standing still: last warning, then arrest. Running: one shot into the air, then real ones.
@@ -149,7 +163,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Frame rate near a large town, with and without shops awake.
 
 **Stopping cars**
-- [ ] Stand in the road in front of a civilian car, in civilian clothes and in uniform: it pulls over, speeds up or turns
+- [ ] Stand in the road in front of a civilian car, without and with body armour: it pulls over, speeds up or turns
       round, and the driver's words show at the bottom. It does not stop for somebody who only crosses the road.
 - [ ] It really stops at the roadside and stays there, and drives on after a while. Ask the driver about the road.
 - [ ] Turning round: it does not get stuck. Speeding up: it does not aim at you.
@@ -158,7 +172,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] The report comes over the radio half a minute later, with the plate. Keep the gun on the driver, and it does not.
 
 **Rides, fists and traffic**
-- [ ] Stop a car in civilian clothes and pay for a lift. The driver really gets there, without standing around for minutes.
+- [ ] Stop a car without armour and weapon and pay for a lift. With a helmet the driver refuses and says why.
+      The driver really gets there, without standing around for minutes.
 - [ ] Payphone: a yellow car comes in a minute or two, waits, and takes two players to a fuel station. Without power the
       line is dead.
 - [ ] Bus stop: the shelter stands free beside the road. The bus comes at the time the timetable says. Two players with
