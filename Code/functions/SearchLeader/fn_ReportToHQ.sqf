@@ -11,7 +11,10 @@ switch(_side) do {
 	case "CIV": { _side = civilian; };
 };
 private _knowledgeThreshold = missionnamespace getvariable ["A3E_var_DetectionKnowledgeThreshold",2.5];
-private _players = [] call A3E_fnc_GetPlayers;
+// Escape Duo: players who are down count as captive, and nobody reports them
+private _players = ([] call A3E_fnc_GetPlayers) select {
+	!captive _x
+};
 if(({(_side knowsAbout (vehicle _x)) >= _knowledgeThreshold} count _players)==0) exitWith {
 	//Side does not know enough about any player, all units "decided" they are not ready to report any strange sightings
 	sleep 5;
@@ -29,7 +32,7 @@ scopeName "main";
 		if((_grp knowsAbout (vehicle _x)) >= _knowledgeThreshold && {alive _x} count (units _grp)>0) then {
 			//We found a group that knows about a player.
 			private _unitsAbleToRadio = [];
-			_unitsAbleToRadio = (units _grp) select {((_x distance _player) > 10) && (getSuppression _x <= 0) && (((stance _x == "STAND") && (_x distance _player) > 100) || (isHidden _x))};
+			_unitsAbleToRadio = (units _grp) select {((_x distance _player) > 10) && (getSuppression _x <= 0) && (((stance _x == "STAND") && (_x distance _player) > 100) || (isHidden _x) || (!isNull objectParent _x))}; // Escape Duo: crews have a radio too
 
 			if(count(_unitsAbleToRadio) > 0) then 
 			{
