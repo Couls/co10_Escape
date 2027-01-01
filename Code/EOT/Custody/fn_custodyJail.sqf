@@ -111,6 +111,7 @@ EOT_fnc_confiscate = {
 		}]
 	]] call EOT_fnc_transmit;
 };
+	[_locker, [([_player] call EOT_fnc_playerState) get "channel"] - [-1]] call EOT_fnc_storeChannels;
 
 // Client
 EOT_fnc_loseGear = {

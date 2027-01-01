@@ -52,12 +52,25 @@ EOT_fnc_initInput = {
 	}];
 	player addEventHandler ["Take", {
 		params ["", "_container", "_item"];
-		if (_item == "ItemRadio" && {_container isKindOf "CAManBase"}) then {
+		if (_item == "ItemRadio") then {
 			[player, _container] remoteExecCall ["EOT_fnc_requestRadioChannels", 2];
+			// Another one in the same place may be old news by now
+			[missionNamespace getVariable ["EOT_openHolders", []]] call EOT_fnc_askAboutRadios;
 		};
 	}];
-	// Hands in cuffs do not open bags
+	player addEventHandler ["Put", {
+		params ["", "_container", "_item"];
+		if (_item == "ItemRadio") then {
+			[player, _container] remoteExecCall ["EOT_fnc_requestStoreRadio", 2];
+		};
+	}];
 	player addEventHandler ["InventoryOpened", {
+		params ["", "_opened", ["_ground", objNull]];
+		if (!EOT_isCuffed) then {
+			[[_opened, _ground]] call EOT_fnc_askAboutRadios;
+			[] spawn EOT_fnc_watchInventory;
+		};
+		// Hands in cuffs do not open bags
 		EOT_isCuffed
 	}];
 	addMissionEventHandler ["Loaded", {
@@ -69,7 +82,7 @@ EOT_fnc_initInput = {
 	}];
 };
 
-// The first verb of a key that can be used now. DIK codes: 35 H, 18 E, 20 T, 19 R, 50 M, 24 O, 23 I, 45 X, 2 to 5 the numbers
+// The first verb of a key that can be used now. DIK codes: 35 H, 18 E, 20 T, 50 M, 24 O, 23 I, 45 X, 2 to 5 the numbers
 EOT_fnc_onKeyDown = {
 	params ["", "_key", "_isShift", "_isControl", "_isAlt"];
 	if (_isAlt) exitWith {
@@ -79,7 +92,6 @@ EOT_fnc_onKeyDown = {
 		case (_isControl && _isShift): {
 			switch (_key) do {
 				case 20: {["tune"]};
-				case 19: {["scan"]};
 				case 50: {["mode"]};
 				case 24: {["radio"]};
 				case 23: {["carry"]};

@@ -19,6 +19,7 @@ EOT_fnc_moveCargo = {
 	{
 		_to addBackpackCargoGlobal [_x, _bagCounts # _forEachIndex];
 	} forEach _bags;
+	[_to, _from getVariable ["EOT_storedChannels", []]] call EOT_fnc_storeChannels;
 	[_from] call EOT_fnc_emptyCargo;
 };
 
@@ -28,6 +29,7 @@ EOT_fnc_emptyCargo = {
 	clearMagazineCargoGlobal _container;
 	clearItemCargoGlobal _container;
 	clearBackpackCargoGlobal _container;
+	_container setVariable ["EOT_storedChannels", nil];
 };
 
 /* Where the things go at the arrest: into the locker if the jailhouse is next door, and into a pile at his

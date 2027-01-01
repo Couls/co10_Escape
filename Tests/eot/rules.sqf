@@ -1,4 +1,5 @@
-/* Rules of Escape 2.0 that need no world: numbers and states in, numbers and states out. Runs in SQF-VM
+/* Rules of Escape 2.0 that need no world: numbers and states in, numbers and states out. Runs in SQF-VM["trouble_fades", ([1, 0] call EOT_fnc_heatLevel) == 1 && {([1, 1300] call EOT_fnc_heatLevel) == 0} && {([3, 0] call EOT_fnc_heatLevel) == 2}] call _check;
+
    with Tests/eot/run_rules.sh, and in the game together with probes.sqf. Expected values come from the
    specification. */
 if (isNil "EOT_gridSize") then {
@@ -6,7 +7,7 @@ if (isNil "EOT_gridSize") then {
 	{
 		call compile preprocessFileLineNumbers _x;
 	} forEach [
-		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioChatter.sqf",
+		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioNets.sqf", "EOT\Radio\fn_radioChatter.sqf",
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
@@ -107,7 +108,6 @@ private _road = [[[0, 0, 0], [20, 0, 0], 6]];
 ["new_places_stop_at_the_target", count ([[["a", 1, false], ["b", 2, false], ["c", 3, false]], [350, 500], [2, 3]] call EOT_fnc_chooseAwake) == 2] call _check;
 ["farthest_place_is_dropped_first", ([[["d", 100, true], ["c", 200, true], ["b", 300, true], ["a", 400, true]], [350, 500], [2, 3]] call EOT_fnc_chooseAwake) isEqualTo ["d", "c", "b"]] call _check;
 ["one_hub_for_each_district", count ([[[[100, 100, 0], 0, "RECTANGLE", [30, 30]], [[200, 100, 0], 0, "RECTANGLE", [90, 30]], [[3100, 100, 0], 0, "RECTANGLE", [10, 10]]]] call EOT_fnc_groupDistricts) == 2] call _check;
-["trouble_fades", ([1, 0] call EOT_fnc_heatLevel) == 1 && {([1, 1300] call EOT_fnc_heatLevel) == 0} && {([3, 0] call EOT_fnc_heatLevel) == 2}] call _check;
 
 // --- Shops, jobs and tasks ---
 ["wanted_customer_is_sent_away", ([true, false, true] call EOT_fnc_shopAnswer) == "REFUSED"] call _check;
@@ -219,8 +219,17 @@ private _sideLength = {
 ["unaware_squad_wonders_about_the_noise", ([15, true, false] call EOT_fnc_judgeClick) == "CLICK"] call _check;
 
 // --- Channels ---
-["scan_names_only_known_channels", ([[[47, "Local Watch", 3], [61, "Sector Command", 5]], [47]] call EOT_fnc_splitCarriers) isEqualTo [[[47, "Local Watch", 3]], 1]] call _check;
-["scan_without_a_clue_gives_no_number", ([[[61, "Sector Command", 5]], []] call EOT_fnc_splitCarriers) isEqualTo [[], 1]] call _check;
+private _nets = call EOT_fnc_createNets;
+private _oldChannel = (_nets get "LOCAL") get "channel";
+["every_net_has_the_same_channel", (values _nets) findIf {(_x get "channel") != _oldChannel} < 0] call _check;
+private _listener = createHashMapFromArray [["channel", _oldChannel], ["knownChannels", [_oldChannel, 95]]];
+[_nets, [_listener], 99] call EOT_fnc_changeChannel;
+["the_whole_army_changes_together", (values _nets) findIf {(_x get "channel") != 99} < 0] call _check;
+["old_radio_stays_on_the_dead_channel", (_listener get "channel") == _oldChannel && {(_listener get "knownChannels") isEqualTo [95]}] call _check;
+["fresh_radio_is_news", [[47], [], 47] call EOT_fnc_isFreshRadio && {[[12, 47], [12], 47] call EOT_fnc_isFreshRadio}] call _check;
+["known_channel_is_no_news", !([[47], [47], 47] call EOT_fnc_isFreshRadio)] call _check;
+["radio_from_before_the_change_is_no_news", !([[12], [47], 47] call EOT_fnc_isFreshRadio) && {!([[12], [], 47] call EOT_fnc_isFreshRadio)}] call _check;
+["body_without_a_radio_is_no_news", !([[], [], 47] call EOT_fnc_isFreshRadio)] call _check;
 
 // --- What is known, and what is on the map ---
 ["hearsay_is_marked_as_such", (["AIR", "unconfirmed", "Aircraft"] call EOT_fnc_markLook) isEqualTo ["c_air", "ColorOrange", "Aircraft?"]] call _check;

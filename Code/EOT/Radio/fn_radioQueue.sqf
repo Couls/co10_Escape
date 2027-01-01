@@ -58,9 +58,6 @@ EOT_fnc_startTransmission = {
 	_transmission set ["startedAt", time];
 	_transmission set ["seenAt", time];
 	(EOT_radio get "transmitting") pushBack _transmission;
-	private _net = (EOT_radio get "nets") get (_transmission get "net");
-	_net set ["lastCarrier", time];
-	_net set ["lastSpeaker", [_transmission] call EOT_fnc_speakerPosition];
 
 	private _speaker = _transmission get "speaker";
 	if (!isNull _speaker) then {

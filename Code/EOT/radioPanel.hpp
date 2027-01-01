@@ -242,20 +242,10 @@ class EOT_RadioPanel
 			idc = 7205;
 			x = "safezoneX + 0.712 * safezoneW";
 			y = "safezoneY + 0.450 * safezoneH";
-			w = "0.109 * safezoneW";
+			w = "0.226 * safezoneW";
 			h = "0.034 * safezoneH";
 			text = "TUNE";
 			action = "call EOT_fnc_pressTune";
-		};
-		class Scan: EOT_PanelButton
-		{
-			idc = 7206;
-			x = "safezoneX + 0.829 * safezoneW";
-			y = "safezoneY + 0.450 * safezoneH";
-			w = "0.109 * safezoneW";
-			h = "0.034 * safezoneH";
-			text = "SCAN";
-			action = "['scan', 'panel'] call EOT_fnc_useVerb";
 		};
 		class Earpiece: EOT_PanelButton
 		{
