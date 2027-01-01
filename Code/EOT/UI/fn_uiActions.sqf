@@ -19,7 +19,7 @@ EOT_fnc_createVerbs = {
 		["sidearm", ["Take his weapon", "", 25, {call EOT_fnc_canGrabWeapon}, {[player] remoteExecCall ["EOT_fnc_requestSidearm", 2]}]],
 		["deal", ["Talk or use >", "Ctrl+E", 9, {call EOT_fnc_canDeal}, {[player] remoteExecCall ["EOT_fnc_requestService", 2]}]],
 		["carry", ["What you carry >", "Ctrl+Shift+I", 5, {!isNil "A3E_EscapeHasStarted" && {call EOT_fnc_isFree || {["CHECK"] call EOT_fnc_isCustodyPhase}}}, {["CARRY"] call EOT_fnc_openPage}]],
-		["inspect", ["Look at the vehicle", "Ctrl+E", 8, {!isNull (call EOT_fnc_vehicleInView)}, {[call EOT_fnc_vehicleInView] call EOT_fnc_inspectVehicle}]],
+		["inspect", ["Check the plate", "Ctrl+E", 8, {!isNull (call EOT_fnc_vehicleInView)}, {[call EOT_fnc_vehicleInView] call EOT_fnc_inspectVehicle}]],
 		["radio", ["Radio >", "Ctrl+Shift+O", 6, {call EOT_fnc_canOpenRadio}, {call EOT_fnc_openRadioPanel}]],
 		["tune", ["", "", 0, {[player] call EOT_fnc_hasRadio}, {[player] remoteExecCall ["EOT_fnc_requestTune", 2]}]],
 		["scan", ["", "", 0, {[player] call EOT_fnc_hasRadio}, {[player] remoteExecCall ["EOT_fnc_requestScan", 2]}]],
@@ -61,9 +61,7 @@ EOT_fnc_vehicleInView = {
 // Plain facts. Whether the enemy is looking for it is for the player to work out
 EOT_fnc_inspectVehicle = {
 	params ["_vehicle"];
-	if (!isNull _vehicle) then {
-		[[_vehicle] call EOT_fnc_describeVehicle] call EOT_fnc_inform;
-	};
+	[_vehicle] call EOT_fnc_showPlate;
 };
 
 EOT_fnc_canCallPickup = {

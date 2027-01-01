@@ -114,7 +114,7 @@ class CfgRemoteExec
 };
 
 class RscTitles {
-	titles[] = {HSC_View, EOT_RadioStrip, EOT_GuardStrip};
+	titles[] = {HSC_View, EOT_RadioStrip, EOT_GuardStrip, EOT_PlateCard};
 	#include "EOT\ui.hpp"
 	class HSC_View {
 			idd = 620000;

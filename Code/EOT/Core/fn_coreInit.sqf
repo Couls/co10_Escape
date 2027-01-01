@@ -60,6 +60,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_uiHolds,
 	EOT_fnc_uiRadioPanel,
 	EOT_fnc_uiDrawer,
+	EOT_fnc_uiPlate,
 	EOT_fnc_uiInput
 ];
 
@@ -130,7 +131,10 @@ EOT_fnc_startServer = {
 		[1, {call EOT_fnc_observePlayers}] call EOT_fnc_repeat;
 		[1, {call EOT_fnc_updateCustody}] call EOT_fnc_repeat;
 		[2, {call EOT_fnc_updateExits}] call EOT_fnc_repeat;
-		[10, {call EOT_fnc_updateSites}] call EOT_fnc_repeat;
+		[10, {
+			call EOT_fnc_updateSites;
+			call EOT_fnc_stampPlates;
+		}] call EOT_fnc_repeat;
 		[1, {
 			call EOT_fnc_updateTasks;
 			call EOT_fnc_updateLines;

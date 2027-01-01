@@ -26,6 +26,11 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Pockets: part-used magazines keep their rounds, and nothing disappears.
 - [ ] Changing while a guard watches does not fool him. Changing out of sight does.
 
+**Licence plates**
+- [ ] Ctrl+E at a car opens the card with its plate: white with a blue band for civilians, green for the army. The number fits
+      the plate at every interface size, and is the same as on the bumper, also for a second player.
+- [ ] Steal a car in view of a guard, hear the report, and look at the plate: the card says that you have heard it.
+
 **Radio messages**
 - [ ] The strip sits above the squad bar and is readable at your interface size. Five bars, never a fraction.
 - [ ] The click is quieter than your own footsteps. If not, lower `EOT_squelchVolume`.

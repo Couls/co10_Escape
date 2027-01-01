@@ -111,7 +111,7 @@ Each step has its call: at the door, going upstairs, "He's in here!", clear or b
 
 **LAMBS Danger** is optional. Its squad tactics stay off, because every squad has one boss, and so does its radio. What its soldiers do by themselves stays on, except while they carry out one of the tactics above. Squads also call out when one of them panics, runs away or checks a body, which LAMBS reports to other scripts. The ideas for the tactics came from LAMBS, the code didn't.
 
-**Disguise.** What guards remember is clothes, faces and vehicles, not you. A change of clothes only fools those who didn't see it. A wanted vehicle stays wanted for 20 to 30 minutes.
+**Disguise.** What guards remember is clothes, faces and vehicles, not you. A change of clothes only fools those who didn't see it. A wanted vehicle stays wanted for 20 to 30 minutes. Look at a vehicle to see its licence plate, and whether your radio has mentioned it. The number on the bumper is the same one.
 
 **Custody.** Arrest comes after a challenge, and an ID check can still get you out of it. A jailhouse within 150 m is walked to, with the guard behind you. For one farther away a vehicle comes. With a free teammate within a kilometre it drives the whole way, so that he can stop it, and otherwise the ride is cut short. Loosening the cuffs takes 24 seconds in which no guard looks, one for each notch of the circle. The notches stay when you stop, so you can leave the last one for the right moment. If teammates within 150 m start a fight, it goes five times as fast. A free teammate next to you cuts them off in two seconds.
 

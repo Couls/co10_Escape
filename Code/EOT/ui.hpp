@@ -171,3 +171,80 @@ class EOT_GuardStrip
 		};
 	};
 };
+// The plate of a vehicle and what there is to say about it. The plate has the proportions of a real one, 520 to 112
+class EOT_PlateCard
+{
+	idd = -1;
+	duration = 1e6;
+	fadeIn = 0.1;
+	fadeOut = 0.3;
+	onLoad = "uiNamespace setVariable ['EOT_PlateCard', _this select 0]";
+	onUnload = "uiNamespace setVariable ['EOT_PlateCard', displayNull]";
+	class controls
+	{
+		class Edge: EOT_StripText
+		{
+			x = "safezoneX + 0.958 * safezoneW - 0.328 * safezoneH";
+			y = "safezoneY + 0.300 * safezoneH";
+			w = "0.328 * safezoneH";
+			h = "0.004 * safezoneH";
+			colorBackground[] = {0.88, 0.69, 0.31, 1};
+		};
+		class Background: EOT_StripText
+		{
+			x = "safezoneX + 0.958 * safezoneW - 0.328 * safezoneH";
+			y = "safezoneY + 0.304 * safezoneH";
+			w = "0.328 * safezoneH";
+			h = "0.252 * safezoneH";
+			colorBackground[] = {0.051, 0.059, 0.047, 1};
+		};
+		class Title: EOT_StripText
+		{
+			x = "safezoneX + 0.958 * safezoneW - 0.317 * safezoneH";
+			y = "safezoneY + 0.310 * safezoneH";
+			w = "0.306 * safezoneH";
+			colorText[] = {0.88, 0.69, 0.31, 1};
+			text = "LICENCE PLATE";
+		};
+		class Plate: EOT_StripText
+		{
+			idc = 7401;
+			style = 48;
+			x = "safezoneX + 0.958 * safezoneW - 0.317 * safezoneH";
+			y = "safezoneY + 0.342 * safezoneH";
+			w = "0.306 * safezoneH";
+			h = "0.088 * safezoneH";
+			colorText[] = {1, 1, 1, 1};
+			shadow = 0;
+		};
+		class CivilianNumber: EOT_StripText
+		{
+			idc = 7402;
+			style = 2;
+			font = "PuristaBold";
+			sizeEx = "0.092 * safezoneH";
+			x = "safezoneX + 0.958 * safezoneW - 0.289 * safezoneH";
+			y = "safezoneY + 0.342 * safezoneH";
+			w = "0.278 * safezoneH";
+			h = "0.088 * safezoneH";
+			colorText[] = {0.07, 0.07, 0.07, 1};
+			shadow = 0;
+		};
+		class ArmyNumber: CivilianNumber
+		{
+			idc = 7403;
+			x = "safezoneX + 0.958 * safezoneW - 0.317 * safezoneH";
+			w = "0.306 * safezoneH";
+			colorText[] = {0.91, 0.91, 0.84, 1};
+		};
+		class Facts: EOT_StripMessage
+		{
+			idc = 7404;
+			size = "0.024 * safezoneH";
+			x = "safezoneX + 0.958 * safezoneW - 0.317 * safezoneH";
+			y = "safezoneY + 0.446 * safezoneH";
+			w = "0.306 * safezoneH";
+			h = "0.106 * safezoneH";
+		};
+	};
+};

@@ -49,6 +49,8 @@ EOT_runnerLifetime = 165;              // seconds of a runner alert
 EOT_runnerRadius = [120, 1.75, 500];   // metres at first, metres more per second, metres at most
 EOT_breakoutLifetime = 1200;           // seconds that a missing-prisoner check lasts
 EOT_breakoutRadius = 1500;             // metres around the jailhouse in which guards check people
+EOT_stampRange = 250;                  // metres from a player at which vehicles get the plate that the radio knows
+EOT_plateTime = 10;                    // seconds that the card with a plate stays open
 EOT_plateDistance = 18;                // metres at which a number plate can be read
 // Which alerts are forgotten first when there are too many
 EOT_alertPriority = createHashMapFromArray [["SIGHTING", 1], ["MISSED", 2], ["VEHICLE", 3], ["RUNNER", 4], ["BREAKOUT", 5]];

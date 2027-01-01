@@ -15,6 +15,7 @@ EOT_fnc_receiveIntercept = {
 	EOT_receivedCalls = _received;
 
 	call EOT_fnc_playSquelch;
+	[_text] call EOT_fnc_rememberHeard;
 	[_netName, _channel, _callIndex, _text, _bars, _origin, _mode, _isUrgent] call EOT_fnc_showRadio;
 	[_channel, _netName, _bars] call EOT_fnc_noteChannel;
 	private _recent = EOT_receiver get "recent";
