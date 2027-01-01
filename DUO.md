@@ -13,6 +13,13 @@ A fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape) on Altis, b
 
 **Squads have roles.** One follows your trail, one gets ahead of you and lies in wait, one sweeps the other side. They search likely hiding places, not your real position.
 
+**Helicopters and trucks come because of you, not on a timer.** When somebody has seen you and lives to report it, the commander calls for help. The more alarmed the enemy is, the heavier the help: a drone or a truck of soldiers first, then a search helicopter, a squad dropped ahead of you or an armoured vehicle. They search where the enemy thinks you are, follow new reports and go home when the trail is cold. Shoot one down and that kind stays away for half an hour.
+
+- Aircrews can really spot you, but only in clear view. Lying down, keeping still, staying under trees and moving at night all help.
+- Attack helicopters come only at the highest alert and never in the first half hour. The lobby setting "Attack helicopters" can limit them to teams of four or more, or turn them off.
+- Now and then an aircraft passes on a routine flight, or a civilian car turns out to be full of enemies.
+- Nobody reports a player who is down.
+
 **Squads fight as squads.** Part of a squad pins you while the rest goes round the side that hides them best. Small squads team up. A beaten squad throws smoke, falls back and joins another.
 
 **Clever does not mean deadly.** Aim and tactics are set separately, so a higher difficulty does not turn everyone into a sniper.
