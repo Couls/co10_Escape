@@ -70,6 +70,14 @@ private _noteState = {
 	(format ["%1 alert=%2 contacts=%3 enemies=%4 fps=%5 shots=%6 :: %7", _stage, round DUO_alert, count DUO_contacts, _enemyCount, round diag_fps, DUO_test_shots, _squadStates joinString "  "]) call DUO_test_note;
 };
 
+DUO_test_recordSighting = A3E_fnc_recordSighting;
+A3E_fnc_recordSighting = {
+	params ["_reporter", "_reported"];
+	private _view = [_reporter, "VIEW"] checkVisibility [eyePos _reporter, eyePos _reported];
+	(format ["reported by %1, %2 m away, view=%3, knowledge=%4", typeOf _reporter, round (_reporter distance _reported), _view toFixed 1, (group _reporter) knowsAbout (vehicle _reported)]) call DUO_test_note;
+	_this call DUO_test_recordSighting;
+};
+
 if (DUO_test_phase != "fight") then {
 	call compile preprocessFileLineNumbers "Tests\hearing.sqf";
 

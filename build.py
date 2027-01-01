@@ -151,7 +151,7 @@ def parse_arguments():
     parser.add_argument("--only", default="")
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--dir", action="store_true")
-    parser.add_argument("--test", nargs="?", const="all", choices=["all", "fight", "down", "scale", "support", "vehicles", "routine", "host"])
+    parser.add_argument("--test", nargs="?", const="all", choices=["all", "fight", "down", "scale", "support", "vehicles", "routine", "zones", "civilians", "extraction", "world", "health", "host"])
     return parser.parse_args()
 
 
