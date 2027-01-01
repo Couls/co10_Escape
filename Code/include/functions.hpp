@@ -409,6 +409,7 @@ class CfgFunctions
 			file = "EOT\Operations";
 			class opsSites {};
 			class opsLeads {};
+			class opsMap {};
 			class opsPickup {};
 			class opsExits {};
 			class opsContacts {};

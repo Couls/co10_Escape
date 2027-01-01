@@ -272,6 +272,11 @@ EOT_fnc_reportSilence = {
 		["isBase", true],
 		["side", _side],
 		["position", [_position] call EOT_fnc_quantizePosition],
+		["post", _position],
+		["onHeard", {
+			params ["_transmission"];
+			[_transmission get "post", "Radio"] call EOT_fnc_revealPostAt;
+		}],
 		["onSent", {
 			params ["_transmission"];
 			["MISSED", _transmission get "position", 0, 300, 600, createHashMapFromArray [["side", _transmission get "side"]]] call EOT_fnc_raiseAlert;

@@ -133,7 +133,7 @@ EOT_fnc_takeJob = {
 			[_player, "He waits next to the shop. Stop a vehicle with a free seat beside him."] call EOT_fnc_informPlayer;
 		};
 	};
-	["TOWN", "Work", _target get "place", format ["%1. %2 euros, within %3 minutes.", _job get "label", _job get "pay", round (_duration / 60)], "taken"] call EOT_fnc_addLead;
+	["TOWN", "Work", _target get "place", format ["%1. %2 euros, within %3 minutes.", _job get "label", _job get "pay", round (_duration / 60)], "taken", [_id, _target get "position", "Work"]] call EOT_fnc_addLead;
 };
 
 EOT_fnc_handOver = {
@@ -160,6 +160,7 @@ EOT_fnc_dropCargo = {
 EOT_fnc_finishJob = {
 	params ["_player", "_job"];
 	_job set ["state", "DONE"];
+	[_job get "id"] call EOT_fnc_removeMark;
 	[_job] call EOT_fnc_dropCargo;
 	[_player, _job get "pay"] call EOT_fnc_changeCash;
 	private _target = EOT_hubs get (_job get "target");
@@ -181,7 +182,7 @@ EOT_fnc_failJob = {
 	};
 	private _target = EOT_hubs get (_job get "target");
 	[(EOT_hubs get (_job get "origin")) get "position", -1] call EOT_fnc_changeReputation;
-	["TOWN", "Work", _target get "place", format ["%1: %2", _job get "label", _reason], "closed"] call EOT_fnc_addLead;
+	["TOWN", "Work", _target get "place", format ["%1: %2", _job get "label", _reason], "closed", [_job get "id", _target get "position", "Work"]] call EOT_fnc_addLead;
 };
 
 EOT_fnc_playerById = {

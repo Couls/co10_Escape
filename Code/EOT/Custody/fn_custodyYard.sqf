@@ -568,7 +568,9 @@ EOT_fnc_viewInmate = {
 	};
 	private _isEnlisted = _service get "isEnlisted";
 	private _isInside = (_player getVariable ["EOT_custody", ""]) == "YARD";
+	private _hasTalked = _service getOrDefault ["hasTalked", false];
 	private _rows = [
+		["NEWS", "What do people say outside?", ["", "he has told you"] select _hasTalked, !_hasTalked],
 		["ENLIST", "Run with me when I go", ["", "he is in"] select _isEnlisted, !_isEnlisted],
 		["DISTRACT", "Keep the guard busy for a moment", "", (_service get "temper") != "OPPORTUNIST"],
 		["TOOL", "Do you have something heavy?", "", _isInside && {(_service get "temper") == "WILLING"}],
@@ -583,6 +585,12 @@ EOT_fnc_useInmate = {
 	private _inmate = _service get "object";
 	private _isInformant = (_service get "temper") == "INFORMANT";
 	switch (_row) do {
+		case "NEWS": {
+			_service set ["hasTalked", true];
+			if !([getPosATL _player, "Talk in the yard"] call EOT_fnc_tellNews) then {
+				[_player, "Nothing that you don't know already."] call EOT_fnc_informPlayer;
+			};
+		};
 		case "ENLIST": {
 			_service set ["isEnlisted", true];
 			if (_isInformant) then {

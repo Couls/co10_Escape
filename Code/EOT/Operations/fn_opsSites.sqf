@@ -235,7 +235,15 @@ EOT_fnc_updateVessel = {
 	private _place = [_vessel get "mooring"] call EOT_fnc_describePlace;
 	if (!alive _boat || {!alive _pilot}) exitWith {
 		_vessel set ["state", "OVER"];
-		["SEA", "Seen from the shore", _place, "The scheduled boat will not sail. Its pilot is gone.", "closed"] call EOT_fnc_addLead;
+		if (_vessel getOrDefault ["isHeard", false]) then {
+			["SEA", "Harbour talk", _place, "The boat with the pilot will not sail. He is gone.", "closed", [_vessel] call EOT_fnc_markOfVessel] call EOT_fnc_addLead;
+		};
+	};
+	private _isSeen = !(_vessel getOrDefault ["isHeard", false]) && {[_boat, _players] call EOT_fnc_isSeenByPlayers};
+	if (_isSeen && {(_vessel get "state") == "MOORED"}) then {
+		_vessel set ["isHeard", true];
+		private _text = format ["A small boat with its pilot on board. He waits for the time to sail, heading %1.", [_vessel get "lane"] call EOT_fnc_compassName];
+		["SEA", "Own eyes", _place, _text, "observed", [_vessel] call EOT_fnc_markOfVessel] call EOT_fnc_addLead;
 	};
 
 	if ((_vessel get "state") == "MOORED") exitWith {
@@ -250,12 +258,17 @@ EOT_fnc_updateVessel = {
 			_vessel set ["hadPlayers", _players findIf {_x in _boat} >= 0];
 			_pilot enableAI "MOVE";
 			_boat setFuel 1;
+			["VESSEL"] call EOT_fnc_removeMark;
 			(group _pilot) setBehaviour "CARELESS";
 			_pilot doMove ((_vessel get "mooring") getPos [6000, _vessel get "lane"]);
 			private _text = format ["The boat %1 has cast off.", _place];
 			["OPS", objNull, _text, createHashMapFromArray [
 				["isBase", true],
-				["lead", ["SEA", "Radio", _place, _text, "departed"]]
+				["place", _place],
+				["onHeard", {
+					params ["_transmission"];
+					["SEA", "Radio", _transmission get "place", _transmission get "text", "departed"] call EOT_fnc_addLead;
+				}]
 			]] call EOT_fnc_transmit;
 		};
 	};
@@ -269,7 +282,9 @@ EOT_fnc_updateVessel = {
 			_vessel set ["sailing", 2];
 			_vessel set ["sailAt", time + (EOT_sailingWindow call EOT_fnc_randomBetween)];
 			call EOT_fnc_moorVessel;
-			["SEA", "Harbour talk", _place, "The boat is back. It sails once more in about an hour.", "unconfirmed"] call EOT_fnc_addLead;
+			if (_vessel getOrDefault ["isHeard", false]) then {
+				["SEA", "Harbour talk", _place, "The boat is back. It sails once more in about an hour.", "unconfirmed", [_vessel] call EOT_fnc_markOfVessel] call EOT_fnc_addLead;
+			};
 		} else {
 			_vessel set ["state", "OVER"];
 		};
@@ -280,6 +295,9 @@ EOT_fnc_updateVessel = {
 EOT_fnc_robVessel = {
 	params ["_vessel", "_pilot", "_boat"];
 	_vessel set ["state", "OVER"];
+	if (_vessel isEqualTo (EOT_ops getOrDefault ["vessel", createHashMap])) then {
+		["VESSEL"] call EOT_fnc_removeMark;
+	};
 	_pilot enableAI "MOVE";
 	private _flee = {
 		params ["_pilot"];
@@ -345,17 +363,25 @@ EOT_fnc_updateOpportunity = {
 	private _place = [_opportunity get "position"] call EOT_fnc_describePlace;
 	if (!alive _asset) exitWith {
 		_opportunity set ["state", "CLOSED"];
-		[_opportunity get "kind", "Own eyes", _place, (_opportunity get "label") + " is no use any more. What was there is wrecked.", "closed"] call EOT_fnc_addLead;
+		if (_opportunity getOrDefault ["isHeard", false]) then {
+			[_opportunity get "kind", "Talk in the street", _place, (_opportunity get "label") + " is no use any more. What was there is wrecked.", "closed", [_opportunity] call EOT_fnc_markOfOpportunity] call EOT_fnc_addLead;
+		};
 	};
 	if (_opportunity get "isObserved") exitWith {};
-	private _observer = (call A3E_fnc_GetPlayers) findIf {
-		(_x distance _asset) < 250 && {[_x, _asset] call EOT_fnc_hasSightline}
-	};
-	if (_observer >= 0) then {
+	if ([_asset, call A3E_fnc_GetPlayers] call EOT_fnc_isSeenByPlayers) then {
 		_opportunity set ["isObserved", true];
-		private _text = format ["%1: %2, fuel for part of a tank. It is guarded.", _opportunity get "label", getText (configOf _asset >> "displayName")];
-		[_opportunity get "kind", "Own eyes", _place, _text, "observed"] call EOT_fnc_addLead;
+		_opportunity set ["isHeard", true];
+		private _heading = [_opportunity get "corridor"] call EOT_fnc_compassName;
+		private _text = format ["%1: %2, fuel for part of a tank. It is guarded. The open sea is closest to the %3.", _opportunity get "label", getText (configOf _asset >> "displayName"), _heading];
+		[_opportunity get "kind", "Own eyes", _place, _text, "observed", [_opportunity] call EOT_fnc_markOfOpportunity] call EOT_fnc_addLead;
 	};
+};
+
+EOT_fnc_isSeenByPlayers = {
+	params ["_thing", "_players"];
+	_players findIf {
+		(_x distance _thing) < 250 && {[_x, _thing] call EOT_fnc_hasSightline}
+	} >= 0
 };
 
 // Nothing flies, nothing floats, and nobody can call for help: one unguarded boat turns up as a rumour
@@ -371,5 +397,8 @@ EOT_fnc_offerRecovery = {
 	(_harbours # 0) params ["_mooring", "_lane"];
 	["RECOVERY", _mooring, _lane, false] call EOT_fnc_createHarbour;
 	private _place = [_mooring] call EOT_fnc_describePlace;
-	["SEA", "A note from the resistance", _place, format ["A fisherman has left his boat at the shore %1. He does not want to know who takes it.", _place], "unconfirmed"] call EOT_fnc_addLead;
+	private _opportunity = (EOT_ops get "opportunities") get "RECOVERY";
+	_opportunity set ["isHeard", true];
+	private _text = format ["A fisherman has left his boat at the shore %1. He does not want to know who takes it. Head %2.", _place, [_lane] call EOT_fnc_compassName];
+	["SEA", "A note from the resistance", _place, _text, "unconfirmed", [_opportunity] call EOT_fnc_markOfOpportunity] call EOT_fnc_addLead;
 };

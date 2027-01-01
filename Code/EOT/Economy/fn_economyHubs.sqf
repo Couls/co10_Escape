@@ -107,7 +107,6 @@ EOT_fnc_addHub = {
 		["unlockedUntil", -1],
 		["isReporting", false],
 		["leftAt", time],
-		["isNoticed", false],
 		["pumps", []],
 		["tank", 0],
 		["powerAt", time]
@@ -222,7 +221,6 @@ EOT_fnc_updateHubs = {
 	{
 		if (_y get "isAwake") then {
 			[_y] call EOT_fnc_updatePower;
-			[_y, _players] call EOT_fnc_noticeHub;
 		};
 		if (_y get "hasPeople") then {
 			[_y] call EOT_fnc_watchClerk;
@@ -265,6 +263,10 @@ EOT_fnc_planHub = {
 		["PHONE", 12, 40, 0.7],
 		["VAN", 16, 60, 3.5]
 	];
+	// From now on it is known where in the town the shop is
+	if ("COUNTER" in _plan && {(_hub get "pumps") isEqualTo []}) then {
+		([_hub get "id"] call EOT_fnc_markName) setMarkerPos ((_plan get "COUNTER") # 0);
+	};
 	_plan
 };
 
@@ -433,20 +435,6 @@ EOT_fnc_isHubOpen = {
 	params ["_hub"];
 	private _clerk = _hub get "clerk";
 	alive _clerk && {lifeState _clerk != "INCAPACITATED"} && {time > (_hub get "closedUntil")}
-};
-
-// Who sees the sign learns about the place. Until then it is on no map and in no diary
-EOT_fnc_noticeHub = {
-	params ["_hub", "_players"];
-	private _sign = _hub getOrDefault ["sign", objNull];
-	if (_hub get "isNoticed" || {isNull _sign}) exitWith {};
-	private _isSeen = _players findIf {
-		(_x distance _sign) < 60 && {[_x, _sign] call EOT_fnc_hasSightline}
-	} >= 0;
-	if (!_isSeen) exitWith {};
-	_hub set ["isNoticed", true];
-	private _offer = ["A shop with work on the board.", "A fuel station with a small shop."] select ((_hub get "pumps") isNotEqualTo []);
-	["TOWN", "Own eyes", _hub get "place", _offer, "observed"] call EOT_fnc_addLead;
 };
 
 // --- Calls for help ---

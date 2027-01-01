@@ -219,4 +219,10 @@ private _sideLength = {
 // --- Channels ---
 ["scan_names_only_known_channels", ([[[47, "Local Watch", 3], [61, "Sector Command", 5]], [47]] call EOT_fnc_splitCarriers) isEqualTo [[[47, "Local Watch", 3]], 1]] call _check;
 ["scan_without_a_clue_gives_no_number", ([[[61, "Sector Command", 5]], []] call EOT_fnc_splitCarriers) isEqualTo [[], 1]] call _check;
+
+// --- What is known, and what is on the map ---
+["hearsay_is_marked_as_such", (["AIR", "unconfirmed", "Aircraft"] call EOT_fnc_markLook) isEqualTo ["c_air", "ColorOrange", "Aircraft?"]] call _check;
+["what_was_seen_is_marked_as_sure", (["SEA", "observed", "Boat"] call EOT_fnc_markLook) isEqualTo ["c_ship", "ColorGreen", "Boat"]] call _check;
+private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHashMapFromArray [["id", 2], ["state", "CLOSED"]], createHashMapFromArray [["id", 3], ["state", "OPEN"], ["isHeard", true]]];
+["rumours_are_about_what_is_new_and_possible", (([_ways, ["OPEN"]] call EOT_fnc_selectUnheard) apply {_x get "id"}) isEqualTo [1]] call _check;
 diag_log "EOT_RULE|DONE|";

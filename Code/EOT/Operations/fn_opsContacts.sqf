@@ -76,7 +76,6 @@ EOT_fnc_createContacts = {
 		} forEach _places;
 	} forEach [["RESISTANCE", EOT_contactCounts # 1], ["FENCE", EOT_contactCounts # 2]];
 	diag_log format ["Escape 2.0: %1 contacts.", count EOT_contacts];
-	[A3E_StartPos, "Note in the prison"] call EOT_fnc_revealContact;
 };
 
 EOT_fnc_addContact = {
@@ -90,6 +89,7 @@ EOT_fnc_addContact = {
 		["state", "CLEAN"],
 		["trust", createHashMap],
 		["isRumoured", false],
+		["isMet", false],
 		["person", objNull],
 		["pad", []],
 		["goneAt", -1],
@@ -124,8 +124,27 @@ EOT_fnc_revealContact = {
 	private _contact = _unknown # 0;
 	_contact set ["isRumoured", true];
 	private _place = (EOT_hubs get (_contact get "hub")) get "place";
-	["CONTACT", _source, _place, format ["Ask for %1, away from the main street. They say it is %2.", _contact get "name", EOT_contactWords get (_contact get "kind")], "unconfirmed"] call EOT_fnc_addLead;
+	["CONTACT", _source, _place, format ["Ask for %1, away from the main street. They say it is %2.", _contact get "name", EOT_contactWords get (_contact get "kind")], "unconfirmed", [_contact] call EOT_fnc_markOfContact] call EOT_fnc_addLead;
 	true
+};
+
+EOT_fnc_markOfContact = {
+	params ["_contact"];
+	private _position = (EOT_hubs get (_contact get "hub")) get "position";
+	// His door is only known to those who have been there
+	if (_contact get "isMet" && {(_contact get "pad") isNotEqualTo []}) then {
+		_position = (_contact get "pad") # 0;
+	};
+	[_contact get "id", _position, format ["%1, %2", _contact get "name", EOT_contactWords get (_contact get "kind")]]
+};
+
+EOT_fnc_meetContact = {
+	params ["_contact"];
+	if (_contact get "isMet") exitWith {};
+	_contact set ["isMet", true];
+	_contact set ["isRumoured", true];
+	private _place = (EOT_hubs get (_contact get "hub")) get "place";
+	["CONTACT", "Own eyes", _place, format ["%1 is %2.", _contact get "name", EOT_contactWords get (_contact get "kind")], "observed", [_contact] call EOT_fnc_markOfContact] call EOT_fnc_addLead;
 };
 
 // --- Trust ---
@@ -166,7 +185,7 @@ EOT_fnc_loseContact = {
 	_contact set ["goneAt", time];
 	private _place = (EOT_hubs get (_contact get "hub")) get "place";
 	if (_contact get "isRumoured") then {
-		["CONTACT", "Talk in the street", _place, format ["%1 is not there any more. Somebody else may take over.", _contact get "name"], "closed"] call EOT_fnc_addLead;
+		["CONTACT", "Talk in the street", _place, format ["%1 is not there any more. Somebody else may take over.", _contact get "name"], "closed", [_contact] call EOT_fnc_markOfContact] call EOT_fnc_addLead;
 	};
 };
 
@@ -178,6 +197,7 @@ EOT_fnc_replaceContact = {
 	_contact set ["trust", createHashMap];
 	_contact set ["goneAt", -1];
 	_contact set ["isRumoured", false];
+	_contact set ["isMet", false];
 	_contact set ["pad", []];
 };
 
@@ -263,6 +283,7 @@ EOT_fnc_viewContact = {
 	};
 	private _rows = [];
 	if (_answer in ["WARY", "KNOWN", "TRUSTED"]) then {
+		[_contact] call EOT_fnc_meetContact;
 		_rows = switch (_contact get "kind") do {
 			case "SMUGGLER": {[_player, _contact, _trust] call EOT_fnc_listSmuggling};
 			case "RESISTANCE": {[_player, _contact, _trust] call EOT_fnc_listResistance};
@@ -366,8 +387,8 @@ EOT_fnc_useContact = {
 			[_contact, _playerId, 1] call EOT_fnc_changeTrust;
 		};
 		case "RUMOUR": {
-			if !([_hub get "position", _contact get "name"] call EOT_fnc_revealContact) then {
-				call EOT_fnc_readDocuments;
+			if !([_hub get "position", _contact get "name"] call EOT_fnc_tellNews) then {
+				[_player, "He has nothing new."] call EOT_fnc_informPlayer;
 			};
 		};
 		case "HANDOVER": {
@@ -450,7 +471,10 @@ EOT_fnc_openPassage = {
 	};
 	_mooring params ["_position", "_lane"];
 	private _wait = EOT_passageWait call EOT_fnc_randomBetween;
+	EOT_passageCount = (missionNamespace getVariable ["EOT_passageCount", 0]) + 1;
+	private _id = format ["PASSAGE%1", EOT_passageCount];
 	EOT_passages pushBack createHashMapFromArray [
+		["id", _id],
 		["position", _position],
 		["lane", _lane],
 		["sailAt", time + _wait],
@@ -460,7 +484,7 @@ EOT_fnc_openPassage = {
 	];
 	(EOT_ops get "corridors") pushBack [_position, _lane];
 	private _place = [_position] call EOT_fnc_describePlace;
-	["SEA", _contact get "name", _place, format ["A boat waits at the shore %1. It sails in %2 minutes, heading %3, with whoever is on board.", _place, round (_wait / 60), [_lane] call EOT_fnc_compassName], "arranged"] call EOT_fnc_addLead;
+	["SEA", _contact get "name", _place, format ["A boat waits at the shore %1. It sails in %2 minutes, heading %3, with whoever is on board.", _place, round (_wait / 60), [_lane] call EOT_fnc_compassName], "arranged", [_id, _position, "Boat for you"]] call EOT_fnc_addLead;
 
 	if ((_contact get "state") == "COMPROMISED" && {(_contact get "kind") == "SMUGGLER"}) then {
 		["LOCAL", objNull, format ["Our friend says that somebody wants to leave by boat %1. Be there.", _place], createHashMapFromArray [
@@ -494,6 +518,7 @@ EOT_fnc_updatePassages = {
 		private _isMissing = _players findIf {!(_x in _boat) && {(_x distance2D _position) < 120}} >= 0;
 		if ((_passage get "state") == "WAITING" && {[_passage get "sailAt", time, _isMissing] call EOT_fnc_shouldCastOff}) then {
 			_passage set ["state", "GONE"];
+			[_passage get "id"] call EOT_fnc_removeMark;
 			private _pilot = _passage get "pilot";
 			if (_isAboard && {alive _pilot}) then {
 				_boat setFuel 1;

@@ -198,8 +198,8 @@ EOT_fnc_deliverIntercept = {
 				if (_readability == "CLEAR") then {
 					[_state, _transmission] call EOT_fnc_learnCallsign;
 				};
-				if (_readability == "CLEAR" && {"lead" in _transmission}) then {
-					(_transmission get "lead") call EOT_fnc_addLead;
+				if (_readability == "CLEAR" && {"onHeard" in _transmission}) then {
+					[_transmission] call (_transmission get "onHeard");
 				};
 				if ((_state get "radioMode") == "SPEAKER") then {
 					[_listener, _packet, _players, _reached] call EOT_fnc_playOnSpeaker;

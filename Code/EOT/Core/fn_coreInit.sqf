@@ -40,6 +40,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_memoryExposure,
 	EOT_fnc_opsSites,
 	EOT_fnc_opsLeads,
+	EOT_fnc_opsMap,
 	EOT_fnc_opsPickup,
 	EOT_fnc_opsExits,
 	EOT_fnc_opsContacts,
@@ -127,8 +128,8 @@ EOT_fnc_startServer = {
 		call EOT_fnc_createJails;
 		call EOT_fnc_createHubs;
 		call EOT_fnc_createPorts;
-		call EOT_fnc_seedLeads;
 		call EOT_fnc_createContacts;
+		call EOT_fnc_markTowns;
 		[1, {call EOT_fnc_observePlayers}] call EOT_fnc_repeat;
 		[1, {call EOT_fnc_updateCustody}] call EOT_fnc_repeat;
 		[2, {call EOT_fnc_updateExits}] call EOT_fnc_repeat;
@@ -146,6 +147,7 @@ EOT_fnc_startServer = {
 			call EOT_fnc_updateJobs;
 			call EOT_fnc_updatePorts;
 			call EOT_fnc_updateContacts;
+			call EOT_fnc_updateMap;
 			call EOT_fnc_updateJails;
 			call EOT_fnc_updatePatrols;
 		}] call EOT_fnc_repeat;

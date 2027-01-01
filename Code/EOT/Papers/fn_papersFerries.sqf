@@ -108,6 +108,7 @@ EOT_fnc_updatePorts = {
 				[_port] call EOT_fnc_wakePort;
 			};
 		};
+		[_port, _players] call EOT_fnc_noticePort;
 		[_port, _players] call EOT_fnc_updateSailing;
 	} forEach EOT_ports;
 };
@@ -144,6 +145,7 @@ EOT_fnc_wakePort = {
 	private _details = createHashMapFromArray [["port", _port]];
 	[_port, ["Land_CampingTable_small_F", "Land_CampingTable_F"], _deskPad] call EOT_fnc_placePortThing;
 	private _board = [_port, ["Land_Noticeboard_F", "Land_InfoStand_V1_F"], _boardPad] call EOT_fnc_placePortThing;
+	_port set ["board", _board];
 	if (!isNull _board) then {
 		[_board, "TIMETABLE", "Timetable", _details] call EOT_fnc_addService;
 	};
@@ -152,7 +154,18 @@ EOT_fnc_wakePort = {
 	if ((_port get "state") == "MOORED") then {
 		[_port] call EOT_fnc_moorFerry;
 	};
-	["FERRY", "Harbour talk", _port get "place", format ["A ferry sails from here: %1. The timetable is on a board at the shore.", [_port] call EOT_fnc_describeSailing], "unconfirmed"] call EOT_fnc_addLead;
+};
+
+// Who sees the board at the shore knows that a ferry sails from here
+EOT_fnc_noticePort = {
+	params ["_port", "_players"];
+	private _board = _port getOrDefault ["board", objNull];
+	if (isNull _board || {_port getOrDefault ["isSeen", false]}) exitWith {};
+	if ([_board, _players] call EOT_fnc_isSeenByPlayers) then {
+		_port set ["isSeen", true];
+		_port set ["isHeard", true];
+		["FERRY", "Own eyes", _port get "place", format ["A ferry sails from here: %1. The timetable is on the board.", [_port] call EOT_fnc_describeSailing], "observed", [_port] call EOT_fnc_markOfPort] call EOT_fnc_addLead;
+	};
 };
 
 // He is a soldier of the port, stays at his desk and can become a witness like any other
@@ -223,7 +236,10 @@ EOT_fnc_updateSailing = {
 	if ((_port get "state") in ["MOORED", "SAILING"] && {_isLost}) exitWith {
 		_port set ["state", "LOST"];
 		_port set ["sailAt", time + (EOT_sailingWindow # 0)];
-		["FERRY", "Harbour talk", _port get "place", "The ferry does not sail. Tickets stay good for the next one, or for one of another port.", "closed"] call EOT_fnc_addLead;
+		// The port stays on the map, because there will be another ferry
+		if (_port getOrDefault ["isHeard", false]) then {
+			["FERRY", "Harbour talk", _port get "place", "The ferry does not sail. Tickets stay good for the next one, or for one of another port.", "closed"] call EOT_fnc_addLead;
+		};
 	};
 	switch (_port get "state") do {
 		case "MOORED": {

@@ -37,7 +37,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		_guard disableAI "MOVE";
 		_guard
 	};
-	private _isReady = [{!isNil "EOT_jails" && {(EOT_ops get "leads") isNotEqualTo []}}, 60] call _waitFor;
+	private _isReady = [{!isNil "EOT_contacts" && {getMarkerType "EOT_mark_JAIL0" != "" || {EOT_jails isEqualTo []}}}, 60] call _waitFor;
 
 	// --- Start-up ---
 	["core_boot", "escape_systems_ready", _isReady] call _assert;
@@ -56,7 +56,10 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["escape_ops", "boats_float_in_deep_water", _boats findIf {!([_x get "position", EOT_harbourDepth] call EOT_fnc_isDeepWater)} < 0] call _assert;
 	["escape_ops", "six_masts", count (EOT_radio get "masts") == 6, count (EOT_radio get "masts")] call _assert;
 	["escape_ops", "every_centre_has_a_terminal", (EOT_radio get "masts") findIf {isNull (_x get "terminal")} < 0] call _assert;
-	["escape_ops", "a_lead_for_every_way", ["AIR", "SEA", "ALLIED"] findIf {private _kind = _x; (EOT_ops get "leads") findIf {(_x # 0) == _kind} < 0} < 0] call _assert;
+	["escape_ops", "nothing_is_known_at_the_start", (EOT_ops get "leads") isEqualTo [], count (EOT_ops get "leads")] call _assert;
+	["escape_ops", "every_town_is_on_the_map", (keys EOT_hubs) findIf {getMarkerType ("EOT_mark_" + _x) == ""} < 0] call _assert;
+	private _isTold = ["Test"] call EOT_fnc_revealWay;
+	["escape_ops", "papers_tell_about_a_way", _isTold && {count (EOT_ops get "leads") == 1}] call _assert;
 	["escape_ops", "sailing_within_an_hour", ((EOT_ops get "vessel") get "sailAt") - time < EOT_sailingWindow # 1] call _assert;
 	private _mast = (EOT_radio get "masts") # 0;
 	(_mast get "object") setDamage 1;

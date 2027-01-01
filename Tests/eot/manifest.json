@@ -160,7 +160,10 @@
   "squad_in_a_fight_rushes_the_empty_gun",
   "unaware_squad_wonders_about_the_noise",
   "scan_names_only_known_channels",
-  "scan_without_a_clue_gives_no_number"
+  "scan_without_a_clue_gives_no_number",
+  "hearsay_is_marked_as_such",
+  "what_was_seen_is_marked_as_sure",
+  "rumours_are_about_what_is_new_and_possible"
  ],
  "probes": {
   "core_boot": [
@@ -178,7 +181,9 @@
    "boats_float_in_deep_water",
    "six_masts",
    "every_centre_has_a_terminal",
-   "a_lead_for_every_way",
+   "nothing_is_known_at_the_start",
+   "every_town_is_on_the_map",
+   "papers_tell_about_a_way",
    "sailing_within_an_hour",
    "lost_mast_closes_its_terminal",
    "lost_mast_leaves_a_blind_spot",

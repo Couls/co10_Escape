@@ -128,6 +128,14 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Stop the transport: your gear and envelopes are in the vehicle.
 - [ ] Speak for a silenced post, and for one that lives. Answer the question for the word with and without a codebook.
 
+**Leads and the map**
+- [ ] At the start the diary has no leads. The map shows shops, fuel stations and jailhouses, also for somebody who joins
+      later, and the names are readable.
+- [ ] Search soldiers, talk to a prisoner, eat a meal, pick up papers: a note and an orange mark with "?". Go there and look:
+      it turns green. A click on the place in the diary moves the map.
+- [ ] Drive up to a roadblock and a depot: each is marked once you see it, and not before. Any player can find it.
+- [ ] Take a job and finish it, and miss a boat: their marks go away.
+
 **Ways out**
 - [ ] The aircraft at the main airfield stands free and can take off. Boats float.
 - [ ] One player escapes by boat: he watches, the other plays on, and the mission ends properly afterwards.

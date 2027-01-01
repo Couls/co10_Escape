@@ -240,13 +240,11 @@ EOT_fnc_robShop = {
 	};
 };
 
-// What people talk about over a meal: a way off the island that the squad has not seen yet
+// What people talk about over a meal
 EOT_fnc_tellRumour = {
 	params ["_player", "_hub"];
 	[_player, "EOT_fnc_showCaption", ["Owner", "Sit down. You didn't hear it from me...", false]] call EOT_fnc_sendToPlayer;
-	if (random 1 < 0.4 || {!([getPosATL _player, "Talk over a meal"] call EOT_fnc_revealContact)}) then {
-		call EOT_fnc_readDocuments;
-	};
+	[getPosATL _player, "Talk over a meal"] call EOT_fnc_tellNews;
 };
 
 // --- Money on the dead ---
@@ -266,6 +264,7 @@ EOT_fnc_requestSearch = {
 	if (_isSoldier) then {
 		[_player, _body] call EOT_fnc_takeRadio;
 		[_player, _body] call EOT_fnc_takeJailKey;
+		[_body] call EOT_fnc_readNotes;
 	};
 };
 

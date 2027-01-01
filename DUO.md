@@ -30,7 +30,8 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 
 **On Altis, Escape 2.0 adds more ways out and ways to hide.**
 
-- There are three ways off the island: an aircraft from one of two guarded airfields, a boat or a scheduled ship from one of two harbours, or the allied pickup, with a choice of two landing zones. Papers, landmarks and radio traffic give leads, which are kept on the map under "Opportunities / Leads". Everybody escapes for himself.
+- There are three ways off the island: an aircraft from one of two guarded airfields, a boat or a scheduled ship from one of two harbours, or the allied pickup, with a choice of two landing zones. Everybody escapes for himself.
+- **You start knowing nothing.** Captured papers, notes on soldiers and officers, other prisoners, talk over a meal, the radio and your own eyes bring in leads. Each one goes onto the map, orange with a question mark when you have only heard of it, and into the diary under "Opportunities / Leads". Roadblocks, depots and other posts appear once you have seen them or heard of them. Shops, fuel stations and jailhouses are on the map from the start.
 - **The radio is how you read the enemy.** Take one from a soldier and listen: the whole army speaks on one channel. When they change it, you need a fresh one. A report takes eight seconds to get through, and killing the man who sends it stops it. In a fight the squads call out what they do and what they see: "Moving to flank, coming in from the west!" "He's taking cover in the house!" "They're throwing smoke!"
 - The radio opens as a handset of its own (Ctrl+Shift+O), with a list of channels, a signal meter and the last messages.
 - Count your rounds. The click of an empty gun is heard close by, and squads make use of it.

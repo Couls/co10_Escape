@@ -29,7 +29,7 @@ Check every change against these:
 | `Code/EOT/Radio/` | Nets, the queue of transmissions, the receiver, and the calls of squads in a fight |
 | `Code/EOT/Combat/` | Clearing houses, advancing in turns, the flankers' way round, reactions to near misses |
 | `Code/EOT/Memory/` | What guards, posts and headquarters remember about clothes, faces and vehicles |
-| `Code/EOT/Operations/` | Airfields, harbours, the ship, allied pickup, leads, and who has escaped |
+| `Code/EOT/Operations/` | Airfields, harbours, the ship, allied pickup, leads and their marks on the map, and who has escaped |
 | `Code/EOT/Custody/` | Challenges, ID checks, jailhouses, breaking out, changing clothes |
 | `Code/EOT/Economy/` | Towns and fuel stations, generators, shops, jobs, dealers and bribes |
 | `Code/EOT/Papers/` | Papers, inspections, ferries |

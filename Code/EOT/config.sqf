@@ -145,6 +145,12 @@ EOT_pickupHold = 25;                   // seconds at the console or radio
 EOT_pickupDelay = [180, 360];
 EOT_pickupCooldown = [180, 300];
 EOT_relayRange = 6000;                 // metres to a working mast for calling from a vehicle or backpack radio
+EOT_postSight = 300;                   // metres from which a post is recognised and put on the map
+EOT_noteChances = [0.12, 0.5];         // share of soldiers, and of officers, with a note about a place
+EOT_markTypes = createHashMapFromArray [["AIR", "c_air"], ["SEA", "c_ship"], ["FERRY", "c_ship"], ["CONTACT", "mil_dot"], ["TOWN", "mil_objective"]];
+EOT_postMarkers = createHashMapFromArray [
+	["o_hq", "communications centre"], ["o_service", "motor pool"], ["o_installation", "depot"], ["o_mortar", "mortar site"], ["hd_warning", "roadblock"]
+];
 EOT_boardingTime = 60;                 // seconds the pickup waits for others close by
 EOT_laundryCount = 24;
 EOT_civilianUniforms = [
