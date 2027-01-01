@@ -45,7 +45,7 @@ EOT_fnc_isPostManned = {
 		(_x get "marker") == _postId
 	};
 	if (_index < 0) exitWith {
-		allGroups findIf {[leader _x] call EOT_fnc_postOf == _postId && {(units _x) findIf {alive _x && {lifeState _x != "INCAPACITATED"}} >= 0}} >= 0
+		allUnits findIf {lifeState _x != "INCAPACITATED" && {[_x] call EOT_fnc_postOf == _postId}} >= 0
 	};
 	private _zone = A3E_Zones # _index;
 	if !(_zone get "active") exitWith {

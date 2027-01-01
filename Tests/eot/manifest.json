@@ -179,7 +179,15 @@
   "waiting_bus_stays_where_it_is",
   "bus_comes_by_the_clock",
   "bus_line_goes_round",
-  "punch_from_behind_always_works"
+  "punch_from_behind_always_works",
+  "far_enemy_is_placed_less_exactly",
+  "patrol_leaves_a_cold_search_for_a_call",
+  "patrol_turns_round_on_its_way_home",
+  "patrol_on_its_way_answers_once",
+  "patrol_does_not_leave_one_fight_for_another",
+  "patrol_follows_players_who_have_moved_on",
+  "fighting_patrol_has_something_to_report",
+  "helpers_count_with_those_they_help"
  ],
  "probes": {
   "core_boot": [
@@ -267,6 +275,15 @@
    "fence_sells_things_that_exist",
    "launchers_can_be_sent",
    "patrol_cars_have_no_weapons"
+  ],
+  "calls_patrol": [
+   "call_tells_headquarters_a_place",
+   "call_is_no_sighting",
+   "call_far_from_every_mast_is_not_heard",
+   "patrol_is_sent",
+   "everybody_gets_out_to_fight",
+   "commander_leads_them",
+   "they_drive_home_when_it_is_over"
   ],
   "papers_ferry_spoof": [
    "ports_are_in_deep_water",

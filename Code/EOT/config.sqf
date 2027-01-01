@@ -122,6 +122,12 @@ EOT_callMemory = 30;                   // seconds during which a squad counts an
 EOT_callSightDistance = 200;           // metres at which a soldier in a fight makes out what is thrown
 EOT_messageLifetime = 40;              // seconds until a message that waits behind others is not shown any more
 EOT_callLifetime = 6;                  // seconds until such a call is too old to be shown
+// What others make of them
+EOT_callError = [25, 0.15, 120];       // metres by which the place may be wrong: at least, more per metre, at most
+EOT_callHearPause = 15;                // seconds in which further calls about the same fight change nothing
+EOT_callAlert = 35;                    // alert of headquarters after a call, if it was lower. Sends two squads
+EOT_sameFight = 400;                   // metres around a place that belong to the same fight
+EOT_fightTime = 90;                    // seconds after its last decision that a squad still counts as fighting
 // The places whose silence is noticed
 EOT_postNames = createHashMapFromArray [
 	["COMCENTER", "communications centre"], ["AMMODEPOT", "depot"], ["MOTORPOOL", "motor pool"], ["MORTAR", "mortar site"],
@@ -299,6 +305,12 @@ EOT_decoyTime = 240;                   // seconds that a false report is followe
 
 EOT_patrolSize = 2;                    // soldiers in a patrol car besides its crew
 EOT_patrolCallTime = [50, 80];         // seconds between two calls from headquarters to a patrol
+EOT_patrolFreshTime = 120;             // seconds that news of the enemy makes a patrol get out and fight
+EOT_patrolStop = [150, 350];           // metres short of the enemy where it stops
+EOT_patrolPickUp = 150;                // metres to those who get back in when it drives on...
+EOT_patrolReturn = 600;                // ...and when it drives home
+EOT_patrolPushPause = 45;              // seconds until it is sent towards the enemy again
+EOT_patrolCalmTime = 60;               // seconds without a fight or fresh news until it goes back to its car
 EOT_patrolRetryTime = 20;              // seconds until it calls again when nobody answers
 EOT_patrolMissedCalls = 2;             // calls without an answer until it sends the heavy support
 EOT_escalationTime = 900;              // seconds that heavy support may come after that

@@ -30,7 +30,7 @@ A3E_MaxSpawnCircleDistance = 1500;
 // --- Shared picture of the players ----------------------------------------------------
 DUO_contactLifetime = 420;             // seconds until an old sighting is forgotten
 DUO_maxSearchRadius = 450;             // metres
-DUO_alertPerReport = createHashMapFromArray [["SIGHT", 35], ["SOUND", 14], ["BODY", 22]];
+DUO_alertPerReport = createHashMapFromArray [["SIGHT", 35], ["SOUND", 14], ["BODY", 22], ["CALL", 0]]; // CALL: see EOT_callAlert
 DUO_alertDecay = 0.15;                 // alert points lost per second...
 DUO_alertHold = 75;                    // ...starting this long after the last report
 // Alert needed for each hunting squad. Two players use the first three, larger teams also the rest

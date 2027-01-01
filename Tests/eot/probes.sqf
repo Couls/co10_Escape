@@ -241,6 +241,37 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _command = DUO_headquarters # 0;
 	["hubs_economy_underworld", "patrol_cars_have_no_weapons", ([_command] call EOT_fnc_patrolTypes) isNotEqualTo [] && {([_command] call EOT_fnc_patrolTypes) findIf {[_x] call EOT_fnc_isArmedType} < 0}, [_command] call EOT_fnc_patrolTypes] call _assert;
 
+	// --- Calls in a fight, and the patrol car ---
+	_command set ["contacts", []];
+	_command deleteAt "lastCall";
+	private _standingMast = ((EOT_radio get "masts") select {_x get "isIntact"}) # 0;
+	_guard = [(_standingMast get "position") getPos [300, 0]] call _spawnGuard;
+	private _place = [(_standingMast get "position") getPos [450, 0]] call EOT_fnc_quantizePosition;
+	[createHashMapFromArray [["position", _place], ["speaker", _guard], ["side", side group _guard]]] call EOT_fnc_hearCall;
+	private _heard = _command get "contacts";
+	["calls_patrol", "call_tells_headquarters_a_place", count _heard == 1 && {((_heard # 0) get "source") == "CALL"}, _heard] call _assert;
+	["calls_patrol", "call_is_no_sighting", count ([_command] call DUO_fnc_findLatestSighting) == 0] call _assert;
+	["calls_patrol", "call_far_from_every_mast_is_not_heard", !([[-9000, -9000, 0]] call EOT_fnc_isHeardByBase)] call _assert;
+	deleteVehicle _guard;
+	_command set ["contacts", []];
+	[_command, _place, 30, "SIGHT"] call DUO_fnc_reportContact;
+	private _wasSent = [_command, (_command get "contacts") # 0] call EOT_fnc_sendPatrol;
+	["calls_patrol", "patrol_is_sent", _wasSent] call _assert;
+	private _patrol = (DUO_support select {(_x get "type") == "PATROL"}) param [0, createHashMap];
+	private _members = _patrol getOrDefault ["members", []];
+	private _car = _patrol getOrDefault ["vehicle", objNull];
+	if (_wasSent) then {
+		[_patrol, _car getPos [200, 0], time] call EOT_fnc_sendPatrolTo;
+	};
+	["calls_patrol", "everybody_gets_out_to_fight", _wasSent && {[{(_patrol get "state") == "ON_FOOT"}, 30] call _waitFor} && {_members findIf {alive _x && {!isNull objectParent _x}} < 0}, [_patrol getOrDefault ["state", ""], count _members]] call _assert;
+	["calls_patrol", "commander_leads_them", _wasSent && {(_patrol get "group") in ([] call DUO_fnc_enemyGroups)}] call _assert;
+	_command set ["contacts", []];
+	_patrol set ["targetAt", -1e6];
+	_patrol set ["hotAt", -1e6];
+	["calls_patrol", "they_drive_home_when_it_is_over", _wasSent && {[{(_patrol get "state") == "LEAVING"}, 150] call _waitFor}, _patrol getOrDefault ["state", ""]] call _assert;
+	deleteVehicleCrew _car;
+	deleteVehicle _car;
+
 	// --- Papers, ferries and the radio ---
 	["papers_ferry_spoof", "ports_are_in_deep_water", count EOT_ports >= 2 && {(values EOT_ports) findIf {!([_x get "mooring", EOT_harbourDepth] call EOT_fnc_isDeepWater)} < 0}, count EOT_ports] call _assert;
 	private _evidence = [];

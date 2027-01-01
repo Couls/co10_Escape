@@ -46,6 +46,13 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       field he kneels. Change clothes while he runs: the report has the old ones.
 - [ ] Hide from the patrol: it answers the calls, goes home, and nothing heavier comes. Kill it: two calls without an answer,
       then backup. Burn its car and let somebody live: he asks for backup himself.
+- [ ] Fight a squad while a patrol is out. After the first contact call the patrol says once that it goes there, and does. It
+      stops out of your sight, 150 to 350 m short, and everybody gets out, the driver too. They go for your house with the others.
+- [ ] The same while it drives home: it turns round. Headquarters asks whether it is with them, and never hears "nothing to report".
+- [ ] Get away: a few minutes after the last contact they walk back, get in and drive off. Nobody is left standing by the car.
+- [ ] Kill the caller in mid-sentence: nobody comes. Blow up the mast nearby: headquarters stays silent, squads close by still come.
+- [ ] Drive off in their car while they fight: they find out when they come back to it, and ask for backup.
+- [ ] No contact for more than two minutes before it arrives: two get out, and the car looks around as before.
 
 **Calls in a fight**
 - [ ] Start a fight with a squad while tuned to the army. Contact, flank and smoke calls come while it happens.

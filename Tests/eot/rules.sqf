@@ -11,7 +11,7 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
 		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
-		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Combat\fn_combatReactions.sqf",
+		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Operations\fn_opsPatrol.sqf", "EOT\Combat\fn_combatReactions.sqf",
 		"EOT\Operations\fn_opsMap.sqf", "EOT\Operations\fn_opsLeads.sqf", "EOT\Economy\fn_economyDrivers.sqf",
 		"EOT\Economy\fn_economyRides.sqf", "EOT\Economy\fn_economyBuses.sqf", "EOT\Economy\fn_economyBrawls.sqf"
 	];
@@ -247,4 +247,13 @@ private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHa
 ["bus_comes_by_the_clock", ([1000, 420, 97] call EOT_fnc_nextDeparture) == 1357] call _check;
 ["bus_line_goes_round", ([["A", "B", "C", "D"], "C", 2] call EOT_fnc_followLine) isEqualTo ["D", "A"] && {([["A", "B"], "A", 6] call EOT_fnc_followLine) isEqualTo ["B"]}] call _check;
 ["punch_from_behind_always_works", [true, false, 0] call EOT_fnc_judgePunch && {[false, true, 0] call EOT_fnc_judgePunch} && {!([false, false, 0] call EOT_fnc_judgePunch)}] call _check;
+// --- What others make of a call ---
+["far_enemy_is_placed_less_exactly", ([100] call EOT_fnc_callErrorAt) == 40 && {([0] call EOT_fnc_callErrorAt) == 25} && {([2000] call EOT_fnc_callErrorAt) == 120}] call _check;
+["patrol_leaves_a_cold_search_for_a_call", (["SEARCHING", false, false, false] call EOT_fnc_judgeNews) == "GO"] call _check;
+["patrol_turns_round_on_its_way_home", (["LEAVING", true, true, false] call EOT_fnc_judgeNews) == "GO"] call _check;
+["patrol_on_its_way_answers_once", (["INBOUND", true, false, true] call EOT_fnc_judgeNews) == "ANSWER" && {(["INBOUND", true, true, true] call EOT_fnc_judgeNews) == "STAY"}] call _check;
+["patrol_does_not_leave_one_fight_for_another", (["INBOUND", false, false, true] call EOT_fnc_judgeNews) == "STAY" && {(["ON_FOOT", false, false, false] call EOT_fnc_judgeNews) == "STAY"}] call _check;
+["patrol_follows_players_who_have_moved_on", (["INBOUND", false, true, false] call EOT_fnc_judgeNews) == "GO"] call _check;
+["fighting_patrol_has_something_to_report", !("Nothing" in (["ON_FOOT", true, "in Kavala"] call EOT_fnc_patrolReport)) && {"in Kavala" in (["INBOUND", true, "in Kavala"] call EOT_fnc_patrolReport)}] call _check;
+["helpers_count_with_those_they_help", ([3, 4] call EOT_fnc_combinedStrength) == 7 && {([1, 6] call EOT_fnc_combinedStrength) == 1}] call _check;
 diag_log "EOT_RULE|DONE|";

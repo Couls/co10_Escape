@@ -97,7 +97,7 @@ EOT_fnc_announceSupport = {
 	};
 };
 
-// --- The patrol car ---
+// --- The patrol car, as headquarters sees it. What the patrol does is in fn_opsPatrol.sqf ---
 EOT_fnc_sendPatrol = {
 	params ["_headquarters", "_sighting"];
 	private _types = [_headquarters] call EOT_fnc_patrolTypes;
@@ -116,20 +116,20 @@ EOT_fnc_sendPatrol = {
 	private _members = crew (_support get "vehicle");
 	{
 		(group _x) setVariable ["EOT_postId", _postId];
+		// Also when they have joined another squad
+		_x setVariable ["EOT_postId", _postId];
 	} forEach _members;
-	_headquarters set ["patrol", createHashMapFromArray [
-		["support", _support],
-		["postId", _postId],
-		["name", [_postId] call EOT_fnc_callsignOfPost],
-		["members", _members],
-		["sentAt", time],
-		["nextCallAt", time + (EOT_patrolCallTime call EOT_fnc_randomBetween)],
-		["missed", 0],
-		["isWaiting", false]
-	]];
+	_support set ["postId", _postId];
+	_support set ["members", _members];
+	_support set ["target", _sighting get "position"];
+	_support set ["targetAt", _sighting get "time"];
+	_support set ["newsAt", _sighting get "time"];
+	_support set ["update", EOT_fnc_updatePatrolCar];
+	[_support] call EOT_fnc_registerPatrol;
 	true
 };
 
+// Of the entry at headquarters, or of the support itself
 EOT_fnc_ableMembers = {
 	params ["_patrol"];
 	(_patrol get "members") select {
@@ -150,15 +150,25 @@ EOT_fnc_updatePatrols = {
 EOT_fnc_updatePatrol = {
 	params ["_headquarters", "_patrol"];
 	private _support = _patrol get "support";
-	private _isOnItsWayBack = (_support get "state") == "LEAVING" || {_support get "isFinished" && {time > (_patrol get "sentAt") + 600}};
+	private _isOnItsWayBack = !([_support] call EOT_fnc_hasLostCar) && {(_support get "state") == "LEAVING" || {_support get "isFinished" && {time > (_patrol get "sentAt") + 600}}};
 	if (_isOnItsWayBack && {([_patrol] call EOT_fnc_ableMembers) isNotEqualTo []}) exitWith {
 		// They have looked and come home. The next sighting sends another one
 		_headquarters set ["patrol", createHashMap];
 	};
-	if (_patrol get "isWaiting" || {time < (_patrol get "nextCallAt")}) exitWith {};
+	// It gets an order instead of a question
+	private _isOrdered = _support getOrDefault ["isOrdered", false];
+	if (_isOrdered || {_patrol get "isWaiting"} || {time < (_patrol get "nextCallAt")}) exitWith {};
 	_patrol set ["isWaiting", true];
-	private _question = ["%1, report.", "%1, come in! Do you hear us?"] select ((_patrol get "missed") > 0);
-	["SECTOR", objNull, format [_question, _patrol get "name"], createHashMapFromArray [
+	private _isNewsFresh = (_headquarters get "contacts") findIf {
+		(time - (_x get "time")) < EOT_patrolFreshTime && {((_x get "position") distance2D (_support get "target")) < EOT_sameFight}
+	} >= 0;
+	private _question = switch (true) do {
+		case ((_patrol get "missed") > 0): {"%1, come in! Do you hear us?"};
+		case (_isNewsFresh): {"%1, they are in contact %2. Are you with them?"};
+		default {"%1, report."};
+	};
+	private _place = [[_support get "target"] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace;
+	["SECTOR", objNull, format [_question, _patrol get "name", _place], createHashMapFromArray [
 		["isBase", true],
 		["duration", 4],
 		["side", (_headquarters get "sides") # 0],
@@ -180,13 +190,21 @@ EOT_fnc_answerCall = {
 	if (_speakers isEqualTo []) exitWith {
 		[_headquarters, _patrol] call EOT_fnc_missAnswer;
 	};
+	// Whoever lies under fire does not get through
+	private _calmSpeakers = _speakers select {
+		getSuppression _x <= 0.5
+	};
+	if (_calmSpeakers isNotEqualTo []) then {
+		_speakers = _calmSpeakers;
+	};
 	private _support = _patrol get "support";
-	private _hasLostCar = !alive (_support get "vehicle");
+	private _hasLostCar = [_support] call EOT_fnc_hasLostCar;
+	private _place = [[_support get "target"] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace;
+	private _isFighting = [group (_speakers # 0)] call EOT_fnc_isFighting || {[(_headquarters get "sides"), _support get "target"] call EOT_fnc_areFriendsFighting};
 	private _report = switch (true) do {
-		case (_hasLostCar): {"They have destroyed our car! We need backup!"};
-		case ((_support get "state") == "INBOUND"): {"On our way."};
-		case ((_support get "state") == "UNLOADING"): {"We are there. Getting out to have a look."};
-		default {"Still looking. Nothing to report so far."};
+		case (!alive (_support get "vehicle")): {"They have destroyed our car! We need backup!"};
+		case (_hasLostCar): {"Somebody has taken our car! We need backup!"};
+		default {[_support get "state", _isFighting, _place] call EOT_fnc_patrolReport};
 	};
 	["SECTOR", [_speakers] call EOT_fnc_chooseSpeaker, _report, createHashMapFromArray [
 		["duration", 4],
