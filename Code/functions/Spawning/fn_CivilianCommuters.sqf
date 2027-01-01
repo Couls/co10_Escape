@@ -7,6 +7,9 @@ private _groups = missionNamespace getvariable ["A3E_CivilianCommuterGroups",[]]
 
 private _plist = [] call A3E_fnc_GetPlayers;
 
+// Escape Duo: with everybody dead there is no position to spawn around
+if (_plist isEqualTo []) exitWith {};
+
 //Reduce spawn distance in first 10 seconds of mission
 if(time<10) then {
 	_MinSpawnCircleDistance = _MinSpawnCircleDistance/2;
