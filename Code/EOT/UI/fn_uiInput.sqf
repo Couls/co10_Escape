@@ -21,6 +21,11 @@ EOT_fnc_initInput = {
 	player addEventHandler ["GetInMan", {
 		params ["", "", "_vehicle"];
 		[_vehicle] call EOT_fnc_inspectVehicle;
+		[_vehicle] call EOT_fnc_leaveControls;
+	}];
+	player addEventHandler ["SeatSwitchedMan", {
+		params ["", "", "_vehicle"];
+		[_vehicle] call EOT_fnc_leaveControls;
 	}];
 	player addEventHandler ["FiredMan", {
 		call EOT_fnc_watchThrow;
@@ -112,6 +117,18 @@ EOT_fnc_setCuffed = {
 	[] spawn EOT_fnc_recoverPose;
 	if (_isCuffed) then {
 		[] spawn EOT_fnc_keepHandsTied;
+	};
+};
+
+// Nobody drives or shoots in cuffs, in whatever vehicle. He may still be taken along as a passenger
+EOT_fnc_leaveControls = {
+	params ["_vehicle"];
+	if (!EOT_isCuffed) exitWith {};
+	private _turret = _vehicle unitTurret player;
+	private _isGunner = !(_turret in [[], [-1]]) && {(_vehicle weaponsTurret _turret) isNotEqualTo []};
+	if (player == driver _vehicle || {_isGunner}) then {
+		moveOut player;
+		["You can't do that with your hands tied."] call EOT_fnc_inform;
 	};
 };
 

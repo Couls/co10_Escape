@@ -190,6 +190,15 @@ EOT_fnc_escortPrisoner = {
 	[_player, "Your things are in the locker outside. Work on the cuffs when nobody looks."] call EOT_fnc_informPlayer;
 };
 
+// Without this the game offers a prisoner the seats of the driver and the gunner
+EOT_fnc_lockControls = {
+	params ["_vehicle", "_isLocked"];
+	[_vehicle, _isLocked] remoteExec ["lockDriver", 0];
+	{
+		[_vehicle, [_x, _isLocked]] remoteExec ["lockTurret", 0];
+	} forEach (allTurrets [_vehicle, false]);
+};
+
 // Returns false when somebody stopped the vehicle before it was on its way
 EOT_fnc_ridePrisoner = {
 	params ["_player", "_guard", "_custody"];
@@ -209,6 +218,7 @@ EOT_fnc_ridePrisoner = {
 	private _driver = _group createUnit [selectRandom a3e_arr_Escape_InfantryTypes_Ind, _roadPosition, [], 5, "NONE"];
 	[_driver] call DUO_fnc_setSoldierSkill;
 	_driver moveInDriver _vehicle;
+	[_vehicle, true] call EOT_fnc_lockControls;
 	[_player, _vehicle] remoteExec ["moveInCargo", _player];
 	[_guard, _vehicle] remoteExec ["moveInCargo", _guard];
 	sleep 1;
@@ -218,6 +228,8 @@ EOT_fnc_ridePrisoner = {
 
 	private _hasBeenStopped = !alive _driver || {!canMove _vehicle} || {!(_player in _vehicle)};
 	if (_hasBeenStopped) exitWith {
+		// Whoever stopped it may take it
+		[_vehicle, false] call EOT_fnc_lockControls;
 		[_player] remoteExec ["moveOut", _player];
 		moveOut _guard;
 		false

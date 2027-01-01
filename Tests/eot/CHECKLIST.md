@@ -62,6 +62,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Answer the guard with [1] or [2]: "You" and your words show first, his reply about three seconds later.
 - [ ] Arrested within 150 m of a jailhouse: you can walk in cuffs, the guard stays behind you and says which way.
       Stand still, and he says it again. After 45 seconds without getting closer, the rest is skipped.
+- [ ] Driven to the jailhouse: the menu offers neither the driver's nor the gunner's seat, also after the driver was shot.
+      Cuffed by the roadside, you are put out of any driver's seat you take. Once it was stopped, teammates can drive it.
 - [ ] In the cell you can walk as well. Standing still, in cuffs, your hands are together behind your back. The first
       step is not delayed, you can turn round, and the pose is gone once the cuffs are off. Others see the same.
 - [ ] The cut to the jailhouse is short, and you arrive inside a building and not in a wall.
