@@ -50,6 +50,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_opsContacts,
 	EOT_fnc_opsPursuit,
 	EOT_fnc_opsSupport,
+	EOT_fnc_opsPatrol,
 	EOT_fnc_custodyChallenge,
 	EOT_fnc_custodyIdCheck,
 	EOT_fnc_custodyCapture,

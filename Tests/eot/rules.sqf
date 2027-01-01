@@ -11,7 +11,7 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
 		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
-		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Combat\fn_combatReactions.sqf",
+		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Operations\fn_opsPatrol.sqf", "EOT\Combat\fn_combatReactions.sqf",
 		"EOT\Operations\fn_opsMap.sqf", "EOT\Operations\fn_opsLeads.sqf", "EOT\Economy\fn_economyDrivers.sqf",
 		"EOT\Economy\fn_economyRides.sqf", "EOT\Economy\fn_economyBuses.sqf", "EOT\Economy\fn_economyBrawls.sqf"
 	];
@@ -294,4 +294,37 @@ private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHa
 ["bus_comes_by_the_clock", ([1000, 420, 97] call EOT_fnc_nextDeparture) == 1357] call _check;
 ["bus_line_goes_round", ([["A", "B", "C", "D"], "C", 2] call EOT_fnc_followLine) isEqualTo ["D", "A"] && {([["A", "B"], "A", 6] call EOT_fnc_followLine) isEqualTo ["B"]}] call _check;
 ["punch_from_behind_always_works", [true, false, 0] call EOT_fnc_judgePunch && {[false, true, 0] call EOT_fnc_judgePunch} && {!([false, false, 0] call EOT_fnc_judgePunch)}] call _check;
+// --- What others make of a call ---
+["far_enemy_is_placed_less_exactly", ([100] call EOT_fnc_callErrorAt) == 40 && {([0] call EOT_fnc_callErrorAt) == 25} && {([2000] call EOT_fnc_callErrorAt) == 120}] call _check;
+["patrol_leaves_a_cold_search_for_a_call", (["SEARCHING", false, false, false] call EOT_fnc_judgeNews) == "GO"] call _check;
+["patrol_turns_round_on_its_way_home", (["LEAVING", true, true, false] call EOT_fnc_judgeNews) == "GO"] call _check;
+["patrol_on_its_way_answers_once", (["INBOUND", true, false, true] call EOT_fnc_judgeNews) == "ANSWER" && {(["INBOUND", true, true, true] call EOT_fnc_judgeNews) == "STAY"}] call _check;
+["patrol_does_not_leave_one_fight_for_another", (["INBOUND", false, false, true] call EOT_fnc_judgeNews) == "STAY" && {(["ON_FOOT", false, false, false] call EOT_fnc_judgeNews) == "STAY"}] call _check;
+["patrol_follows_players_who_have_moved_on", (["INBOUND", false, true, false] call EOT_fnc_judgeNews) == "GO"] call _check;
+["fighting_patrol_has_something_to_report", !("Nothing" in (["ON_FOOT", true, "in Kavala"] call EOT_fnc_patrolReport)) && {"in Kavala" in (["INBOUND", true, "in Kavala"] call EOT_fnc_patrolReport)}] call _check;
+["helpers_count_with_those_they_help", ([3, 4] call EOT_fnc_combinedStrength) == 7 && {([1, 6] call EOT_fnc_combinedStrength) == 1}] call _check;
+
+// --- The queue of the radio strip ---
+// 128 letters are what four lines hold at 4:3, measured with the font and the longest reports of the mission
+["page_fits_the_narrow_screen", ([4 / 3] call EOT_fnc_pageLength) <= 128 && {([5 / 4] call EOT_fnc_pageLength) <= 120}] call _check;
+["long_report_fits_on_one_wide_page", ([16 / 9] call EOT_fnc_pageLength) >= 165 && {([16 / 9] call EOT_fnc_pageLength) <= 182}] call _check;
+["every_word_of_a_long_report_is_on_a_page", (((["Prison escapee wearing a military uniform. Last seen NE of Pyrgos.", 20] call EOT_fnc_paginate) joinString " ") == "Prison escapee wearing a military uniform. Last seen NE of Pyrgos.")] call _check;
+private _queued = {
+	params ["_name", "_kind", "_receivedAt"];
+	[_name, "", 5, "", "", [_name], _kind, _receivedAt]
+};
+// Which one is next out of those that wait, and which ones wait on
+private _pick = {
+	params ["_waiting", "_currentTime", ["_callsInARow", 0]];
+	([_waiting apply {_x call _queued}, _currentTime, _callsInARow] call EOT_fnc_pickMessage) params ["_next", "_remaining"];
+	[_next param [0, ""], _remaining apply {_x # 0}]
+};
+["call_goes_before_waiting_reports", ([[["report", "REPORT", 100], ["first", "CALL", 101], ["second", "CALL", 102]], 103] call _pick) isEqualTo ["first", ["report", "second"]]] call _check;
+["call_from_a_minute_ago_is_not_shown", ([[["old", "CALL", 40], ["new", "CALL", 99]], 100] call _pick) isEqualTo ["new", []]] call _check;
+["report_outlasts_a_busy_minute", ([[["report", "REPORT", 40]], 100] call _pick) isEqualTo ["report", []]] call _check;
+["queue_never_runs_minutes_behind", ([[["old", "REPORT", 100], ["new", "REPORT", 290]], 300] call _pick) isEqualTo ["new", []]] call _check;
+["calls_do_not_lock_out_a_report", ([[["report", "REPORT", 100], ["call", "CALL", 101]], 103, 2] call _pick) isEqualTo ["report", ["call"]]] call _check;
+["calls_go_on_when_no_report_waits", ([[["call", "CALL", 101]], 103, 5] call _pick) isEqualTo ["call", []]] call _check;
+["own_radio_answers_first_and_always", ([[["call", "CALL", 299], ["answer", "ANSWER", 100]], 300] call _pick) isEqualTo ["answer", ["call"]]] call _check;
+["empty_queue_shows_nothing", ([[], 100] call _pick) isEqualTo ["", []]] call _check;
 diag_log "EOT_RULE|DONE|";

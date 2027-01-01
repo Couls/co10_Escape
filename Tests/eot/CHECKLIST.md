@@ -25,6 +25,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] A double click or Tune changes the channel, and the mode that is on is lit.
 - [ ] The lower part speaks: what, as whom, where, send. All of it fits above the edge of the screen. When they ask for the
       word, the radio opens by itself with the three answers.
+- [ ] The last four messages are all there in full: the newest is on top, and the mouse wheel reaches the end of the oldest. Try
+      it after long reports, at 4:3 too. The list stays where you scrolled it until a new message comes.
 - [ ] The bars on its screen match those of the strip, and a message shows up in it while it is open.
 - [ ] Being arrested or knocked out closes it. So does losing the radio.
 - [ ] After a call for pickup it offers two landing zones, also to a player without a radio.
@@ -41,6 +43,13 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 
 **Radio messages**
 - [ ] The strip sits above the squad bar and is readable at your interface size. Five bars, never a fraction.
+- [ ] A long report ("A driver was robbed...") fills up to four lines, and the fourth is whole, inside the box. Look at 4:3 and
+      at 16:9, with the smallest and the largest interface. The box touches neither the squad bar nor the amber strip, and
+      the chat above it can be read.
+- [ ] Get reported in the middle of a fight: the report stays until you have read it, with all its pages, and calls come after it.
+      Calls are no older than about 15 seconds, and a report gets its turn after two calls at the latest.
+- [ ] Press Ctrl+Shift+M while messages wait: the answer is the next thing on the strip. Off empties the queue.
+- [ ] A message that comes just as the strip fades out is shown in full.
 - [ ] The click is quieter than your own footsteps. If not, lower `EOT_squelchVolume`.
 - [ ] Killing a soldier while he reports stops the report. He throws no grenade while he speaks, and has them on him afterwards.
 - [ ] With the speaker on, a teammate without a radio nearby gets the message once, and a guard within 12 m reacts.
@@ -52,6 +61,13 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       field he kneels. Change clothes while he runs: the report has the old ones.
 - [ ] Hide from the patrol: it answers the calls, goes home, and nothing heavier comes. Kill it: two calls without an answer,
       then backup. Burn its car and let somebody live: he asks for backup himself.
+- [ ] Fight a squad while a patrol is out. After the first contact call the patrol says once that it goes there, and does. It
+      stops out of your sight, 150 to 350 m short, and everybody gets out, the driver too. They go for your house with the others.
+- [ ] The same while it drives home: it turns round. Headquarters asks whether it is with them, and never hears "nothing to report".
+- [ ] Get away: a few minutes after the last contact they walk back, get in and drive off. Nobody is left standing by the car.
+- [ ] Kill the caller in mid-sentence: nobody comes. Blow up the mast nearby: headquarters stays silent, squads close by still come.
+- [ ] Drive off in their car while they fight: they find out when they come back to it, and ask for backup.
+- [ ] No contact for more than two minutes before it arrives: two get out, and the car looks around as before.
 
 **Calls in a fight**
 - [ ] Start a fight with a squad while tuned to the army. Contact, flank and smoke calls come while it happens.

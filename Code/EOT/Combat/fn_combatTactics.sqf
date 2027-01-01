@@ -25,6 +25,31 @@ EOT_fnc_isSameDirection = {
 	cos (_first - _second) > 0.99
 };
 
+// Two or more men who have come to help count together with the squads that fight there already
+EOT_fnc_combinedStrength = {
+	params ["_ownCount", "_friendCount"];
+	if (_ownCount < 2) exitWith {
+		_ownCount
+	};
+	_ownCount + _friendCount
+};
+
+// A patrol car brings too few for an assault of its own, so it goes in when others keep the enemy busy
+EOT_fnc_assaultStrengthOf = {
+	params ["_group", "_onFoot", "_enemyPosition"];
+	if ((_group getVariable ["EOT_postId", ""]) == "") exitWith {
+		count _onFoot
+	};
+	private _sides = ([side _group] call DUO_fnc_findHeadquarters) get "sides";
+	private _friendCount = 0;
+	{
+		if (_x != _group && {[_x] call EOT_fnc_isFighting} && {((leader _x) distance2D _enemyPosition) < EOT_sameFight}) then {
+			_friendCount = _friendCount + count ([_x] call DUO_fnc_ableSoldiers);
+		};
+	} forEach ([_sides] call DUO_fnc_enemyGroups);
+	[count _onFoot, _friendCount] call EOT_fnc_combinedStrength
+};
+
 /* Tries to start an assault and returns whether it did. Few squads may do so at once, or two players
    would be overrun from all sides. */
 EOT_fnc_startAssault = {
@@ -37,7 +62,7 @@ EOT_fnc_startAssault = {
 	};
 	private _house = [_enemyPosition] call EOT_fnc_houseAt;
 	private _distance = (leader _group) distance2D _enemyPosition;
-	private _kind = [!isNull _house, _distance, count _onFoot, random 1] call EOT_fnc_chooseAssault;
+	private _kind = [!isNull _house, _distance, [_group, _onFoot, _enemyPosition] call EOT_fnc_assaultStrengthOf, random 1] call EOT_fnc_chooseAssault;
 	if (_kind == "" || {!(call EOT_fnc_takeAssaultToken)}) exitWith {
 		false
 	};

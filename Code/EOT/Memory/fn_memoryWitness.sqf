@@ -12,7 +12,8 @@ EOT_fnc_postOf = {
 	params ["_guard"];
 	private _group = group _guard;
 	// The crew and the passengers of a patrol car go by one name
-	_group getVariable ["EOT_postId", _group getVariable ["a3e_homeMarker", format ["group %1", netId _group]]]
+	private _groupPost = _group getVariable ["EOT_postId", _group getVariable ["a3e_homeMarker", format ["group %1", netId _group]]];
+	_guard getVariable ["EOT_postId", _groupPost]
 };
 
 // This guard has learned the face of a player. Only he knows it, until he dies

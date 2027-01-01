@@ -1,6 +1,7 @@
 /* What squads tell each other in a fight, from man to man. Every call comes from a decision that was really
    made or from something a soldier has really seen, so a player who listens can follow the plan of the
-   enemy. The calls tell headquarters nothing. Server only. */
+   enemy. They are no reports, but whoever of their side hears a call with a place in it knows roughly where
+   the enemy is, see EOT_fnc_hearCall. Server only. */
 
 EOT_callSigns = ["Kilo", "Echo", "Delta", "Sierra", "Tango", "Victor", "Zulu", "Romeo", "Hotel", "Bravo"];
 
@@ -106,6 +107,9 @@ EOT_combatCalls = createHashMapFromArray [
 // Nobody says these while the last enemy in sight stands there with raised hands
 EOT_fightCalls = ["CONTACT", "CLOSING", "PIN", "FLANK", "FLANK_SET", "FLANK_CORNER", "BOUND", "BOUND_SET", "BOUND_CLOSE", "CLEARING", "GUN_READY", "LOST", "EMPTY"];
 
+// These say where somebody is, and others act on them
+EOT_placeCalls = ["CONTACT", "SPLIT", "IN_HOUSE", "IN_VEHICLE", "RUNNING", "FOUND"];
+
 // --- Rules without side effects ---
 /* A squad repeats the same call only after a while, and pauses between two different ones unless the new
    one matters more than the last. Returns "NOW", "WAIT" for the end of the pause, or "NEVER" */
@@ -193,11 +197,11 @@ EOT_fnc_seenPlayers = {
 	_seen
 };
 
-/* [group, event, direction or place, speaker, how many it is about, how many there are]. Without a speaker the
-   leader talks, and without numbers it is about everybody the squad has seen.
+/* [group, event, direction or place, speaker, how many it is about, how many there are, where]. Without a speaker
+   the leader talks, and without numbers it is about everybody the squad has seen.
    Killing him cuts the call short, but being shot at does not: these are shouts and not reports. */
 EOT_fnc_callOut = {
-	params ["_group", "_event", ["_detail", ""], ["_speaker", objNull], ["_count", -1], ["_known", -1]];
+	params ["_group", "_event", ["_detail", ""], ["_speaker", objNull], ["_count", -1], ["_known", -1], ["_enemyPosition", []]];
 	if (!isServer || {!EOT_isActive} || {isNil "EOT_radio"} || {isNull _group}) exitWith {};
 	if (_event in EOT_fightCalls && {time < (_group getVariable ["EOT_standDownUntil", 0])}) exitWith {};
 	if (isNull _speaker) then {
@@ -254,10 +258,22 @@ EOT_fnc_callOut = {
 	private _numberFirst = toUpperANSI (_number select [0, 1]) + (_number select [1]);
 	private _sentence = format [selectRandom _sentences, _detail, _number, _numberFirst, _others];
 	private _text = format ["%1: %2", [_group] call EOT_fnc_callSignOf, _sentence];
-	["LOCAL", _speaker, _text, createHashMapFromArray [
+	private _options = createHashMapFromArray [
 		["duration", EOT_callTime],
 		["isShout", true]
-	]] call EOT_fnc_transmit;
+	];
+	private _place = [];
+	if (_event in EOT_placeCalls) then {
+		_place = [_group, _speaker, _enemyPosition] call EOT_fnc_placeOfCall;
+	};
+	if (_place isNotEqualTo []) then {
+		_options set ["position", _place];
+		_options set ["onSent", {
+			params ["_transmission"];
+			[_transmission] call EOT_fnc_hearCall;
+		}];
+	};
+	["LOCAL", _speaker, _text, _options] call EOT_fnc_transmit;
 };
 
 EOT_fnc_directionName = {
@@ -273,7 +289,7 @@ EOT_fnc_callOutFlank = {
 
 EOT_fnc_callOutContact = {
 	params ["_group", "_enemyPosition"];
-	[_group, "CONTACT", [(leader _group) getDir _enemyPosition] call EOT_fnc_directionName] call EOT_fnc_callOut;
+	[_group, "CONTACT", [(leader _group) getDir _enemyPosition] call EOT_fnc_directionName, objNull, -1, -1, _enemyPosition] call EOT_fnc_callOut;
 };
 
 EOT_fnc_callOutRetreat = {
