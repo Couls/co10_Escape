@@ -35,6 +35,13 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 
 **Radio messages**
 - [ ] The strip sits above the squad bar and is readable at your interface size. Five bars, never a fraction.
+- [ ] A long report ("A driver was robbed...") fills up to four lines, and the fourth is whole, inside the box. Look at 4:3 and
+      at 16:9, with the smallest and the largest interface. The box touches neither the squad bar nor the amber strip, and
+      the chat above it can be read.
+- [ ] Get reported in the middle of a fight: the report stays until you have read it, with all its pages, and calls come after it.
+      Calls are no older than about 15 seconds, and a report gets its turn after two calls at the latest.
+- [ ] Press Ctrl+Shift+M while messages wait: the answer is the next thing on the strip. Off empties the queue.
+- [ ] A message that comes just as the strip fades out is shown in full.
 - [ ] The click is quieter than your own footsteps. If not, lower `EOT_squelchVolume`.
 - [ ] Killing a soldier while he reports stops the report. He throws no grenade while he speaks, and has them on him afterwards.
 - [ ] With the speaker on, a teammate without a radio nearby gets the message once, and a guard within 12 m reacts.

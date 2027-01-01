@@ -80,6 +80,10 @@ EOT_fnc_showRadioState = {
 	EOT_receiver set ["netName", _netName];
 	EOT_receiver set ["mode", _mode];
 	if (_isQuiet) exitWith {};
+	// Who switches it off does not want to read on. The log has the rest
+	if (_mode == "OFF") then {
+		EOT_radioMessages = [];
+	};
 	private _text = switch (_mode) do {
 		case "SPEAKER": {"Speaker on. People close by can hear it, guards too."};
 		case "OFF": {"Receiver off."};

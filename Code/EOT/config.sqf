@@ -120,8 +120,9 @@ EOT_callRepeatTime = 25;               // seconds until a squad repeats the same
 EOT_callRepeatTimeMany = 12;           // the same for what one of several enemies does
 EOT_callMemory = 30;                   // seconds during which a squad counts an enemy it has seen
 EOT_callSightDistance = 200;           // metres at which a soldier in a fight makes out what is thrown
-EOT_messageLifetime = 40;              // seconds until a message that waits behind others is not shown any more
-EOT_callLifetime = 6;                  // seconds until such a call is too old to be shown
+EOT_messageLifetime = 90;              // seconds until a report that waits behind others is left to the radio log
+EOT_callLifetime = 15;                 // seconds until such a call is too old to be shown
+EOT_callsBeforeReport = 2;             // calls shown one after the other until a report that waits has its turn
 // The places whose silence is noticed
 EOT_postNames = createHashMapFromArray [
 	["COMCENTER", "communications centre"], ["AMMODEPOT", "depot"], ["MOTORPOOL", "motor pool"], ["MORTAR", "mortar site"],
