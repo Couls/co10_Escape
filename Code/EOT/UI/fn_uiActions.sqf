@@ -21,13 +21,14 @@ EOT_fnc_createVerbs = {
 		["deal", ["Talk or use >", "Ctrl+E", 9, {call EOT_fnc_canDeal}, {[player] remoteExecCall ["EOT_fnc_requestService", 2]}]],
 		["carry", ["What you carry >", "Ctrl+Shift+I", 5, {call EOT_fnc_isFree && {!isNil "A3E_EscapeHasStarted"}}, {["CARRY"] call EOT_fnc_openPage}]],
 		["inspect", ["Look at the vehicle", "Ctrl+E", 8, {!isNull (call EOT_fnc_vehicleInView)}, {[call EOT_fnc_vehicleInView] call EOT_fnc_inspectVehicle}]],
+		["spoof", ["Speak on the radio >", "Ctrl+Shift+X", 5.5, {call EOT_fnc_isFree && {[player] call EOT_fnc_hasRadio}}, {["SPOOF"] call EOT_fnc_openPage}]],
 		["radio", ["Radio controls >", "Ctrl+Shift+O", 6, {call EOT_fnc_canOpenRadio}, {call EOT_fnc_openRadioPanel}]],
 		["tune", ["", "", 0, {[player] call EOT_fnc_hasRadio}, {[player] remoteExecCall ["EOT_fnc_requestTune", 2]}]],
 		["scan", ["", "", 0, {[player] call EOT_fnc_hasRadio}, {[player] remoteExecCall ["EOT_fnc_requestScan", 2]}]],
 		["mode", ["", "", 0, {[player] call EOT_fnc_hasRadio}, {[player] remoteExecCall ["EOT_fnc_requestMode", 2]}]],
 		["surrender", ["Raise your hands", "Ctrl+H", -5, {call EOT_fnc_canSurrender}, {call EOT_fnc_toggleHands}]]
 	];
-	EOT_aceVerbs = ["deal", "carry", "papers", "radio", "submit", "lower", "surrender"];
+	EOT_aceVerbs = ["deal", "carry", "papers", "radio", "spoof", "submit", "lower", "surrender"];
 };
 
 // Searching the surroundings in every frame would cost too much, so the result is kept for a moment

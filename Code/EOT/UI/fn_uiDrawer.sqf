@@ -219,8 +219,10 @@ EOT_fnc_removeTaskAction = {
 EOT_fnc_bodyInReach = {
 	if (time > (missionNamespace getVariable ["EOT_bodyCheckedAt", -1]) + 0.5) then {
 		EOT_bodyCheckedAt = time;
-		private _bodies = nearestObjects [player, ["CAManBase"], 2.5];
-		EOT_foundBody = _bodies param [_bodies findIf {[_x] call EOT_fnc_isSearchable}, objNull];
+		private _bodies = (nearestObjects [player, ["CAManBase"], 2.5]) select {
+			[_x] call EOT_fnc_isSearchable
+		};
+		EOT_foundBody = _bodies param [0, objNull];
 	};
 	EOT_foundBody
 };

@@ -224,5 +224,27 @@ EOT_backRoomShare = 0.2;               // share of the shops with a back room
 EOT_corruptShare = 0.2;                // share of the guards who take money
 EOT_overhearDistance = 12;             // metres at which another guard hears about it
 EOT_bribePrices = createHashMapFromArray [["MINOR", 70], ["MAJOR", 170], ["HEAVY", 300]];
+
+// --- Life in a jailhouse -------------------------------------------------------------------
+EOT_bookingTime = 12;                  // seconds under the eyes of a guard
+EOT_questionTime = 15;                 // seconds to answer each of the three questions
+EOT_yardRadius = 12;                   // metres
+EOT_distractionTime = 15;              // seconds that guards look at somebody who makes noise
+EOT_knockoutTimes = [[35, 50], [60, 90]]; // seconds: with bare hands, and with a tool
+EOT_jailReserve = 3;                   // guards who can still take over a shift
+EOT_handoverTime = 12;                 // seconds
+EOT_overdueTime = [150, 240];          // seconds until a lost transport is missed
+// Reasons for an arrest that somebody has seen with his own eyes
+EOT_provenReasons = ["was recognised", "fits a description", "drives a wanted vehicle", "carries a weapon", "offered a bribe", "carries forged papers", "is still alive"];
+
+// --- False radio calls ---------------------------------------------------------------------
+EOT_spoofCooldown = [35, 15];          // seconds until the next one, and after one that was broken off
+EOT_spoofsPerName = 2;                 // calls under one name that are believed before they ask for the word
+EOT_callbackTime = 20;                 // seconds to answer
+EOT_bearingMemory = 300;               // seconds within which a second call gives a bearing
+EOT_checkInGain = 270;                 // seconds that a silent post gains
+EOT_holdOffTime = 150;                 // seconds that a search for prisoners pauses
+EOT_decoyTime = 240;                   // seconds that a false report is followed
+
 // Kind of pursuit: [how many at once in a quarter of the map, seconds until the next one]
 EOT_pursuitLimits = createHashMapFromArray [["SPIKES", [2, 600]], ["RAMMER", [2, 420]], ["LAUNCHERS", [1, 540]], ["BOAT", [2, 480]], ["AIRCRAFT", [1, 600]]];

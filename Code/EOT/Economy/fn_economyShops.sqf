@@ -22,10 +22,11 @@ EOT_fnc_describeTill = {
 // --- Stock ---
 EOT_fnc_findItemClass = {
 	params ["_classNames"];
-	_classNames param [_classNames findIf {
+	private _available = _classNames select {
 		private _className = _x;
 		["CfgWeapons", "CfgMagazines", "CfgVehicles", "CfgGlasses"] findIf {isClass (configFile >> _x >> _className)} >= 0
-	}, ""]
+	};
+	_available param [0, ""]
 };
 
 EOT_fnc_fillStock = {
@@ -125,7 +126,7 @@ EOT_fnc_useShop = {
 	private _details = createHashMapFromArray [["hub", _hub], ["reach", 6]];
 	switch (true) do {
 		case (_row == "HOLDUP"): {
-			[_player, "Keep the gun on him", "danger", EOT_holdupTime, _hub get "clerk", {
+			[_player, "Keep the gun on him", "secure", EOT_holdupTime, _hub get "clerk", {
 				params ["_player", "_task", "_share"];
 				if (_share >= 1 && {[_player] call EOT_fnc_hasVisibleWeapon}) then {
 					[_player, _task get "hub", "a robbery"] call EOT_fnc_robShop;

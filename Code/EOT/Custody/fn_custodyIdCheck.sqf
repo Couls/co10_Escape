@@ -203,7 +203,7 @@ EOT_fnc_updatePrisoner = {
 
 	private _phase = _custody get "phase";
 	private _guard = _custody get "guard";
-	if (_phase == "JAILED" && {!alive _guard || {(_guard distance _player) > EOT_wakeGuardDistance}}) then {
+	if (_phase in ["JAILED", "YARD"] && {!alive _guard || {(_guard distance _player) > EOT_wakeGuardDistance}}) then {
 		_guard = ([_player, EOT_wakeGuardDistance] call EOT_fnc_findGuards) param [0, objNull];
 		_custody set ["guard", _guard];
 	};
@@ -230,12 +230,24 @@ EOT_fnc_updatePrisoner = {
 				[_player] call EOT_fnc_endCustody;
 				[_player, _guard] spawn EOT_fnc_startRunner;
 			};
+			// His hands were empty when the check began, so a weapon in them means that he has drawn it
+			private _hasDrawn = time > (_custody get "startedAt") + 3 && {currentWeapon _player in ([primaryWeapon _player, handgunWeapon _player] - [""])} && {!weaponLowered _player};
+			if (_hasDrawn) exitWith {
+				[_player, _guard, "He has a gun!", true] call EOT_fnc_sayToPlayer;
+				[_player] call EOT_fnc_endCustody;
+				([_player] call EOT_fnc_playerState) set ["hostileUntil", time + EOT_hostileTime];
+			};
 			if (time > (_custody get "decideAt")) then {
 				[_player, _custody getOrDefault ["answer", "silence"]] call EOT_fnc_endIdCheck;
 			};
 		};
 		case "JAILED": {
-			[_player, _custody] call EOT_fnc_updateLoosening;
+			if !([_player, _custody] call EOT_fnc_updateStay) then {
+				[_player, _custody] call EOT_fnc_updateLoosening;
+			};
+		};
+		case "YARD": {
+			[_player, _custody] call EOT_fnc_updateYard;
 		};
 	};
 };

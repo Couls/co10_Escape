@@ -131,7 +131,22 @@
   "known_face_cannot_be_bought",
   "greedy_guard_wants_more",
   "enough_money_buys_a_favour",
-  "second_bribe_costs_more"
+  "second_bribe_costs_more",
+  "yard_is_for_quiet_days",
+  "denial_against_a_fact_is_a_lie",
+  "silence_gives_nothing_away",
+  "shift_changes_at_dusk_and_dawn",
+  "no_shift_change_in_a_fight",
+  "garrison_does_not_grow_back",
+  "missing_envelope_is_noticed",
+  "dead_post_can_be_played",
+  "living_post_protests",
+  "fresh_sighting_beats_the_radio",
+  "unknown_station_is_asked_back",
+  "third_call_of_a_shift_is_asked_back",
+  "no_orders_beyond_the_rank",
+  "no_mast_no_bearing",
+  "transit_net_gives_no_passage"
  ],
  "probes": {
   "core_boot": [
@@ -193,6 +208,35 @@
   ],
   "save_return_sanity": [
    "pose_recovery_is_loaded"
+  ],
+  "power_fuel_placement": [
+   "hubs_and_contacts_are_ready",
+   "a_town_in_each_district",
+   "stations_are_found",
+   "pumps_of_the_map_are_closed",
+   "most_places_have_room",
+   "nothing_stands_on_a_road",
+   "place_wakes_near_a_player",
+   "pump_stops_with_the_power"
+  ],
+  "hubs_economy_underworld": [
+   "half_a_can_costs_half",
+   "shop_sells_things_that_exist",
+   "every_kind_of_contact",
+   "fence_sells_things_that_exist",
+   "launchers_can_be_sent"
+  ],
+  "papers_ferry_spoof": [
+   "ports_are_in_deep_water",
+   "arrest_takes_money_and_papers",
+   "locker_gives_them_back",
+   "codebook_dies_with_the_channel"
+  ],
+  "contacts_custody": [
+   "knocked_out_guard_lives",
+   "he_wakes_up_again",
+   "gear_moves_from_truck_to_locker",
+   "wire_bursts_tyres_of_this_version"
   ],
   "mp_hc_locality": [
    "headless_client_is_connected",

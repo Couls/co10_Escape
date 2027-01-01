@@ -233,6 +233,10 @@ EOT_fnc_updateSailing = {
 			if (_robber >= 0) exitWith {
 				[_port, _port get "pilot", _boat] call EOT_fnc_robVessel;
 				[_port get "inspector", _players # _robber, "hijacked"] call EOT_fnc_reportVehicle;
+				// The boat is not the port's any more, and the next one takes its time
+				_port set ["boat", objNull];
+				_port set ["pilot", objNull];
+				_port set ["sailAt", time + (EOT_sailingWindow # 0)];
 			};
 			private _isSomebodyMissing = _players findIf {
 				(([_x] call EOT_fnc_playerState) get "id") in (_port get "passengers") && {!(_x in _boat)} && {(_x distance2D (_port get "shore")) < 200}

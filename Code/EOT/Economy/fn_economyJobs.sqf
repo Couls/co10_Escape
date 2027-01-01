@@ -186,8 +186,7 @@ EOT_fnc_failJob = {
 
 EOT_fnc_playerById = {
 	params ["_playerId"];
-	private _players = call A3E_fnc_GetPlayers;
-	_players param [_players findIf {getPlayerUID _x == _playerId}, objNull]
+	((call A3E_fnc_GetPlayers) select {getPlayerUID _x == _playerId}) param [0, objNull]
 };
 
 // --- Every five seconds ---
@@ -211,8 +210,10 @@ EOT_fnc_updateJobs = {
 		};
 		if (_state == "TAKEN" && {(_job get "kind") == "REPAIR"} && {!isNull _holder}) then {
 			private _target = EOT_hubs get (_job get "target");
-			private _isNear = (_holder distance2D (_target get "position")) < 250;
-			if (_isNear && {[_target] call EOT_fnc_hasMainPower}) then {
+			private _isNear = (_holder distance2D (_target get "position")) < 250 && {_target get "isAwake"};
+			// In a few narrow villages there is no good ground for a generator. Then the trip itself is paid
+			private _isImpossible = isNull (_target getOrDefault ["generator", objNull]);
+			if (_isNear && {_isImpossible || {[_target] call EOT_fnc_hasMainPower}}) then {
 				[_holder, _job] call EOT_fnc_finishJob;
 			};
 		};

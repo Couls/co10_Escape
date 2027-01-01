@@ -180,6 +180,83 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	_player setCaptive false;
 	["save_return_sanity", "pose_recovery_is_loaded", !isNil "EOT_fnc_recoverPose"] call _assert;
 
+	// --- Places, power and fuel. These also hold with RHS and ACE ---
+	private _areSitesReady = [{!isNil "EOT_contacts"}, 120] call _waitFor;
+	["power_fuel_placement", "hubs_and_contacts_are_ready", _areSitesReady] call _assert;
+	private _towns = (values EOT_hubs) select {!(_x get "isStation")};
+	private _fuelPlaces = (values EOT_hubs) select {(_x get "pumps") isNotEqualTo []};
+	["power_fuel_placement", "a_town_in_each_district", count _towns == 43, count _towns] call _assert;
+	["power_fuel_placement", "stations_are_found", count _fuelPlaces > 5, count _fuelPlaces] call _assert;
+	["power_fuel_placement", "pumps_of_the_map_are_closed", _fuelPlaces findIf {(_x get "pumps") findIf {getFuelCargo _x > 0 || {(_x getVariable ["ace_refuel_capacity", 0]) != -1}} >= 0} < 0] call _assert;
+	private _sample = (_towns select [0, 8]) + (_fuelPlaces select [0, 4]);
+	private _pads = [];
+	{
+		private _plan = [_x] call EOT_fnc_planHub;
+		{
+			_pads pushBack ((_plan get _x) # 0);
+		} forEach ((keys _plan) select {_x in ["COUNTER", "GENERATOR", "SIGN", "VAN"]});
+	} forEach _sample;
+	["power_fuel_placement", "most_places_have_room", count _pads >= 2.5 * count _sample, [count _pads, count _sample]] call _assert;
+	["power_fuel_placement", "nothing_stands_on_a_road", _pads findIf {isOnRoad _x || {surfaceIsWater _x}} < 0] call _assert;
+	private _hub = _fuelPlaces # 0;
+	_player setPosATL (_hub get "position");
+	["power_fuel_placement", "place_wakes_near_a_player", [{_hub get "isAwake" && {_hub get "hasPeople"}}, 30] call _waitFor] call _assert;
+	_hub set ["powerState", "OFF"];
+	["power_fuel_placement", "pump_stops_with_the_power", ([damage ((_hub get "pumps") # 0) >= 0.9, [_hub] call EOT_fnc_hasMainPower, true, false] call EOT_fnc_pumpMode) == "HAND"] call _assert;
+	_hub set ["powerState", "RUNNING"];
+
+	// --- Shops, contacts and dealers ---
+	private _pocket = [_player] call EOT_fnc_pocketOf;
+	_pocket set ["cash", 100];
+	_hub set ["tank", 500];
+	private _tank = _hub get "tank";
+	private _pumping = createHashMapFromArray [["hub", _hub], ["litres", 20], ["price", 2], ["vehicle", objNull], ["anchor", (_hub get "pumps") # 0]];
+	_pocket set ["can", 0];
+	[_player, _pumping, 0.5] call EOT_fnc_endPumping;
+	["hubs_economy_underworld", "half_a_can_costs_half", (_pocket get "cash") == 80 && {(_pocket get "can") == 10} && {(_hub get "tank") == _tank - 10}, [_pocket get "cash", _pocket get "can"]] call _assert;
+	["hubs_economy_underworld", "shop_sells_things_that_exist", count (_hub get "stock") > 6, keys (_hub get "stock")] call _assert;
+	["hubs_economy_underworld", "every_kind_of_contact", ["SMUGGLER", "RESISTANCE", "FENCE"] findIf {private _kind = _x; (values EOT_contacts) findIf {(_x get "kind") == _kind} < 0} < 0] call _assert;
+	private _fence = ((values EOT_contacts) select {(_x get "kind") == "FENCE"}) # 0;
+	["hubs_economy_underworld", "fence_sells_things_that_exist", (_fence get "stock") findIf {(_x # 1) != "" && {([[_x # 1]] call EOT_fnc_findItemClass) == ""}} < 0, (_fence get "stock") apply {_x # 1}] call _assert;
+	["hubs_economy_underworld", "launchers_can_be_sent", ([A3E_VAR_Side_Ind] call EOT_fnc_launcherTypes) isNotEqualTo []] call _assert;
+
+	// --- Papers, ferries and the radio ---
+	["papers_ferry_spoof", "ports_are_in_deep_water", count EOT_ports >= 2 && {(values EOT_ports) findIf {!([_x get "mooring", EOT_harbourDepth] call EOT_fnc_isDeepWater)} < 0}, count EOT_ports] call _assert;
+	private _evidence = [];
+	[_player, ["ID", "Test", "legit"] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
+	[_player, _evidence] call EOT_fnc_seizePapers;
+	["papers_ferry_spoof", "arrest_takes_money_and_papers", ([_player] call EOT_fnc_pouchOf) isEqualTo [] && {count _evidence == 1} && {(([_player] call EOT_fnc_pocketOf) get "cash") == 0}] call _assert;
+	[_player, _evidence, 0] call EOT_fnc_takeEvidence;
+	["papers_ferry_spoof", "locker_gives_them_back", count ([_player] call EOT_fnc_pouchOf) == 1 && {_evidence isEqualTo []}] call _assert;
+	[_player] call EOT_fnc_giveCodebook;
+	private _book = ([_player] call EOT_fnc_pouchOf) # 1;
+	private _bookNet = (EOT_radio get "nets") get (_book get "net");
+	private _wasValid = count ([_player, _book get "net"] call EOT_fnc_validCodebook) > 0;
+	_bookNet set ["channel", (_bookNet get "channel") + 1];
+	["papers_ferry_spoof", "codebook_dies_with_the_channel", _wasValid && {count ([_player, _book get "net"] call EOT_fnc_validCodebook) == 0}] call _assert;
+	([_player] call EOT_fnc_playerState) set ["pouch", []];
+
+	// --- Guards who are knocked out, and things that travel with a prisoner ---
+	_player setPosATL _ground;
+	_guard = [_ground getPos [40, 0]] call _spawnGuard;
+	[_guard, 20] call EOT_fnc_knockOut;
+	sleep 5;
+	["contacts_custody", "knocked_out_guard_lives", alive _guard && {lifeState _guard == "INCAPACITATED"}, [alive _guard, lifeState _guard]] call _assert;
+	["contacts_custody", "he_wakes_up_again", [{alive _guard && {lifeState _guard != "INCAPACITATED"}}, 40] call _waitFor, lifeState _guard] call _assert;
+	deleteVehicle _guard;
+	private _truck = createVehicle [a3e_arr_Escape_ReinforcementTruck_vehicleClasses_Ind # 0, _ground getPos [60, 90], [], 0, "NONE"];
+	private _box = createVehicle ["Box_NATO_Equip_F", _ground getPos [70, 90], [], 0, "NONE"];
+	[_truck] call EOT_fnc_emptyCargo;
+	[_box] call EOT_fnc_emptyCargo;
+	_truck addItemCargoGlobal ["FirstAidKit", 3];
+	[_truck, _box] call EOT_fnc_moveCargo;
+	["contacts_custody", "gear_moves_from_truck_to_locker", (getItemCargo _box) isEqualTo [["FirstAidKit"], [3]] && {(getItemCargo _truck) isEqualTo [[], []]}] call _assert;
+	[_truck] call EOT_fnc_burstTyres;
+	sleep 1;
+	["contacts_custody", "wire_bursts_tyres_of_this_version", ((getAllHitPointsDamage _truck) # 0) findIf {"wheel" in toLowerANSI _x && {(_truck getHitPointDamage _x) >= 1}} >= 0, typeOf _truck] call _assert;
+	deleteVehicle _truck;
+	deleteVehicle _box;
+
 	// --- Locality and secrets ---
 	private _headlessClients = entities "HeadlessClient_F";
 	["mp_hc_locality", "headless_client_is_connected", _headlessClients findIf {owner _x > 2} >= 0] call _assert;

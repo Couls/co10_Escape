@@ -384,6 +384,7 @@ class CfgFunctions
 			class radioReceiver {};
 			class radioRequests {};
 			class radioChatter {};
+			class radioSpoof {};
 		};
 		class Combat
 		{
@@ -421,6 +422,9 @@ class CfgFunctions
 			class custodyJail {};
 			class custodyBreakout {};
 			class custodyClothing {};
+			class custodyYard {};
+			class custodyShift {};
+			class custodyTransport {};
 		};
 		class UI
 		{

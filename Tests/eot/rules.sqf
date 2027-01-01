@@ -10,7 +10,8 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
-		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf"
+		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
+		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf"
 	];
 };
 
@@ -170,4 +171,21 @@ private _ticket = ["TICKET", "legit", "", -1, "PORT1"] call _paper;
 ["greedy_guard_wants_more", ([true, false, false, 50, 100] call EOT_fnc_judgeBribe) == "TOO_LITTLE"] call _check;
 ["enough_money_buys_a_favour", ([true, false, false, 100, 100] call EOT_fnc_judgeBribe) == "TAKEN"] call _check;
 ["second_bribe_costs_more", (["MINOR", 1, 0] call EOT_fnc_bribePrice) > (["MINOR", 0, 0] call EOT_fnc_bribePrice) && {(["MINOR", 0, 2] call EOT_fnc_bribePrice) > (["MINOR", 0, 0] call EOT_fnc_bribePrice)}] call _check;
+
+// --- Yard, shifts and false radio calls ---
+["yard_is_for_quiet_days", [true, false, false] call EOT_fnc_mayUseYard && {!([false, false, false] call EOT_fnc_mayUseYard)} && {!([true, true, false] call EOT_fnc_mayUseYard)} && {!([true, false, true] call EOT_fnc_mayUseYard)}] call _check;
+["denial_against_a_fact_is_a_lie", (["DENY", true] call EOT_fnc_judgeStory) == "CAUGHT"] call _check;
+["silence_gives_nothing_away", (["SILENT", true] call EOT_fnc_judgeStory) == "HOLDS" && {(["DENY", false] call EOT_fnc_judgeStory) == "HOLDS"}] call _check;
+["shift_changes_at_dusk_and_dawn", [true, false, true, 2] call EOT_fnc_isShiftDue && {!([true, true, true, 2] call EOT_fnc_isShiftDue)}] call _check;
+["no_shift_change_in_a_fight", !([true, false, false, 2] call EOT_fnc_isShiftDue)] call _check;
+["garrison_does_not_grow_back", !([true, false, true, 0] call EOT_fnc_isShiftDue)] call _check;
+["missing_envelope_is_noticed", [2, 1] call EOT_fnc_isLogWrong && {!([1, 1] call EOT_fnc_isLogWrong)}] call _check;
+["dead_post_can_be_played", (["KNOWN", false, false, true, false, 0] call EOT_fnc_judgeSpoof) == "BELIEVED"] call _check;
+["living_post_protests", (["KNOWN", true, false, true, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
+["fresh_sighting_beats_the_radio", (["KNOWN", false, true, true, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
+["unknown_station_is_asked_back", (["UNKNOWN", false, false, true, false, 0] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
+["third_call_of_a_shift_is_asked_back", (["KNOWN", false, false, true, false, 2] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
+["no_orders_beyond_the_rank", (["KNOWN", false, false, false, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
+["no_mast_no_bearing", ([0] call EOT_fnc_bearingError) < 0 && {([1] call EOT_fnc_bearingError) == 40} && {([3] call EOT_fnc_bearingError) == 22}] call _check;
+["transit_net_gives_no_passage", !(["OPS", "BAIT"] call EOT_fnc_isInScope) && {["OPS", "DECOY"] call EOT_fnc_isInScope}] call _check;
 diag_log "EOT_RULE|DONE|";

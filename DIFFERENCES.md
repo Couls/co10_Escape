@@ -112,7 +112,21 @@ Each step has its call: at the door, going upstairs, "He's in here!", clear or b
 
 **Custody.** Arrest comes after a challenge, and an ID check can still get you out of it. A jailhouse within 150 m is walked to, with the guard behind you. For one farther away a vehicle comes. With a free teammate within a kilometre it drives the whole way, so that he can stop it, and otherwise the ride is cut short. Loosening the cuffs takes 24 seconds in which no guard looks, one for each notch of the circle. The notches stay when you stop, so you can leave the last one for the right moment. If teammates within 150 m start a fight, it goes five times as fast. A free teammate next to you cuts them off in two seconds.
 
-**Controls.** The radio is a window, and what takes time is a key you hold.
+A prisoner is booked for 12 seconds and asked three questions. Good papers and no evidence get him out, and a lie against something they know keeps him in the cell. By day he goes into a yard without cuffs, 12 m wide, with two to four other prisoners. If he leaves it unseen, nobody reports it. Guards change at dusk and dawn from a reserve of three, which does not grow back. The gear of a prisoner travels with him in the vehicle and only reaches the locker at the jailhouse.
+
+**Towns and fuel.** One town in each of the 43 districts of 3 km, and every fuel station. Each has one stock and one till for buying, robbing and working. Things appear at 350 m and people at 600 m, at 8 places at once and never more than 10. Fuel costs 2 euros a litre, and pumps of the map give none for free any more. A can holds 20 litres. Without power pumps are worked by hand, three times as slowly. Lamps and pumps go out with the generator, and phones last three more minutes. A call for help takes eight seconds on the phone and names the place and the clothes, never where you are.
+
+**Papers and ferries.** Guards ask for a number by radio when a card is borrowed or their district is on alert, and then they also search people. A known face is never helped by papers. Up to four ports sail: off the island every 45 to 60 minutes for a card, a pass and a ticket, and along the coast every 15 to 25 minutes.
+
+**Contacts.** Four smugglers, three cells of the resistance and five dealers. Trust goes from -4 to 4 for each player. Dealers pay 50 percent for ordinary goods and 40 for those of the army, a fifth less when they are nervous, and nothing for army goods while the district is on alert. One guard in five takes money, never in front of another one within 12 m.
+
+**Pursuit.** The second report of a vehicle brings wire across a road ahead, the third one cars that ram, and an armed vehicle soldiers with launchers. Each has a limit for each quarter of the map and a pause of 7 to 10 minutes.
+
+**False calls.** They are judged by what the enemy knows, never by chance: a living post protests, somebody who sees you contradicts, an unknown name or a third call under the same one is asked for the code word. Masts give a direction that is 22 to 40 degrees off.
+
+**RHS and ACE.** Dealers sell, and pursuers drive, what the lists of the loaded version contain. ACE Refuel has a hose at every pump of the map that never runs dry, so those are closed for ACE as well. ACE would kill soldiers who are knocked out, because this mission lets no wounded ones lie around, so it is allowed for that one soldier only. Shops sell ACE's bandages and water when ACE is loaded, and the actions are also in ACE's self-interaction menu.
+
+**Controls.** The radio is a window, everything else with choices is a drawer at the right, and what takes time is a key you hold.
 
 ## Going down and reviving
 
@@ -168,7 +182,7 @@ Villages hold at most two squads, where co10 adds more the larger the village is
 
 ## Performance and code
 
-- **Less code:** the scripts in `Code/` went from about 25,700 lines to 15,300, including the new enemy AI. Escape 2.0 adds about 5,500. Functions that nothing called are gone, and extraction, supply crates, patrols and radio reports exist once instead of in several copies.
+- **Less code:** the scripts in `Code/` went from about 25,700 lines to 15,300, including the new enemy AI. Escape 2.0 adds about 11,700. Functions that nothing called are gone, and extraction, supply crates, patrols and radio reports exist once instead of in several copies.
 - **Fewer things running:** one loop replaces 642 map triggers, and squads in buildings no longer leave scripts behind.
 - **Faster start:** without mods, ammo depots are ready in about 1.5 seconds instead of 5.
 - **Frame rate:** not compared, so we make no claim about it.
@@ -177,7 +191,9 @@ Villages hold at most two squads, where co10 adds more the larger the village is
 
 ## Limits of this fork
 
-- Escape 2.0 has run on a dedicated server, with and without LAMBS, where 39 of 41 checks passed. The other two need a headless client, which didn't connect. The checks with a human player, alone and in a team, are not complete.
+- Towns, fuel, papers, ferries, contacts, pursuit, the yard and false radio calls are new and have only been checked by reading the code and running their rules outside the game. Nobody has played them yet, with or without RHS and ACE.
+- The generators make no sound of their own. The dealers' lists, the ACE parts and the ground for shops in steep villages need a look in the game first.
+- The earlier parts of Escape 2.0 have run on a dedicated server, with and without LAMBS, where 39 of 41 checks passed. The other two need a headless client, which didn't connect. The checks with a human player, alone and in a team, are not complete.
 - Only the two Altis missions are built and tested. Files for other maps and mods are still in the repository, but haven't been played with the new code.
 - As of 1 January 2027, a hosted game has been tested with one real player and the normal mode. The war-torn mode has only been tested automatically, and a game with two real players hasn't been tested.
 - Later changes in co10 take more work to merge, because many shared files were rewritten.

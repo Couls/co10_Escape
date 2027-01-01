@@ -109,12 +109,6 @@ EOT_fnc_shownPapers = {
 	}
 };
 
-EOT_fnc_findPaper = {
-	params ["_player", "_kind"];
-	private _pouch = [_player] call EOT_fnc_pouchOf;
-	_pouch param [_pouch findIf {(_x get "kind") == _kind}, createHashMap]
-};
-
 EOT_fnc_takePaper = {
 	params ["_player", "_paper"];
 	private _pouch = [_player] call EOT_fnc_pouchOf;

@@ -99,7 +99,7 @@ EOT_fnc_askSerial = {
 	private _number = (EOT_radio getOrDefault ["serialNumber", 0]) + 1;
 	EOT_radio set ["serialNumber", _number];
 	_state set ["serialCheck", createHashMapFromArray [["number", _number], ["paper", _paper], ["onAnswer", _onAnswer], ["guard", _guard]]];
-	private _text = format ["Control, %1 %2. Check number %3 for me.", [_guard] call EOT_fnc_callsignOf, [[getPosATL _guard] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace, _paper get "serial"];
+	private _text = format ["Control, I have somebody %1. Check number %2 for me.", [[getPosATL _guard] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace, _paper get "serial"];
 	["LOCAL", _guard, _text, createHashMapFromArray [
 		["player", _player],
 		["number", _number],

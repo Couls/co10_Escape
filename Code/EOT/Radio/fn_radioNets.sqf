@@ -136,6 +136,7 @@ EOT_fnc_updateNets = {
 				_net set ["channel", _net get "nextChannel"];
 				_net set ["lastShiftAt", time];
 				_net set ["shiftAt", -1];
+				EOT_radio set ["spoofs", createHashMap];
 				{
 					_x set ["knownChannels", (_x get "knownChannels") - [_oldChannel]];
 				} forEach (values EOT_players);
@@ -167,6 +168,13 @@ EOT_fnc_deliverIntercept = {
 	private _net = (EOT_radio get "nets") get _netId;
 	private _speakerPosition = [_transmission] call EOT_fnc_speakerPosition;
 	private _players = call A3E_fnc_GetPlayers;
+	// Reports begin with the name of the post. Calls in a fight are too short for that
+	private _spokenText = _transmission get "text";
+	private _speaker = _transmission get "speaker";
+	private _isPost = !isNull _speaker && {!isPlayer _speaker} && {side group _speaker != civilian};
+	if (_isPost && {!(_transmission getOrDefault ["isShout", false])}) then {
+		_spokenText = format ["%1: %2", [_speaker] call EOT_fnc_callsignOf, _spokenText];
+	};
 	private _reached = [];
 	{
 		private _listener = _x;
@@ -179,7 +187,7 @@ EOT_fnc_deliverIntercept = {
 		if (_isListening) then {
 			private _bars = [_listener, _netId, _speakerPosition] call EOT_fnc_measureSignal;
 			private _hasFinder = "ItemGPS" in assignedItems _listener || {[_listener] call EOT_fnc_hasVehicleRadio};
-			private _message = [_transmission get "text", _callIndex, _bars, _listener getDir _speakerPosition, _hasFinder] call EOT_fnc_projectMessage;
+			private _message = [_spokenText, _callIndex, _bars, _listener getDir _speakerPosition, _hasFinder] call EOT_fnc_projectMessage;
 			_message params ["_text", "_origin", "_readability"];
 			if (_readability != "NONE") then {
 				private _packet = [_callIndex, _net get "name", _net get "channel", _text, _bars, _origin, _state get "radioMode", _transmission getOrDefault ["isShout", false]];
@@ -187,6 +195,9 @@ EOT_fnc_deliverIntercept = {
 				_reached pushBack _listener;
 				if (_readability == "CLEAR" && {"newChannel" in _transmission}) then {
 					(_state get "knownChannels") pushBackUnique (_transmission get "newChannel");
+				};
+				if (_readability == "CLEAR") then {
+					[_state, _transmission] call EOT_fnc_learnCallsign;
 				};
 				if (_readability == "CLEAR" && {"lead" in _transmission}) then {
 					(_transmission get "lead") call EOT_fnc_addLead;

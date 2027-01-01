@@ -48,7 +48,7 @@ EOT_fnc_initInput = {
 	}];
 };
 
-// The first verb of a key that can be used now. DIK codes: 35 H, 18 E, 20 T, 19 R, 50 M, 24 O, 23 I, 25 P, 2 to 5 the numbers
+// The first verb of a key that can be used now. DIK codes: 35 H, 18 E, 20 T, 19 R, 50 M, 24 O, 23 I, 25 P, 45 X, 2 to 5 the numbers
 EOT_fnc_onKeyDown = {
 	params ["", "_key", "_isShift", "_isControl", "_isAlt"];
 	if (_isAlt) exitWith {
@@ -63,6 +63,7 @@ EOT_fnc_onKeyDown = {
 				case 24: {["radio"]};
 				case 23: {["carry"]};
 				case 25: {["papers"]};
+				case 45: {["spoof"]};
 				default {[]};
 			}
 		};

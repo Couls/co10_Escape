@@ -467,9 +467,10 @@ EOT_fnc_findReporter = {
 	private _bystanders = (_player nearEntities ["CAManBase", 60]) select {
 		side group _x == civilian && {!isPlayer _x} && {alive _x} && {lifeState _x != "INCAPACITATED"}
 	};
-	([_clerk] + _bystanders) param [([_clerk] + _bystanders) findIf {
+	private _witnesses = ([_clerk] + _bystanders) select {
 		!isNull _x && {alive _x} && {lifeState _x != "INCAPACITATED"} && {[_x, _player] call EOT_fnc_hasSightline}
-	}, objNull]
+	};
+	_witnesses param [0, objNull]
 };
 
 // [place, player, what is said about it]. Returns false when nobody saw anything

@@ -36,6 +36,12 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 - Squads clear houses room by room, push forward in turns while the other half shoots, and go round you in an arc. Hunters look into houses on their way. You hear all of it on the radio. [LAMBS Danger](https://github.com/nk3nny/LambsDanger) is optional: with it, single soldiers react even better.
 - Put on civilian clothes from a box, a pile or a body. Guards still notice weapons and running, and some of them remember your face.
 - A guard who stops you wants your hands up and your papers. Run, and there is one warning shot. Get arrested, and you end up in a jailhouse with your things in a locker outside. Loosen your cuffs bit by bit, leave the last notch of the circle for the right moment, or let a teammate cut them off. Teammates who stay near can also stop the truck that takes you there.
+- **The island is lived in.** Every part of it has a town with a shop, work and a generator, and fuel stations sell fuel for money. Earn it, find it on soldiers, or hold up the owner and keep your gun on him, because he reaches for a phone when you look away.
+- **Papers open doors.** Borrowed, forged or genuine, each has flaws that you can read before a guard does. With the right ones you board a civilian ferry, along the coast or off the island. Some guards take money.
+- **Some people are only known by name.** Smugglers, the resistance and dealers remember what you did for them, and somebody else takes over when they are gone.
+- **Vehicles that are reported again and again are hunted:** wire across the road, cars that ram you, launchers, patrol boats, a helicopter. All of them go by the last report, never by where you really are.
+- **Lie on the radio** (Ctrl+Shift+X). Speak for a post that has gone silent, send the hunters elsewhere, or answer for the registry while a teammate stands at the desk. They ask for a code word when they doubt you.
+- In a jailhouse you are booked, questioned and, by day, let out into the yard. Other prisoners run with you, and one of them may talk. Knock a guard out from behind.
 - Anything that takes time is a key you hold: cuffs, clothes, and calling for pickup. Let go and it stops.
 - Nobody runs out of breath, and by default a day lasts 45 minutes and a night 15.
 

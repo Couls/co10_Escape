@@ -49,7 +49,7 @@ EOT_fnc_isFightNear = {
 EOT_fnc_findFallenGuard = {
 	params ["_player", "_radius"];
 	private _fallen = (nearestObjects [_player, ["CAManBase"], _radius]) select {
-		!alive _x && {!isPlayer _x} && {handgunWeapon _x != "" || {primaryWeapon _x != ""}}
+		(!alive _x || {lifeState _x == "INCAPACITATED"}) && {!isPlayer _x} && {handgunWeapon _x != "" || {primaryWeapon _x != ""}}
 	};
 	_fallen param [0, objNull]
 };
@@ -177,7 +177,8 @@ EOT_fnc_requestSidearm = {
 	params [["_player", objNull, [objNull]]];
 	if !([_player, "sidearm"] call EOT_fnc_acceptRequest) exitWith {};
 	private _state = [_player] call EOT_fnc_playerState;
-	private _isCuffed = count (_state get "custody") > 0;
+	// In the yard the hands are free
+	private _isCuffed = count (_state get "custody") > 0 && {((_state get "custody") get "phase") != "YARD"};
 	private _mayGrab = !_isCuffed || {[_player] call EOT_fnc_isFightNear && {[_player] call EOT_fnc_isTeammateNear}};
 	private _fallen = [_player, 4] call EOT_fnc_findFallenGuard;
 	if (!_mayGrab || {isNull _fallen} || {[_player] call EOT_fnc_isDown}) exitWith {};

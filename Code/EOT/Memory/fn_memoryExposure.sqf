@@ -70,6 +70,7 @@ EOT_fnc_isNearMissingCheck = {
 	(EOT_memory get "alerts") findIf {
 		(_x get "kind") == "BREAKOUT"
 		&& {(_x get "expiresAt") > _currentTime}
+		&& {(_x getOrDefault ["heldUntil", -1]) < _currentTime}
 		&& {((_x get "position") distance2D _position) < (_x get "radius")}
 	} >= 0
 };

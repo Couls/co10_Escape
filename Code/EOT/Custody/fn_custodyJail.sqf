@@ -69,6 +69,8 @@ EOT_fnc_arrest = {
 	_custody set ["guard", _guard];
 	_custody set ["jail", _jail];
 	_custody set ["phase", "ESCORT"];
+	_custody set ["reason", _reason];
+	_custody set ["look", [_player] call EOT_fnc_readLook];
 	_state set ["isSurrendering", false];
 	_state set ["isSlipping", false];
 	_player setVariable ["EOT_custody", "ESCORT", true];
@@ -77,8 +79,9 @@ EOT_fnc_arrest = {
 	};
 	[_player, _guard, format ["You are under arrest. This one %1.", _reason], true] call EOT_fnc_sayToPlayer;
 	[_guard, _player, "arrested you"] call EOT_fnc_promoteWitness;
-	[_player, _guard, _jail get "locker"] call EOT_fnc_confiscate;
-	[_player, _jail get "evidence"] call EOT_fnc_seizePapers;
+	([_player, _custody, _jail] call EOT_fnc_startManifest) params ["_container", "_envelopes"];
+	[_player, _guard, _container] call EOT_fnc_confiscate;
+	[_player, _envelopes] call EOT_fnc_seizePapers;
 	[_player, "EOT_fnc_setCuffed", [true]] call EOT_fnc_sendToPlayer;
 	[_player, _guard, _custody] spawn EOT_fnc_escortPrisoner;
 };
@@ -156,6 +159,9 @@ EOT_fnc_escortPrisoner = {
 		_outcome = [_player, _guard, _custody] call EOT_fnc_ridePrisoner;
 	};
 	if !([_player, _custody] call EOT_fnc_isStillEscorted) exitWith {};
+	if (_outcome != "STOPPED") then {
+		[_custody] call EOT_fnc_unloadManifest;
+	};
 	private _hasBolted = false;
 	if (_outcome == "ARRIVED") then {
 		_custody set ["phase", "ESCORT"];
@@ -244,6 +250,7 @@ EOT_fnc_ridePrisoner = {
 	sleep 5;
 	private _vehicle = createVehicle [selectRandom a3e_arr_Escape_ReinforcementTruck_vehicleClasses_Ind, _roadPosition, [], 0, "NONE"];
 	_vehicle setDir _roadDirection;
+	[_custody, _vehicle] call EOT_fnc_loadManifest;
 	private _group = createGroup [side group _guard, true];
 	_group setVariable ["DUO_exempt", true];
 	private _driver = _group createUnit [selectRandom a3e_arr_Escape_InfantryTypes_Ind, _roadPosition, [], 5, "NONE"];
@@ -261,6 +268,9 @@ EOT_fnc_ridePrisoner = {
 	if (_outcome != "SKIPPED") exitWith {
 		// Whoever stopped it may take it
 		[_vehicle, false] call EOT_fnc_lockControls;
+		if (_outcome == "STOPPED") then {
+			[_guard, getPosATL _vehicle, _jailPosition] spawn EOT_fnc_reportLostTransport;
+		};
 		[_player] remoteExec ["moveOut", _player];
 		[_guard] remoteExec ["moveOut", _guard];
 		_group setBehaviour "AWARE";
@@ -272,6 +282,8 @@ EOT_fnc_ridePrisoner = {
 	[_player] remoteExec ["moveOut", _player];
 	moveOut _guard;
 	sleep 0.5;
+	// Before the vehicle goes, or the things would go with it
+	[_custody] call EOT_fnc_unloadManifest;
 	deleteVehicle _driver;
 	deleteVehicle _vehicle;
 	private _cell = (_custody get "jail") get "cell";

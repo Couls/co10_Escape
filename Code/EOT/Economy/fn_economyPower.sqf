@@ -207,6 +207,7 @@ EOT_fnc_tankSize = {
 
 EOT_fnc_addFuel = {
 	params ["_vehicle", "_litres"];
+	if (isNull _vehicle) exitWith {};
 	private _newLevel = (fuel _vehicle + _litres / ([_vehicle] call EOT_fnc_tankSize)) max 0;
 	[_vehicle, _newLevel min 1] remoteExec ["setFuel", _vehicle];
 };

@@ -27,6 +27,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_radioReceiver,
 	EOT_fnc_radioRequests,
 	EOT_fnc_radioChatter,
+	EOT_fnc_radioSpoof,
 	EOT_fnc_combatTactics,
 	EOT_fnc_combatHouses,
 	EOT_fnc_combatMovement,
@@ -48,6 +49,9 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_custodyJail,
 	EOT_fnc_custodyBreakout,
 	EOT_fnc_custodyClothing,
+	EOT_fnc_custodyYard,
+	EOT_fnc_custodyShift,
+	EOT_fnc_custodyTransport,
 	EOT_fnc_uiStrips,
 	EOT_fnc_uiCaptions,
 	EOT_fnc_uiActions,
@@ -128,12 +132,14 @@ EOT_fnc_startServer = {
 		[1, {
 			call EOT_fnc_updateTasks;
 			call EOT_fnc_updateLines;
+			call EOT_fnc_updateSpoofs;
 		}] call EOT_fnc_repeat;
 		[5, {
 			call EOT_fnc_updateHubs;
 			call EOT_fnc_updateJobs;
 			call EOT_fnc_updatePorts;
 			call EOT_fnc_updateContacts;
+			call EOT_fnc_updateJails;
 		}] call EOT_fnc_repeat;
 
 		waitUntil {

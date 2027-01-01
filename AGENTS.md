@@ -31,7 +31,10 @@ Check every change against these:
 | `Code/EOT/Memory/` | What guards, posts and headquarters remember about clothes, faces and vehicles |
 | `Code/EOT/Operations/` | Airfields, harbours, the ship, allied pickup, leads, and who has escaped |
 | `Code/EOT/Custody/` | Challenges, ID checks, jailhouses, breaking out, changing clothes |
-| `Code/EOT/UI/`, `ui.hpp`, `radioPanel.hpp` | Message strips, menu, keys, hold actions, radio window |
+| `Code/EOT/Economy/` | Towns and fuel stations, generators, shops, jobs, dealers and bribes |
+| `Code/EOT/Papers/` | Papers, inspections, ferries |
+| `Code/EOT/Core/fn_coreServices.sqf` | What a player can deal with, the drawer's rows, and tasks that take time |
+| `Code/EOT/UI/`, `ui.hpp`, `radioPanel.hpp`, `drawer.hpp` | Message strips, menu, keys, hold actions, radio window, drawer |
 | `Code/functions/Hunter/` | Headquarters, commander, squads, hearing, fighting, and the war between the enemy sides |
 | `Code/functions/Support/` | Helicopters, drones, trucks, airdrops, routine traffic |
 | `Code/functions/Down/` | Going down and being revived with ACE |
@@ -72,7 +75,7 @@ For Escape 2.0:
 Tests/eot/static_check.py         # file limits, undefined names, unsafe requests
 Tests/eot/hemtt_check.py          # syntax, needs HEMTT; its baseline may only shrink
 Tests/eot/run_rules.sh            # rules without a world, needs SQF-VM
-Tests/eot/run_server.py --server <folder>   # a dedicated server with a headless client
+Tests/eot/run_server.py --server <folder>   # a dedicated server with a headless client, --version "RHS d" for RHS and ACE
 ```
 
 Say which rung was really reached: OFFLINE (the first three), ENGINE-HEADLESS (the server run), HOSTED-HUMAN (`Tests/eot/CHECKLIST.md`), MP-SIGN-OFF (the same with several players).
@@ -112,6 +115,8 @@ Say which rung was really reached: OFFLINE (the first three), ENGINE-HEADLESS (t
 - **New number:** put it in `duo_config.sqf` with its unit in a comment. That file runs on the server only, so use `publicVariable` if players' machines need the value.
 - **New lobby setting:** add a class to `params.hpp` and read it as `A3E_Param_Name`.
 - **New kind of support:** add it to `DUO_supportTypes`, `fn_isSupportPossible.sqf` and `fn_callSupport.sqf`.
+- **New thing to deal with in Escape 2.0:** give it a kind in `EOT_fnc_createServices` with a view and what its rows do, and call `EOT_fnc_addService` on the object. The view decides what is possible, and every pick is checked against a fresh one. What takes time goes through `EOT_fnc_offerTask`.
+- **New thing on the ground near a road:** ask `EOT_fnc_findPad` for the place.
 - **New behaviour:** add a check to the matching test, or a new phase in `Tests/duo_test.sqf`, `Tests/run.sh` and `build.py`.
 
 ## Things that have gone wrong before
@@ -137,6 +142,12 @@ Say which rung was really reached: OFFLINE (the first three), ENGINE-HEADLESS (t
 - **Without a lobby, Arma fills the empty slots with soldiers** who fight on the players' side. Delete them in tests that count deaths or reports.
 - **The Mac version writes no `.rpt` log.** Test results travel through the player profile, which `Tests/run.sh` restores.
 - **Frame rates from tests are rough.** They depend on the display and on whatever else is running.
+
+- **`forEach +someMap` loses changes,** for the same reason as copying an array of hash maps. Loop over `values someMap`.
+- **ACE Refuel ignores `setFuelCargo` and `ace_refuel_fnc_setFuel` on pumps of the map.** They count as infinite. `EOT_fnc_closePumps` marks them as no source.
+- **`ace_medical_fnc_setUnconscious` kills soldiers** while `ace_medical_statemachine_AIUnconsciousness` is off, as it is here. Use `EOT_fnc_knockOut`.
+- **`BIS_fnc_itemType` is unreliable with mods.** Read `type` of a weapon or `simulation` of its ammunition instead.
+- **SQF-VM does not sort arrays of arrays,** so the rule `ground_floor_comes_first` fails there and not in the game.
 
 - **LAMBS Danger is GPL, this mission is APL-SA.** Take ideas from it, never code.
 - **LAMBS steers single soldiers even where its tactics are off.** `EOT_fnc_lendSoldiers` keeps it away from soldiers who carry out a tactic, and `DUO_fnc_restoreNormalBehaviour` gives them back. Every new tactic starts with `EOT_fnc_newTactic`, which stops the script of the last one.

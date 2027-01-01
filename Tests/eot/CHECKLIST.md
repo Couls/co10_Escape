@@ -81,6 +81,29 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Knocked out in custody: you wake up, the view turns to the guard once, and no pose is stuck.
 - [ ] Load a save with your hands up: the pose is normal again.
 
+**Towns, fuel and shops** (once without mods, and once with RHS and ACE)
+- [ ] The sign of a shop can be seen from the road by day, and is lit at night. Nothing stands on a road or in a wall.
+- [ ] The drawer opens with Ctrl+E at the right of the screen and fits at every interface size. Walking away closes it.
+- [ ] Fill up: letting go half way charges half. Parking at a pump gives no fuel, and with ACE there is no hose on it.
+- [ ] Shut off the generator: street lamps go out at once. Is its status lamp visible? Green, amber, red.
+- [ ] Hold up the owner: the till says "locked (unknown)" before. Look away, and he calls. Look back in time, and he stops.
+- [ ] One job of each kind, with the passenger getting in and out by himself.
+- [ ] With ACE: the self-interaction menu has "Escape 2.0" with the same entries. Bought bandages are those of ACE.
+- [ ] Frame rate near a large town, with and without shops awake.
+
+**Papers, ferries and people**
+- [ ] At a check [3] shows your papers and [4] offers money. Running still works while a guard searches you.
+- [ ] Kill the guard who asks for a number: nobody answers. Let a teammate answer by radio instead.
+- [ ] Ferry: wait in line, board, and escape without doing anything else. The trip along the coast ends on dry land.
+- [ ] A dealer's weapon lies at your feet and has a fitting magazine. With RHS it is one of RHS.
+- [ ] Be reported twice and three times in the same car: wire on the road that can be seen in time, then cars that ram.
+
+**Jailhouse and false calls**
+- [ ] Booking, three questions, then the yard without cuffs by day. Leave it unseen: no report. Leave it seen: alarm.
+- [ ] Knock out a guard from behind, without mods and with ACE. He lies there, lives, and gets up again.
+- [ ] Stop the transport: your gear and envelopes are in the vehicle.
+- [ ] Speak for a silenced post, and for one that lives. Answer the question for the word with and without a codebook.
+
 **Ways out**
 - [ ] The aircraft at the main airfield stands free and can take off. Boats float.
 - [ ] One player escapes by boat: he watches, the other plays on, and the mission ends properly afterwards.
