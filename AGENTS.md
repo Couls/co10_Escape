@@ -12,7 +12,7 @@ Check every change against these:
 2. **Every group has one boss.** The commander (`fn_updateCommander.sqf`) hands out roles. Don't start a second script that moves the same group. Set `DUO_exempt` on a group while something else controls it.
 3. **Tuned for two players, scaled to ten.** A limit that should grow with the team belongs in `DUO_scaledSettings`, and its two-player value matters most.
 4. **Clever, not deadly.** Tactics and aim are set separately. Don't make the enemy harder by improving its aim.
-5. **Players who are down are left alone.** They are captive, cannot be hurt, and are not reported.
+5. **Players who are down are not hurt.** They are captive and are not reported. In Escape 2.0 a guard may take them prisoner, but whoever can still fight comes first.
 6. **A headquarters only knows what its own sides know.** Normally both enemy sides share one. In the war-torn mode (`DUO_isWarTorn`) each has its own, and the two are at war. Never loop over all enemy groups to share information: pass the sides of the headquarters to `DUO_fnc_enemyGroups`.
 
 7. **Escape 2.0 decides on the server.** A client only asks, with an `EOT_fnc_request...` function that starts with `EOT_fnc_acceptRequest`. Nothing that gives away a position may reach a client or a public variable.

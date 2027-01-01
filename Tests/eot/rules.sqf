@@ -8,7 +8,7 @@ if (isNil "EOT_gridSize") then {
 	} forEach [
 		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioChatter.sqf",
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
-		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf",
+		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf"
 	];
 };
@@ -51,6 +51,9 @@ private _check = {
 ["running_is_bolting_and_not_refusing", (["LAST_WARNING", 9, false, true, false] call EOT_fnc_nextChallengePhase) == "BOLTED"] call _check;
 ["clean_answer_means_release", ([[], "explain", 0] call EOT_fnc_judgeCheck) == "RELEASE"] call _check;
 ["evidence_means_arrest", ([["carries a weapon"], "explain", 1] call EOT_fnc_judgeCheck) == "ARREST"] call _check;
+["fight_comes_before_prisoners", ([true, 99, false] call EOT_fnc_judgeCapture) == "WAIT"] call _check;
+["new_fight_calls_the_captor_back", ([true, 0, true] call EOT_fnc_judgeCapture) == "BREAK_OFF"] call _check;
+["calm_squad_sends_a_captor", ([false, EOT_captureCalm, false] call EOT_fnc_judgeCapture) == "SEND"] call _check;
 ["prisoner_may_walk_ahead", !([40, 60, 60] call EOT_fnc_hasLeftEscort)] call _check;
 ["prisoner_who_turns_round_is_bolting", [40, 80, 60] call EOT_fnc_hasLeftEscort] call _check;
 ["teammate_without_fight_means_waiting", ([true, false] call EOT_fnc_chooseBreakout) == "WAIT"] call _check;

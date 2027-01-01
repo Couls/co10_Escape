@@ -168,6 +168,16 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["custody_jailhouse", "done_work_on_the_cuffs_is_kept", ((_state get "custody") get "loosened") == 20] call _assert;
 	["custody_jailhouse", "pose_with_tied_hands_exists", (call EOT_fnc_findCuffPose) != "", call EOT_fnc_findCuffPose] call _assert;
 	["custody_jailhouse", "circle_has_a_picture_for_every_notch", fileExists ([0] call EOT_fnc_circleTexture) && {fileExists ([EOT_cuffNotches] call EOT_fnc_circleTexture)}] call _assert;
+	private _downed = [_player] call EOT_fnc_playerState;
+	_player setCaptive true;
+	_player setVariable ["AT_Revive_isUnconscious", true, true];
+	_downed set ["capture", createHashMapFromArray [["isWanted", true], ["downAt", time], ["calmSince", time - EOT_captureCalm], ["guard", objNull], ["giveUpAt", -1], ["reviveAt", -1]]];
+	["custody_jailhouse", "guard_goes_to_somebody_who_is_down", [{!isNull ((_downed get "capture") getOrDefault ["guard", objNull])}, 5] call _waitFor] call _assert;
+	["custody_jailhouse", "everybody_down_is_not_the_end_yet", [_player] call EOT_fnc_mayBeCaptured] call _assert;
+	[_downed get "capture"] call EOT_fnc_dropCapture;
+	_player setVariable ["AT_Revive_isUnconscious", false, true];
+	_downed set ["capture", createHashMap];
+	_player setCaptive false;
 	["save_return_sanity", "pose_recovery_is_loaded", !isNil "EOT_fnc_recoverPose"] call _assert;
 
 	// --- Locality and secrets ---

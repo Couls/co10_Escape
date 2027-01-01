@@ -35,11 +35,11 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 - The radio opens as a handset of its own (Ctrl+Shift+O), with a list of channels, a signal meter and the last messages.
 - Squads clear houses room by room, push forward in turns while the other half shoots, and go round you in an arc. Hunters look into houses on their way. You hear all of it on the radio. [LAMBS Danger](https://github.com/nk3nny/LambsDanger) is optional: with it, single soldiers react even better.
 - Put on civilian clothes from a box, a pile or a body. Guards still notice weapons and running, and some of them remember your face.
-- A guard who stops you wants your hands up and your papers. Run, and there is one warning shot. Get arrested, and you end up in a jailhouse with your things in a locker outside. Loosen your cuffs bit by bit, leave the last notch of the circle for the right moment, or let a teammate cut them off.
+- A guard who stops you wants your hands up and your papers. Run, and there is one warning shot. Get arrested, and you end up in a jailhouse with your things in a locker outside. Loosen your cuffs bit by bit, leave the last notch of the circle for the right moment, or let a teammate cut them off. Teammates who stay near can also stop the truck that takes you there.
 - Anything that takes time is a key you hold: cuffs, clothes, and calling for pickup. Let go and it stops.
 - Nobody runs out of breath, and by default a day lasts 45 minutes and a night 15.
 
-**Going down works as in co10, with ACE as well.** Anything that would kill you puts you on the ground instead. You cannot be hurt there, the enemy ignores you, and you stay down until your teammate revives you, which takes 6 seconds next to you. If everybody is down, the mission is over. The lobby setting "View when you are down" picks first person only (the default), first and third person, or co10's free camera.
+**Going down works as in co10, with ACE as well.** Anything that would kill you puts you on the ground instead. You cannot be hurt there, the enemy ignores you, and you stay down until your teammate revives you, which takes 6 seconds next to you. If everybody is down, the mission is over, unless soldiers take one of you prisoner: on Altis they may do that once they have nobody left to fight. The lobby setting "View when you are down" picks first person only (the default), first and third person, or co10's free camera.
 
 **War-torn mode is a three-way war.** Switch it on in the lobby, and the two enemy armies fight each other as well as you.
 

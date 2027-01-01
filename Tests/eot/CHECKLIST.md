@@ -64,6 +64,12 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       Stand still, and he says it again. After 45 seconds without getting closer, the rest is skipped.
 - [ ] Driven to the jailhouse: the menu offers neither the driver's nor the gunner's seat, also after the driver was shot.
       Cuffed by the roadside, you are put out of any driver's seat you take. Once it was stopped, teammates can drive it.
+- [ ] The same ride with a free teammate within a kilometre: no cut. The truck drives all the way, its radio call names the
+      jailhouse, and you walk the last metres. Shoot the driver, and the prisoner can be cut free by the roadside.
+- [ ] Go down alone with soldiers near, several times: mostly one of them comes, gets you up and arrests you, and your
+      things are in the locker. Nobody shoots you while you get up. Otherwise the mission ends as before.
+- [ ] Go down while a teammate still fights: nobody comes for you until they have lost sight of him. If he shoots at them
+      again, the guard leaves you. If he revives you first, the guard goes back to his squad.
 - [ ] In the cell you can walk as well. Standing still, in cuffs, your hands are together behind your back. The first
       step is not delayed, you can turn round, and the pose is gone once the cuffs are off. Others see the same.
 - [ ] The cut to the jailhouse is short, and you arrive inside a building and not in a wall.

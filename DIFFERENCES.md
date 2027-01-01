@@ -110,16 +110,17 @@ Each step has its call: at the door, going upstairs, "He's in here!", clear or b
 
 **Disguise.** What guards remember is clothes, faces and vehicles, not you. A change of clothes only fools those who didn't see it. A wanted vehicle stays wanted for 20 to 30 minutes.
 
-**Custody.** Arrest comes after a challenge, and an ID check can still get you out of it. A jailhouse within 150 m is walked to, with the guard behind you. For one farther away a vehicle comes. Loosening the cuffs takes 24 seconds in which no guard looks, one for each notch of the circle. The notches stay when you stop, so you can leave the last one for the right moment. If teammates within 150 m start a fight, it goes five times as fast. A free teammate next to you cuts them off in two seconds.
+**Custody.** Arrest comes after a challenge, and an ID check can still get you out of it. A jailhouse within 150 m is walked to, with the guard behind you. For one farther away a vehicle comes. With a free teammate within a kilometre it drives the whole way, so that he can stop it, and otherwise the ride is cut short. Loosening the cuffs takes 24 seconds in which no guard looks, one for each notch of the circle. The notches stay when you stop, so you can leave the last one for the right moment. If teammates within 150 m start a fight, it goes five times as fast. A free teammate next to you cuts them off in two seconds.
 
 **Controls.** The radio is a window, and what takes time is a key you hold.
 
 ## Going down and reviving
 
-The idea is co10's: you go down instead of dying, a teammate revives you, and the mission ends when everybody is down.
+The idea is co10's: you go down instead of dying, a teammate revives you, and the mission ends when everybody is down. On Altis, guards may take you prisoner first.
 
 - **With ACE it works the same way.** co10 relies on settings that current ACE versions no longer have, and threw a script error when a player went down. Here you never die of wounds or wake up by yourself. Reviving takes 6 seconds.
 - **Treatment is open to everybody**, because a small team has no spare medic.
+- **You may wake up as a prisoner (Altis).** Six times out of ten, soldiers want you alive. Once those near you have seen no other player for a while, one of them comes, gets you on your feet and arrests you. As long as that can happen, the mission goes on even if everybody is down.
 - **Nobody reports a downed player,** so no squads or helicopters come for somebody waiting for help.
 - **The view is a lobby setting** with three choices: first person only (default), first and third person, or co10's free camera. co10 has no first-person-only choice.
 

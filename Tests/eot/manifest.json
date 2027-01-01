@@ -34,6 +34,9 @@
   "running_is_bolting_and_not_refusing",
   "clean_answer_means_release",
   "evidence_means_arrest",
+  "fight_comes_before_prisoners",
+  "new_fight_calls_the_captor_back",
+  "calm_squad_sends_a_captor",
   "prisoner_may_walk_ahead",
   "prisoner_who_turns_round_is_bolting",
   "teammate_without_fight_means_waiting",
@@ -112,7 +115,9 @@
    "knockout_stops_work_on_the_cuffs",
    "done_work_on_the_cuffs_is_kept",
    "pose_with_tied_hands_exists",
-   "circle_has_a_picture_for_every_notch"
+   "circle_has_a_picture_for_every_notch",
+   "guard_goes_to_somebody_who_is_down",
+   "everybody_down_is_not_the_end_yet"
   ],
   "save_return_sanity": [
    "pose_recovery_is_loaded"
