@@ -42,24 +42,7 @@ DUO_T_shots = 0;
 (format ["squads %1, skill aim=%2 general=%3", DUO_T_squads apply {count units _x}, leader _a skill "aimingAccuracy", leader _a skill "general"]) call DUO_T_note;
 
 if (DUO_T_phase != "fight") then {
-// Loudness of every gun the mission can hand out, to check the hearing ranges
-private _ammos = createHashMap;
-{
-	{
-		if (_x isEqualType [] && {(_x param [0, ""]) isEqualType ""} && {isClass (configFile >> "CfgWeapons" >> (_x param [0, ""]) >> "WeaponSlotsInfo")}) then {
-			private _mag = (compatibleMagazines (_x # 0)) param [0, ""];
-			private _a = getText (configFile >> "CfgMagazines" >> _mag >> "ammo");
-			if (_a != "") then { _ammos set [_a, _x # 0] };
-		};
-	} forEach _x;
-} forEach [a3e_arr_PrisonBackpackWeapons, a3e_arr_CivilianCarWeapons, a3e_arr_AmmoDepotBasicWeapons, a3e_arr_AmmoDepotSpecialWeapons, a3e_arr_CrashSiteWeapons];
-private _ranges = [];
-{ _ranges pushBack [getNumber (configFile >> "CfgAmmo" >> _x >> "audibleFire"), _x, _y] } forEach _ammos;
-_ranges sort true;
-for "_i" from 0 to (count _ranges - 1) step 6 do {
-	((_ranges select [_i, 6]) apply {format ["ammo %1 (%2) loud=%3 range=%4", _x # 1, _x # 2, _x # 0, round (((_x # 0) * DUO_hearingFactor) max 40 min 1400)]} joinString "; ") call DUO_T_note;
-};
-(format ["suppressor coef=%1", getNumber (configFile >> "CfgWeapons" >> "muzzle_snds_H" >> "ItemInfo" >> "AmmoCoef" >> "audibleFire")]) call DUO_T_note;
+call compile preprocessFileLineNumbers "Tests\hearing.sqf";
 
 };
 private _state = {
