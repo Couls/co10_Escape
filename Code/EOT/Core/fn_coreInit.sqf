@@ -17,6 +17,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_economyPower,
 	EOT_fnc_economyShops,
 	EOT_fnc_economyJobs,
+	EOT_fnc_economyDrivers,
 	EOT_fnc_economyUnderworld,
 	EOT_fnc_papersPouch,
 	EOT_fnc_papersInspection,
@@ -132,6 +133,7 @@ EOT_fnc_startServer = {
 		call EOT_fnc_markTowns;
 		[1, {call EOT_fnc_observePlayers}] call EOT_fnc_repeat;
 		[1, {call EOT_fnc_updateCustody}] call EOT_fnc_repeat;
+		[0.5, {call EOT_fnc_updateStops}] call EOT_fnc_repeat;
 		[2, {call EOT_fnc_updateExits}] call EOT_fnc_repeat;
 		[10, {
 			call EOT_fnc_updateSites;

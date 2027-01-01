@@ -5,6 +5,7 @@
 
 EOT_fnc_createServices = {
 	EOT_services = createHashMap;
+	EOT_stops = [];
 	EOT_lastServiceNumber = 0;
 	// Kind: [makes the view, does what was picked, phases of custody in which it is possible]
 	EOT_serviceKinds = createHashMapFromArray [
@@ -13,6 +14,7 @@ EOT_fnc_createServices = {
 		["SHOP", [EOT_fnc_viewShop, EOT_fnc_useShop, [""]]],
 		["CONTACT", [EOT_fnc_viewContact, EOT_fnc_useContact, [""]]],
 		["LOCKER", [EOT_fnc_viewLocker, EOT_fnc_useLocker, [""]]],
+		["DRIVER", [EOT_fnc_viewDriver, EOT_fnc_useDriver, [""]]],
 		["TIMETABLE", [EOT_fnc_viewTimetable, EOT_fnc_useTimetable, [""]]],
 		["INSPECTOR", [EOT_fnc_viewInspector, EOT_fnc_useInspector, [""]]],
 		["WIRE", [EOT_fnc_viewWire, EOT_fnc_useWire, ["", "YARD"]]],

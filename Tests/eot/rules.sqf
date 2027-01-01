@@ -11,7 +11,8 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
 		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
-		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Combat\fn_combatReactions.sqf"
+		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Combat\fn_combatReactions.sqf",
+		"EOT\Operations\fn_opsMap.sqf", "EOT\Operations\fn_opsLeads.sqf", "EOT\Economy\fn_economyDrivers.sqf"
 	];
 };
 
@@ -225,4 +226,12 @@ private _sideLength = {
 ["what_was_seen_is_marked_as_sure", (["SEA", "observed", "Boat"] call EOT_fnc_markLook) isEqualTo ["c_ship", "ColorGreen", "Boat"]] call _check;
 private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHashMapFromArray [["id", 2], ["state", "CLOSED"]], createHashMapFromArray [["id", 3], ["state", "OPEN"], ["isHeard", true]]];
 ["rumours_are_about_what_is_new_and_possible", (([_ways, ["OPEN"]] call EOT_fnc_selectUnheard) apply {_x get "id"}) isEqualTo [1]] call _check;
+
+// --- Stopping cars ---
+["gun_from_the_roadside_is_a_threat", ([8, 25, 5, true, false] call EOT_fnc_judgeStop) == "THREAT"] call _check;
+["gun_that_points_elsewhere_is_not", ([8, 25, 90, true, false] call EOT_fnc_judgeStop) == ""] call _check;
+["standing_in_the_road_asks_to_stop", ([1, 20, 10, false, true] call EOT_fnc_judgeStop) == "REQUEST"] call _check;
+["crossing_the_road_does_not", ([1, 20, 10, false, false] call EOT_fnc_judgeStop) == "" && {([8, 20, 10, false, true] call EOT_fnc_judgeStop) == ""}] call _check;
+["nobody_is_stopped_from_behind", ([0, -30, 5, true, true] call EOT_fnc_judgeStop) == ""] call _check;
+["gun_close_by_leaves_little_choice", ((["THREAT", 10, false] call EOT_fnc_driverChances) # 0) > ((["THREAT", 40, false] call EOT_fnc_driverChances) # 0)] call _check;
 diag_log "EOT_RULE|DONE|";

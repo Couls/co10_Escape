@@ -112,6 +112,15 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] With ACE: the self-interaction menu has "Escape 2.0" with the same entries. Bought bandages are those of ACE.
 - [ ] Frame rate near a large town, with and without shops awake.
 
+**Stopping cars**
+- [ ] Stand in the road in front of a civilian car, in civilian clothes and in uniform: it pulls over, speeds up or turns
+      round, and the driver's words show at the bottom. It does not stop for somebody who only crosses the road.
+- [ ] It really stops at the roadside and stays there, and drives on after a while. Ask the driver about the road.
+- [ ] Turning round: it does not get stuck. Speeding up: it does not aim at you.
+- [ ] Point a gun at it, far away and close by. Once it stands, everybody gets out with raised hands, and runs when you lower
+      the gun. The car starts for you, and is still there after you have driven 2 km.
+- [ ] The report comes over the radio half a minute later, with the plate. Keep the gun on the driver, and it does not.
+
 **Papers, ferries and people**
 - [ ] At a check [3] shows your papers and [4] offers money. Running still works while a guard searches you.
 - [ ] Kill the guard who asks for a number: nobody answers. Let a teammate answer by radio instead.

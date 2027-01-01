@@ -173,6 +173,13 @@ EOT_heatDecay = 1200;                  // seconds until one reported incident is
 EOT_closedTime = [900, 1800];          // seconds that a shop stays shut after a robbery
 EOT_restockTime = 1200;                // seconds without players until a place has filled up again
 
+// --- Stopping cars -------------------------------------------------------------------------
+EOT_stopDistance = 30;                 // metres at which a driver reacts to somebody who stands in the road
+EOT_holdupDistance = 45;               // the same for a gun that points at him
+EOT_driverPatience = 20;               // seconds he waits at the roadside
+EOT_stopPause = 90;                    // seconds until the same car can be stopped again
+EOT_driverCallDelay = [20, 50];        // seconds until he gets to a phone
+
 // --- Placing things ------------------------------------------------------------------------
 EOT_padSlope = [0.982, 0.966];         // cosine of the steepest ground: 10.9 degrees, and 15 on the second try
 EOT_padHeight = [0.25, 0.45];          // metres of difference in height under it
