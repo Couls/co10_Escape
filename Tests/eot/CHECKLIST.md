@@ -161,6 +161,14 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       message, they get up again. From behind the radio call has no description.
 - [ ] Take the clothes of somebody who is knocked out.
 - [ ] Walk along a main road for ten minutes: how many cars pass? Frame rate with all of them around.
+- [ ] Alone, run along a side road and then along a track for ten minutes each: a car should come past every two to three
+      minutes, on that road, from the front and from behind. Turn off at a crossing while one is coming. Note how many came,
+      and whether any stood still, left the road or took the main road instead.
+- [ ] Watch the road through binoculars from a hill and in flat country: does a car appear or vanish in plain sight?
+- [ ] Stand in front of such a car on a track: it stops, can be robbed and gives a lift. Run in its lane with your back to
+      it, and lie in the road: it slows down and hits nobody.
+- [ ] Walk along a dead end, and through the wild without a road: a car comes now and then, and then none.
+- [ ] Fire at somebody next to the road: no new cars drive into the fight. Two players 2 km apart each get their own.
 
 **Papers, ferries and people**
 - [ ] At a check [3] shows your papers and [4] offers money. Running still works while a guard searches you.

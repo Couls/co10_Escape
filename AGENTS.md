@@ -31,7 +31,7 @@ Check every change against these:
 | `Code/EOT/Memory/` | What guards, posts and headquarters remember about clothes, faces and vehicles |
 | `Code/EOT/Operations/` | The patrol car and what calls in a fight set off (`fn_opsPatrol.sqf`), airfields, harbours, the ship, allied pickup, leads and their marks on the map, and who has escaped |
 | `Code/EOT/Custody/` | Challenges, ID checks, jailhouses, breaking out, changing clothes |
-| `Code/EOT/Economy/` | Towns and fuel stations, generators, shops, jobs, stopping cars, rides, fists, dealers and bribes |
+| `Code/EOT/Economy/` | Towns and fuel stations, generators, shops, jobs, stopping cars, rides, cars on the road a player is on (`fn_economyTraffic.sqf`, used on every map), fists, dealers and bribes |
 | `Code/EOT/Papers/` | Papers, inspections, ferries |
 | `Code/EOT/Core/fn_coreServices.sqf` | What a player can deal with, the drawer's rows, and tasks that take time |
 | `Code/EOT/UI/`, `ui.hpp`, `radioPanel.hpp`, `drawer.hpp` | Message strips, menu, keys, hold actions, radio window, drawer |
