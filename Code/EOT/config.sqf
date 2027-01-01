@@ -205,6 +205,8 @@ EOT_jobDistance = [1200, 7000];        // metres between the two places
 
 // --- Papers and ferries --------------------------------------------------------------------
 EOT_patDownTime = 5;                   // seconds
+// How Arma simulates what goes off. The same in every mod, other than the names of the things themselves
+EOT_explosiveKinds = ["shotgrenade", "shotmine", "shotdirectionalbomb", "shottimebomb", "shotboundingmine", "shotrocket", "shotmissile"];
 EOT_portCount = 4;
 EOT_hopWindow = [900, 1500];           // seconds until a boat along the coast. Off the island: EOT_sailingWindow
 EOT_boardingGrace = 20;                // seconds the boat waits for somebody who was let through
@@ -212,3 +214,15 @@ EOT_lineTime = [6, 12];                // seconds the inspector needs for each t
 EOT_farePrices = createHashMapFromArray [["EXIT", 120], ["HOP", 30]];
 EOT_registryPrices = createHashMapFromArray [["ID", 220], ["PASS", 80]];
 EOT_passLifetime = 5400;               // seconds
+
+// --- Contacts and pursuit ------------------------------------------------------------------
+EOT_contactCounts = [4, 3, 5];         // smugglers, cells of the resistance, fences
+EOT_successorTime = 900;               // seconds until somebody takes over from a lost contact
+EOT_passageWait = [600, 1200];         // seconds until an arranged boat sails
+EOT_fenceRestockTime = 2400;
+EOT_backRoomShare = 0.2;               // share of the shops with a back room
+EOT_corruptShare = 0.2;                // share of the guards who take money
+EOT_overhearDistance = 12;             // metres at which another guard hears about it
+EOT_bribePrices = createHashMapFromArray [["MINOR", 70], ["MAJOR", 170], ["HEAVY", 300]];
+// Kind of pursuit: [how many at once in a quarter of the map, seconds until the next one]
+EOT_pursuitLimits = createHashMapFromArray [["SPIKES", [2, 600]], ["RAMMER", [2, 420]], ["LAUNCHERS", [1, 540]], ["BOAT", [2, 480]], ["AIRCRAFT", [1, 600]]];

@@ -13,6 +13,7 @@ EOT_fnc_createVerbs = {
 		["explain", ["Explain yourself", "[1]", 30, {["CHECK"] call EOT_fnc_isCustodyPhase}, {[player, "explain"] remoteExecCall ["EOT_fnc_requestAnswer", 2]}]],
 		["silence", ["Say nothing", "[2]", 29, {["CHECK"] call EOT_fnc_isCustodyPhase}, {[player, "silence"] remoteExecCall ["EOT_fnc_requestAnswer", 2]}]],
 		["showPapers", ["Show your papers", "[3]", 28, {["CHECK"] call EOT_fnc_isCustodyPhase}, {[player, "papers"] remoteExecCall ["EOT_fnc_requestAnswer", 2]}]],
+		["bribe", ["Offer him money", "[4]", 27.5, {["CHECK"] call EOT_fnc_isCustodyPhase}, {[player, "bribe"] remoteExecCall ["EOT_fnc_requestAnswer", 2]}]],
 		["papers", ["Your papers >", "Ctrl+Shift+P", 4, {!isNil "A3E_EscapeHasStarted" && {call EOT_fnc_isFree || {["CHECK"] call EOT_fnc_isCustodyPhase}}}, {["POUCH"] call EOT_fnc_openPage}]],
 		["submit", ["Raise your hands", "Ctrl+E", 27, {(player getVariable ["EOT_isChallenged", false]) && {!(call EOT_fnc_areHandsUp)}}, {call EOT_fnc_toggleHands}]],
 		["lower", ["Lower your hands", "Ctrl+H", 26, {call EOT_fnc_areHandsUp}, {call EOT_fnc_toggleHands}]],

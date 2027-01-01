@@ -37,8 +37,8 @@ EOT_fnc_findContraband = {
 		_found pushBack "a weapon";
 	};
 	private _isDangerous = (magazines _player) findIf {
-		private _type = [_x] call BIS_fnc_itemType;
-		(_type # 0) == "Mine" || {(_type param [1, ""]) in ["Grenade", "SmokeShell"]}
+		private _ammunition = getText (configFile >> "CfgMagazines" >> _x >> "ammo");
+		(toLowerANSI getText (configFile >> "CfgAmmo" >> _ammunition >> "simulation")) in EOT_explosiveKinds
 	} >= 0;
 	if (_isDangerous) then {
 		_found pushBack "explosives";

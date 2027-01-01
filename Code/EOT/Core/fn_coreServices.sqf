@@ -11,6 +11,7 @@ EOT_fnc_createServices = {
 		["GENERATOR", [EOT_fnc_viewGenerator, EOT_fnc_useGenerator, [""]]],
 		["PUMP", [EOT_fnc_viewPump, EOT_fnc_usePump, [""]]],
 		["SHOP", [EOT_fnc_viewShop, EOT_fnc_useShop, [""]]],
+		["CONTACT", [EOT_fnc_viewContact, EOT_fnc_useContact, [""]]],
 		["LOCKER", [EOT_fnc_viewLocker, EOT_fnc_useLocker, [""]]],
 		["TIMETABLE", [EOT_fnc_viewTimetable, EOT_fnc_useTimetable, [""]]],
 		["INSPECTOR", [EOT_fnc_viewInspector, EOT_fnc_useInspector, [""]]],

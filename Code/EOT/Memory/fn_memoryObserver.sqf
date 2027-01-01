@@ -145,6 +145,8 @@ EOT_fnc_reportVehicle = {
 		["vehicleKey", [_vehicle] call EOT_fnc_vehicleKey],
 		["description", _description],
 		["offence", _offence],
+		["category", [_vehicle] call EOT_fnc_vehicleCategory],
+		["isArmed", [typeOf _vehicle] call EOT_fnc_isArmedType],
 		["onSent", {
 			params ["_transmission"];
 			private _lifetime = EOT_vehicleLifetime call EOT_fnc_randomBetween;
@@ -153,7 +155,8 @@ EOT_fnc_reportVehicle = {
 			private _heading = _transmission get "heading";
 			private _side = _transmission get "side";
 			[[_side] call EOT_fnc_headquartersOf, _vehicleKey, _transmission get "description", _transmission get "offence", _position, _heading, _lifetime, time] call EOT_fnc_rememberVehicle;
-			["VEHICLE", _position, _heading, 300, _lifetime, createHashMapFromArray [["vehicleKey", _vehicleKey], ["side", _side]]] call EOT_fnc_raiseAlert;
+			private _details = createHashMapFromArray [["vehicleKey", _vehicleKey], ["side", _side], ["category", _transmission get "category"], ["isArmed", _transmission get "isArmed"]];
+			["VEHICLE", _position, _heading, 300, _lifetime, _details] call EOT_fnc_raiseAlert;
 		}]
 	]] call EOT_fnc_transmit;
 };
@@ -172,6 +175,9 @@ EOT_fnc_raiseAlert = {
 	};
 	if (_kind in ["RUNNER", "MISSED"]) then {
 		[_alert] call EOT_fnc_sendSearch;
+	};
+	if (_kind == "VEHICLE") then {
+		[_alert, _headquarters] call EOT_fnc_considerPursuit;
 	};
 	[_position, _headquarters] call EOT_fnc_alarmAirfield;
 	_alert

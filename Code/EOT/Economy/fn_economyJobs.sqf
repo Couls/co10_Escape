@@ -52,6 +52,7 @@ EOT_fnc_addJob = {
 		case "DELIVERY": {format ["Take a parcel to the shop %1", _place]};
 		case "SUPPLY": {format ["Bring 15 litres of fuel to the shop %1", _place]};
 		case "REPAIR": {format ["Get the generator %1 running", _place]};
+		case "OFFICER": {format ["Get rid of the officer who stays %1", _place]};
 		default {format ["Drive somebody to the shop %1", _place]};
 	};
 	private _id = format ["J%1", EOT_lastJobNumber];
@@ -163,6 +164,9 @@ EOT_fnc_finishJob = {
 	[_player, _job get "pay"] call EOT_fnc_changeCash;
 	private _target = EOT_hubs get (_job get "target");
 	[_target get "position", 1] call EOT_fnc_changeReputation;
+	if ("contact" in _job) then {
+		[EOT_contacts get (_job get "contact"), _job get "holder", [1, 2] select ((_job get "kind") == "OFFICER")] call EOT_fnc_changeTrust;
+	};
 	if (random 1 < 0.35) then {
 		[_player, _target] call EOT_fnc_tellRumour;
 	};
@@ -172,6 +176,9 @@ EOT_fnc_failJob = {
 	params ["_job", "_reason"];
 	_job set ["state", "FAILED"];
 	[_job] call EOT_fnc_dropCargo;
+	if ("contact" in _job) then {
+		[EOT_contacts get (_job get "contact"), _job get "holder", -1] call EOT_fnc_changeTrust;
+	};
 	private _target = EOT_hubs get (_job get "target");
 	[(EOT_hubs get (_job get "origin")) get "position", -1] call EOT_fnc_changeReputation;
 	["TOWN", "Work", _target get "place", format ["%1: %2", _job get "label", _reason], "closed"] call EOT_fnc_addLead;
@@ -199,6 +206,9 @@ EOT_fnc_updateJobs = {
 		if (_state == "TAKEN" && {(_job get "kind") == "DRIVE"}) then {
 			[_job, _holder] call EOT_fnc_updatePassenger;
 		};
+		if (_state == "TAKEN" && {(_job get "kind") == "OFFICER"}) then {
+			[_job, _holder] call EOT_fnc_updateOfficer;
+		};
 		if (_state == "TAKEN" && {(_job get "kind") == "REPAIR"} && {!isNull _holder}) then {
 			private _target = EOT_hubs get (_job get "target");
 			private _isNear = (_holder distance2D (_target get "position")) < 250;
@@ -215,6 +225,34 @@ EOT_fnc_updateJobs = {
 			EOT_jobs deleteAt (_job get "id");
 		};
 	} forEach (values EOT_jobs);
+};
+
+// The officer and his escort are there while players are near. It does not matter who kills him
+EOT_fnc_updateOfficer = {
+	params ["_job", "_holder"];
+	private _officer = _job get "passenger";
+	if (!isNull _officer && {!alive _officer}) exitWith {
+		if (!isNull _holder) then {
+			_job set ["passenger", objNull];
+			[_holder, _job] call EOT_fnc_finishJob;
+		};
+	};
+	private _target = EOT_hubs get (_job get "target");
+	if (isNull _officer && {_target get "hasPeople"}) exitWith {
+		private _pad = [_target get "position", 15, 90, 1.5] call EOT_fnc_findPad;
+		if (_pad isEqualTo []) exitWith {};
+		private _squad = [_pad # 0, A3E_VAR_Side_Ind, 4] call A3E_fnc_spawnPatrol;
+		_officer = leader _squad;
+		_officer setRank "CAPTAIN";
+		[_squad] call A3E_fnc_Guard;
+		_job set ["passenger", _officer];
+	};
+	if (!isNull _officer && {!(_target get "hasPeople")}) then {
+		{
+			deleteVehicle _x;
+		} forEach (units group _officer);
+		_job set ["passenger", objNull];
+	};
 };
 
 // The passenger gets in when his driver stops beside him, and out at the other end

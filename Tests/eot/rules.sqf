@@ -10,7 +10,7 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
-		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf"
+		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf"
 	];
 };
 
@@ -142,4 +142,32 @@ private _ticket = ["TICKET", "legit", "", -1, "PORT1"] call _paper;
 ["boat_waits_twenty_seconds", ([100, 110, true] call EOT_fnc_shouldCastOff) isEqualTo false && {[100, 121, true] call EOT_fnc_shouldCastOff} && {[100, 101, false] call EOT_fnc_shouldCastOff}] call _check;
 ["line_moves_up_when_somebody_leaves", ([["a", "me"], "a"] call EOT_fnc_leaveLine) isEqualTo ["me"]] call _check;
 ["pushing_in_puts_you_first", ([["a", "b", "me"], "me"] call EOT_fnc_pushIn) isEqualTo ["me", "a", "b"]] call _check;
+
+// --- Contacts and pursuit ---
+["trust_has_a_floor_and_a_ceiling", ([3, 2] call EOT_fnc_addTrust) == 4 && {([-3, -4] call EOT_fnc_addTrust) == -4}] call _check;
+["stranger_is_met_with_caution", ([0, "CLEAN", false] call EOT_fnc_contactAnswer) == "WARY"] call _check;
+["enemy_is_turned_away", ([-2, "CLEAN", false] call EOT_fnc_contactAnswer) == "REFUSED"] call _check;
+["trusted_friend_is_trusted", ([3, "WATCHED", false] call EOT_fnc_contactAnswer) == "TRUSTED"] call _check;
+["hot_car_at_the_door_ends_the_talk", ([4, "CLEAN", true] call EOT_fnc_contactAnswer) == "HOT"] call _check;
+["burned_contact_is_gone", ([4, "BURNED", false] call EOT_fnc_contactAnswer) == "GONE"] call _check;
+["contact_gets_worse_step_by_step", (["CLEAN"] call EOT_fnc_nextCompromise) == "WATCHED" && {(["BURNED"] call EOT_fnc_nextCompromise) == "BURNED"}] call _check;
+["friend_pays_less_for_the_passage", ([1, "CLEAN"] call EOT_fnc_passagePrice) < ([0, "CLEAN"] call EOT_fnc_passagePrice) && {([1, "WATCHED"] call EOT_fnc_passagePrice) > ([1, "CLEAN"] call EOT_fnc_passagePrice)}] call _check;
+["first_report_sends_nobody", (["LAND", false, 1] call EOT_fnc_choosePursuit) isEqualTo []] call _check;
+["second_report_closes_the_road", (["LAND", false, 2] call EOT_fnc_choosePursuit) isEqualTo ["SPIKES"]] call _check;
+["third_report_sends_a_chase", "RAMMER" in (["LAND", false, 3] call EOT_fnc_choosePursuit)] call _check;
+["armed_vehicle_meets_launchers", "LAUNCHERS" in (["LAND", true, 1] call EOT_fnc_choosePursuit)] call _check;
+["boat_is_hunted_by_boats", (["SEA", false, 1] call EOT_fnc_choosePursuit) isEqualTo ["BOAT"]] call _check;
+["aircraft_is_hunted_from_the_air", (["AIR", false, 1] call EOT_fnc_choosePursuit) isEqualTo ["AIRCRAFT"]] call _check;
+
+// --- Dealers and bribes ---
+["hot_goods_are_refused", ([100, "ARMY", true, 2] call EOT_fnc_fenceOffer) == 0] call _check;
+["army_goods_bring_less_than_clean_ones", ([100, "ARMY", false, 0] call EOT_fnc_fenceOffer) < ([100, "CLEAN", false, 0] call EOT_fnc_fenceOffer)] call _check;
+["nervous_dealer_pays_a_fifth_less", ([100, "CLEAN", true, 0] call EOT_fnc_fenceOffer) == 40] call _check;
+["dealer_never_pays_the_full_price", ([100, "CLEAN", false, 0] call EOT_fnc_fenceOffer) == 50] call _check;
+["honest_guard_takes_offence", ([false, false, false, 500, 100] call EOT_fnc_judgeBribe) == "REPORTED"] call _check;
+["nobody_takes_money_in_front_of_a_colleague", ([true, true, false, 500, 100] call EOT_fnc_judgeBribe) == "WITNESSED"] call _check;
+["known_face_cannot_be_bought", ([true, false, true, 500, 100] call EOT_fnc_judgeBribe) == "REPORTED"] call _check;
+["greedy_guard_wants_more", ([true, false, false, 50, 100] call EOT_fnc_judgeBribe) == "TOO_LITTLE"] call _check;
+["enough_money_buys_a_favour", ([true, false, false, 100, 100] call EOT_fnc_judgeBribe) == "TAKEN"] call _check;
+["second_bribe_costs_more", (["MINOR", 1, 0] call EOT_fnc_bribePrice) > (["MINOR", 0, 0] call EOT_fnc_bribePrice) && {(["MINOR", 0, 2] call EOT_fnc_bribePrice) > (["MINOR", 0, 0] call EOT_fnc_bribePrice)}] call _check;
 diag_log "EOT_RULE|DONE|";

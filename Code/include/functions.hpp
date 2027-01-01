@@ -366,6 +366,7 @@ class CfgFunctions
 			class economyPower {};
 			class economyShops {};
 			class economyJobs {};
+			class economyUnderworld {};
 		};
 		class Papers
 		{
@@ -408,6 +409,8 @@ class CfgFunctions
 			class opsLeads {};
 			class opsPickup {};
 			class opsExits {};
+			class opsContacts {};
+			class opsPursuit {};
 		};
 		class Custody
 		{

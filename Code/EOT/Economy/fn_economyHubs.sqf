@@ -374,6 +374,7 @@ EOT_fnc_wakePeople = {
 	params ["_hub"];
 	private _plan = [_hub] call EOT_fnc_planHub;
 	_hub set ["hasPeople", true];
+	[_hub] call EOT_fnc_wakeContacts;
 	private _pad = _plan getOrDefault ["COUNTER", []];
 	if (_pad isEqualTo [] || {!(_hub get "hasClerk")}) exitWith {};
 	_pad params ["_position", "_stand"];
@@ -535,6 +536,10 @@ EOT_fnc_receiveCrime = {
 	[_position] call EOT_fnc_raiseHeat;
 	[_position, -2] call EOT_fnc_changeReputation;
 	[_hub, "Closed after the trouble."] call EOT_fnc_closeHub;
+	// Soldiers in the street are bad for everybody who lives by not being noticed
+	{
+		[_x] call EOT_fnc_worsenContact;
+	} forEach ([_hub] call EOT_fnc_contactsOf);
 };
 
 // --- Lights ---

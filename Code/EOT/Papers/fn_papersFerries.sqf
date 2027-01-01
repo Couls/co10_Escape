@@ -424,6 +424,7 @@ EOT_fnc_viewInspector = {
 		case (_place == 0): {
 			_lines pushBack "Papers, please.";
 			_rows pushBack ["PRESENT", "Show your papers", "", count (([_player] call EOT_fnc_playerState) get "serialCheck") == 0];
+			_rows pushBack ["BRIBE", "Slip him some money", "", true];
 			_rows pushBack ["LEAVE", "Step out of the line", "", true];
 		};
 		case (_place > 0): {
@@ -465,6 +466,17 @@ EOT_fnc_useInspector = {
 		};
 		case "PRESENT": {
 			[_player, _port] call EOT_fnc_inspectPassenger;
+		};
+		case "BRIBE": {
+			// It gets him past this desk. Nobody has written him on the list
+			switch ([_player, _inspector, "MAJOR", [_inspector, _player] call EOT_fnc_isFaceKnown] call EOT_fnc_offerBribe) do {
+				case "TAKEN": {
+					[_player, _port, true] call EOT_fnc_letAboard;
+				};
+				case "REPORTED": {
+					[_inspector, _player] call EOT_fnc_startChallenge;
+				};
+			};
 		};
 		case "BOARD": {
 			[_player, _port get "boat"] remoteExec ["moveInCargo", _player];

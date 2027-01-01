@@ -105,6 +105,9 @@ EOT_fnc_viewShop = {
 		if (_hub get "isLarge") then {
 			_rows append ([_player, _hub] call EOT_fnc_listRegistry);
 		};
+		if ([_player, _hub] call EOT_fnc_hasBackRoom) then {
+			_rows append ([_player, _hub] call EOT_fnc_listBackRoom);
+		};
 	};
 	private _isArmed = [_player] call EOT_fnc_hasVisibleWeapon;
 	if (_answer in ["SERVE", "REFUSED", "CLOSED"] && {_isArmed} && {!_isFree}) then {
@@ -139,6 +142,9 @@ EOT_fnc_useShop = {
 		};
 		case ((_row select [0, 4]) == "JOB:"): {
 			[_player, _hub, _row select [4]] call EOT_fnc_takeJob;
+		};
+		case (_row in ["AMMO", "BACKPAPER", "STASH", "UNSTASH", "PUMPKEY"]): {
+			[_player, _hub, _row] call EOT_fnc_useBackRoom;
 		};
 		case (_row in ["ID", "PASS"]): {
 			[_player, _row] call EOT_fnc_buyGenuinePaper;
@@ -237,7 +243,9 @@ EOT_fnc_robShop = {
 EOT_fnc_tellRumour = {
 	params ["_player", "_hub"];
 	[_player, "EOT_fnc_showCaption", ["Owner", "Sit down. You didn't hear it from me...", false]] call EOT_fnc_sendToPlayer;
-	call EOT_fnc_readDocuments;
+	if (random 1 < 0.4 || {!([getPosATL _player, "Talk over a meal"] call EOT_fnc_revealContact)}) then {
+		call EOT_fnc_readDocuments;
+	};
 };
 
 // --- Money on the dead ---

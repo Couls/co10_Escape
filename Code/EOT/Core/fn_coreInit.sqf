@@ -17,6 +17,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_economyPower,
 	EOT_fnc_economyShops,
 	EOT_fnc_economyJobs,
+	EOT_fnc_economyUnderworld,
 	EOT_fnc_papersPouch,
 	EOT_fnc_papersInspection,
 	EOT_fnc_papersFerries,
@@ -39,6 +40,8 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_opsLeads,
 	EOT_fnc_opsPickup,
 	EOT_fnc_opsExits,
+	EOT_fnc_opsContacts,
+	EOT_fnc_opsPursuit,
 	EOT_fnc_custodyChallenge,
 	EOT_fnc_custodyIdCheck,
 	EOT_fnc_custodyCapture,
@@ -95,6 +98,7 @@ EOT_fnc_startServer = {
 	call EOT_fnc_listenToLambs;
 	call EOT_fnc_createServices;
 	call EOT_fnc_createJobs;
+	call EOT_fnc_createPursuit;
 	[] call EOT_fnc_closePumps;
 
 	addMissionEventHandler ["EntityDeleted", {
@@ -116,6 +120,7 @@ EOT_fnc_startServer = {
 		call EOT_fnc_createHubs;
 		call EOT_fnc_createPorts;
 		call EOT_fnc_seedLeads;
+		call EOT_fnc_createContacts;
 		[1, {call EOT_fnc_observePlayers}] call EOT_fnc_repeat;
 		[1, {call EOT_fnc_updateCustody}] call EOT_fnc_repeat;
 		[2, {call EOT_fnc_updateExits}] call EOT_fnc_repeat;
@@ -128,6 +133,7 @@ EOT_fnc_startServer = {
 			call EOT_fnc_updateHubs;
 			call EOT_fnc_updateJobs;
 			call EOT_fnc_updatePorts;
+			call EOT_fnc_updateContacts;
 		}] call EOT_fnc_repeat;
 
 		waitUntil {

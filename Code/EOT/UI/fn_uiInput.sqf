@@ -78,6 +78,7 @@ EOT_fnc_onKeyDown = {
 				case 2: {["explain"]};
 				case 3: {["silence"]};
 				case 4: {["showPapers"]};
+				case 5: {["bribe"]};
 				default {[]};
 			}
 		};
