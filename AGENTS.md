@@ -1,0 +1,104 @@
+# Guide for AI agents
+
+Escape Duo is a fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape), a co-op mission for Arma 3. Players break out of a prison on Altis, find a map, hack a communications centre and reach extraction. This fork adds a new enemy AI, scales from 2 to 10 players, and is built for the RHS and ACE mods. `DUO.md` describes what players notice. This file is about working on the code.
+
+Work happens on the `duo` branch. `upstream` is co10 Escape.
+
+## Rules of the design
+
+Check every change against these:
+
+1. **The enemy only knows what it has seen, heard or been told.** Never give a group, aircraft or vehicle a player's real position. Go through `DUO_contacts` and `DUO_fnc_estimatePlayerPosition`. Real positions are fine for spawning out of sight and for deleting things nobody can see.
+2. **Every group has one boss.** The commander (`fn_updateCommander.sqf`) hands out roles. Don't start a second script that moves the same group. Set `DUO_exempt` on a group while something else controls it.
+3. **Tuned for two players, scaled to ten.** A limit that should grow with the team belongs in `DUO_scaledSettings`, and its two-player value matters most.
+4. **Clever, not deadly.** Tactics and aim are set separately. Don't make the enemy harder by improving its aim.
+5. **Players who are down are left alone.** They are captive, cannot be hurt, and are not reported.
+
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `Code/` | The mission itself, shared by every version |
+| `Code/duo_config.sqf` | Every number that shapes the enemy |
+| `Code/functions/Hunter/` | Commander, squads, hearing, fighting |
+| `Code/functions/Support/` | Helicopters, drones, trucks, airdrops, routine traffic |
+| `Code/functions/Down/` | Going down and being revived with ACE |
+| `Code/functions/SearchLeader/` | co10's sighting reports, which feed the commander, and mortar and jet strikes |
+| `Code/include/params.hpp` | Settings the host picks in the lobby |
+| `Code/cba_settings.sqf` | Forced ACE settings |
+| `Code/Revive/` | Git submodule with co10's revive. Don't edit it here |
+| `Mods/RHS d/`, `Mods/Vanilla/` | Class names of units, weapons and vehicles for the two versions built here |
+| `Configs/Duo.json` | The missions that `build.py` makes |
+| `Tests/` | Automatic scenarios that run in the real game |
+
+Functions starting with `DUO_fnc_` belong to this fork, `A3E_fnc_` to co10. Changes inside co10's files carry an `// Escape Duo:` comment that says why, which helps when merging from upstream.
+
+## Build and test
+
+```
+git submodule update --init       # once, after cloning
+./build.py                        # both missions, into Build/
+./build.py --only rhs --install   # one of them, copied into Arma 3's MPMissions folder
+Tests/run.sh vanilla fight        # version without mods
+Tests/run.sh rhs fight "-mod=@cba;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
+```
+
+`build.py` needs only Python 3. `compile.py` is co10's own Windows tool and isn't used here.
+
+`Tests/run.sh` needs a Mac with Arma 3 and, for `rhs`, the mods. The names after `-mod=` are folders or links inside the Arma 3 folder. It opens a game window, runs one phase, prints what happened and puts the player's settings back. If you can't run it, say so and don't claim a change was tested.
+
+| Phase | Checks |
+|---|---|
+| `fight` | Pinning, flanking, retreating, old orders, no living players, dead-end roads |
+| `all` | The same, plus hearing ranges, radio reports and following a trail |
+| `down` | Going down, being revived, everybody down |
+| `scale` | Limits for 1 to 10 players, and hunting a team that splits up |
+| `support` | Which aircraft comes at which alert, where it searches, when it leaves |
+| `vehicles` | Trucks, airdrops, armour, rules for attack helicopters |
+| `routine` | Flyovers and civilian cars |
+| `host` | A hosted game. Somebody has to pick the "TEST Escape Duo" mission by hand |
+
+- Only one game can run at a time. Run phases one after the other, and wait until the game has closed.
+- `T<seconds>|` lines are results. Any `ERR|` line is a script error and has to be fixed.
+- Most phases print measurements without judging them. Read the numbers: a run without errors can still show a squad that never moves.
+- Test both versions when you change shared code.
+- The `missing` lines name classes that don't exist in the loaded mods.
+
+## Common changes
+
+- **New function:** add `fn_name.sqf` to a folder in `Code/functions/` and its `class name {};` to `Code/include/functions.hpp`. Without that entry the function is undefined.
+- **New number:** put it in `duo_config.sqf` with its unit in a comment. That file runs on the server only, so use `publicVariable` if players' machines need the value.
+- **New lobby setting:** add a class to `params.hpp` and read it as `A3E_Param_Name`.
+- **New kind of support:** add it to `DUO_supportTypes`, `fn_isSupportPossible.sqf` and `fn_callSupport.sqf`.
+- **New behaviour:** add a check to the matching test, or a new phase in `Tests/duo_test.sqf`, `Tests/run.sh` and `build.py`.
+
+## Things that have gone wrong before
+
+- **RHS and base game numbers differ.** RHS rifles have a much lower `audibleFire`, so the enemy was nearly deaf. Compare real values from both before relying on a config number.
+- **A waypoint can undo unit orders.** One with its own behaviour put flankers back into slow combat movement. Use `"UNCHANGED"` when units have special orders.
+- **Arma's soldiers stop to shoot whenever they have a target.** Flanking and retreating only work with targeting switched off. `fn_restoreNormalBehaviour.sqf` switches it back on.
+- **Aircrews hardly ever notice people on foot.** `fn_lookForPlayers.sqf` makes up for that.
+- **`stance` is `"UNDEFINED"` inside vehicles,** so conditions on it leave out crews.
+- **The player list can be empty** when everybody is dead. Handle that before using a position from it.
+- **With ACE and without it, being down uses the same flag,** `AT_Revive_isUnconscious`. Check that one and not ACE's own.
+- **The Mac version writes no `.rpt` log.** Test results travel through the player profile, which `Tests/run.sh` restores.
+- **Frame rates from tests are rough.** They depend on the display and on whatever else is running.
+
+## Code style
+
+- Write full syntax with brackets and one statement per line. No packed one-liners.
+- Use long, clear names: `_enemyDistance`, not `_dist`.
+- Put readability first. Split a long function by what its parts do.
+- Comment only what the code can't say itself, such as a reason or a quirk of Arma.
+- Leave co10's own code as it is unless you have to change it. That keeps merging possible.
+
+## Git
+
+- Commit in logical groups while you work, not in one large commit at the end.
+- Describe what changed and why, in plain words.
+- Don't add attribution lines for AI tools to commits, pull requests or files.
+- Never commit `Build/`, `.pbo` files or personal details.
+
+## Licence
+
+The mission is under [APL-SA](https://www.bohemia.net/community/licenses/arma-public-license-share-alike): non-commercial, Arma only, same licence for anything built on it. Keep the credits in `DUO.md` and `readme.md`, and keep it clear that this is not the official co10 Escape.
