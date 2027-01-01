@@ -55,8 +55,6 @@ class CfgFunctions
 			class InCombat {};
 			class Move {};
 			class Search {};
-			class SearchDrone {};
-			class LeafletDrone {};
 			class Patrol {};
 			class MilitaryTrafficPatrol {};
 			class Guard {};
@@ -271,6 +269,49 @@ class CfgFunctions
 	};
 	class DUO
 	{
+		class Support
+		{
+			class addSupport {};
+			class callSupport {};
+			class canSeePlayers {};
+			class chooseSupport {};
+			class chooseSupportContact {};
+			class circleOver {};
+			class createAircraft {};
+			class createPassengers {};
+			class driveToUnloading {};
+			class dropSquad {};
+			class findAircraftBase {};
+			class findLatestSighting {};
+			class findUnloadingPosition {};
+			class giveOrder {};
+			class hasUnloaded {};
+			class isAircraftLost {};
+			class isArmourAllowed {};
+			class isGunshipAllowed {};
+			class isSearchOver {};
+			class isSupportPossible {};
+			class lookForPlayers {};
+			class releaseToCommander {};
+			class removeWhenFar {};
+			class searchArea {};
+			class sendAirdrop {};
+			class sendCivilianCar {};
+			class sendFlyover {};
+			class sendHome {};
+			class sendRoutineTraffic {};
+			class sendSearchAircraft {};
+			class sendSquadOnFoot {};
+			class sendTruck {};
+			class unload {};
+			class updateAircraft {};
+			class updateAirdrop {};
+			class updateCivilianCar {};
+			class updateFlyover {};
+			class updateSupport {};
+			class updateTruck {};
+			class writeOff {};
+		};
 		class Down
 		{
 			class addReviveAction {};
@@ -285,6 +326,7 @@ class CfgFunctions
 		class Hunter
 		{
 			class ableSoldiers {};
+			class assignRole {};
 			class canSpawnPatrol {};
 			class checkForBodies {};
 			class chooseContact {};
@@ -299,6 +341,7 @@ class CfgFunctions
 			class findCover {};
 			class findHunterCandidates {};
 			class findKnownPlayer {};
+			class findPositionAhead {};
 			class flank {};
 			class hearingRange {};
 			class hunt {};
@@ -317,16 +360,6 @@ class CfgFunctions
 			class throwSmoke {};
 			class updateCommander {};
 			class updateGroup {};
-		};
-	};
-	class drn
-	{
-		class DRN
-		{
-			class InsertionTruck {};
-			class MotorizedSearchGroup {};
-			class SearchChopper {};
-			class SearchGroup {};
 		};
 	};
 	class ATR

@@ -13,8 +13,11 @@ DUO_scaledSettings = [
 	["DUO_armorGrace",               1200,      600],    // seconds before armour may roam if nobody carries a launcher
 	["DUO_maxHunterGroups",          3,         7],      // squads hunting the players at once
 	["DUO_maxContacts",              3,         5],      // places the enemy can keep track of
-	["DUO_reinforcementSize",        4,         8],      // soldiers in a reinforcement squad
-	["DUO_reinforcementCooldown",    600,       240]     // seconds between reinforcement squads
+	["DUO_reinforcementSize",        4,         8],      // soldiers in a truck or an airdrop
+	["DUO_maxSupport",               1,         3],      // aircraft and vehicles called to the hunt at once
+	["DUO_supportCooldown",          480,       180],    // seconds between two calls for support
+	["DUO_supportSearchTime",        360,       600],    // seconds aircraft and armour search before they go home
+	["DUO_gunshipCooldown",          2700,      1200]    // seconds between two gunships
 ];
 call DUO_fnc_scaleToPlayers;
 
@@ -36,6 +39,34 @@ DUO_alertSteps = [6, 35, 70, 20, 50, 85, 95];
 DUO_recruitRange = 1300;               // roaming groups answer a call within this distance
 DUO_zoneReach = 350;                   // garrison groups only leave their area by this much
 DUO_ambushTime = [70, 110, 160];       // how long a cut-off group lies in wait
+
+// --- Support --------------------------------------------------------------------------
+// What the commander can call for, and the alert each needs. The strongest available goes first
+DUO_supportTypes = [
+	["DRONE", 35],
+	["TRUCK", 35],
+	["SEARCH_HELICOPTER", 70],
+	["AIRDROP", 70],
+	["ARMOUR", 70],
+	["GUNSHIP", 95]
+];
+DUO_sightingLifetime = 120;            // seconds a sighting stays good enough to call support for
+DUO_supportLossCooldown = 1800;        // seconds without a type of support after one was destroyed
+DUO_gunshipEarliest = 1800;            // seconds before the first gunship can come
+DUO_searchTimePerPlace = 40;           // seconds aircraft and armour spend on one hiding place
+DUO_aircraftViewDistance = 700;        // metres at which aircrews can no longer make out people
+DUO_spottingChance = 0.4;              // chance per look, every 3 seconds, to spot somebody in the open at 100 m
+DUO_aircraftSpawnDistance = 3000;      // metres between players and a new aircraft
+DUO_aircraftRemovalDistance = 2500;    // metres between players and a leaving aircraft before it is deleted
+DUO_vehicleRemovalDistance = 1200;     // the same for trucks, armour and cars
+DUO_unloadingDistance = 300;           // metres short of the players' supposed position where trucks stop
+DUO_longestDrive = 420;                // seconds until a squad gets out wherever it is
+DUO_dropHeight = 180;                  // metres above ground for parachute drops
+
+// Routine traffic, without any alert
+DUO_flyoverInterval = 2400;            // seconds between two flyovers, on average
+DUO_civilianCarInterval = 1800;        // seconds between two civilian cars with enemies inside, on average
+DUO_civilianCarTime = 1200;            // seconds such a car drives around
 
 // --- Hearing --------------------------------------------------------------------------
 DUO_radioDelay = 12;                   // seconds to call something in; kill them first to stop it

@@ -11,11 +11,7 @@ if (_side == A3E_VAR_Side_Ind ) then {
 };
 
 // Escape Duo: no roaming armour until the players can answer it or have had time to prepare
-private _isGracePeriod = time < (missionNamespace getVariable ["DUO_armorGrace", 0]);
-private _playerWithLauncher = (call A3E_fnc_GetPlayers) findIf {
-	secondaryWeapon _x != ""
-};
-if (_isGracePeriod && {_playerWithLauncher < 0}) then {
+if !(call DUO_fnc_isArmourAllowed) then {
 	private _unarmouredVehicles = _possibleVehicles select {
 		!(_x isKindOf "Tank") && {!(_x isKindOf "Wheeled_APC_F")}
 	};

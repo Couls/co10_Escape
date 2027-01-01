@@ -28,14 +28,7 @@ private _speedMode = "NORMAL";
 private _formation = "WEDGE";
 
 if (_role == "CUTOFF") then {
-	private _velocity = _contact get "velocity";
-	private _playerHeading = _leader getDir _searchCentre;
-	if (vectorMagnitude _velocity > 0.5) then {
-		_playerHeading = (_velocity # 0) atan2 (_velocity # 1);
-	};
-	private _distanceAhead = (_searchRadius * 0.6 + 250) min 550;
-	private _positionAhead = _searchCentre getPos [_distanceAhead, _playerHeading + selectRandom [-25, 0, 25]];
-	_destination = [_positionAhead, 90] call DUO_fnc_findCover;
+	_destination = [_contact, _searchCentre, _searchRadius, _leader getDir _searchCentre] call DUO_fnc_findPositionAhead;
 	_waitAtDestination = DUO_ambushTime;
 	_speedMode = "FULL";
 } else {

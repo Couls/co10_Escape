@@ -47,7 +47,7 @@ private _contactId = _contact get "id";
 ([_contact] call DUO_fnc_estimatePlayerPosition) params ["_searchCentre"];
 
 private _candidates = [_enemyGroups, _searchCentre] call DUO_fnc_findHunterCandidates;
-if (_candidates isNotEqualTo []) exitWith {
+if (_candidates isNotEqualTo []) then {
 	// Roles in order of value: follow the trail, cut it off, then sweep the other side
 	private _huntersOnTrail = _hunters select {
 		(_x getVariable ["DUO_contact", -1]) == _contactId
@@ -57,21 +57,5 @@ if (_candidates isNotEqualTo []) exitWith {
 	};
 	private _nextRole = (["TRACK", "CUTOFF", "SWEEP"] - _takenRoles) param [0, "SWEEP"];
 
-	private _recruit = _candidates # 0;
-	_recruit setVariable ["DUO_role", _nextRole];
-	_recruit setVariable ["DUO_contact", _contactId];
-	_recruit setVariable ["DUO_arrived", 0];
-	_recruit setVariable ["DUO_moveUntil", 0];
-	[_recruit, "HUNT"] call A3E_fnc_SetTaskState;
-};
-
-private _isConfirmedSighting = (_contact get "source") == "SIGHT" && {(_currentTime - (_contact get "time")) < 120};
-if (_wantedHunterCount >= 2 && {_isConfirmedSighting} && {_currentTime > DUO_nextReinforcement}) then {
-	DUO_nextReinforcement = _currentTime + DUO_reinforcementCooldown;
-	private _spawnPosition = [1000, 1400, "ROAD"] call A3E_fnc_GetCircularSpawnPos;
-	if (count _spawnPosition == 3) then {
-		private _reinforcements = [_spawnPosition, A3E_VAR_Side_Opfor, DUO_reinforcementSize] call A3E_fnc_spawnPatrol;
-		A3E_AmbientAIGroups = (missionNamespace getVariable ["A3E_AmbientAIGroups", []]) + [_reinforcements];
-		[_reinforcements] call A3E_fnc_Patrol;
-	};
+	[_candidates # 0, _nextRole, _contactId] call DUO_fnc_assignRole;
 };

@@ -57,7 +57,7 @@ publicVariable "ACE_MedicalServer";
 //##############
 
 
-private ["_villagePatrolSpawnArea","_EnemyCount","_enemyMinSkill", "_enemyMaxSkill", "_searchChopperSearchTimeMin", "_searchChopperRefuelTimeMin", "_enemySpawnDistance", "_playerGroup", "_enemyFrequency", "_scriptHandle"];
+private ["_villagePatrolSpawnArea","_EnemyCount","_enemyMinSkill", "_enemyMaxSkill", "_enemySpawnDistance", "_playerGroup", "_enemyFrequency"];
 
 _enemyFrequency = (A3E_Param_EnemyFrequency);
 _enemySpawnDistance = (A3E_Param_EnemySpawnDistance);
@@ -164,13 +164,10 @@ a3e_var_Escape_enemyMaxSkill = _enemyMaxSkill;
 a3e_var_Escape_enemyMinSkill = _enemyMinSkill;
 a3e_var_Escape_enemyMaxSkill = _enemyMaxSkill;
 
-_searchChopperSearchTimeMin = (5 + random 10);
-_searchChopperRefuelTimeMin = (5 + random 10);
 
 
 _villagePatrolSpawnArea = (A3E_Param_VillageSpawnCount);
 
-drn_searchAreaMarkerName = "drn_searchAreaMarker";
 
 //Getting exclusion zones
 if(isNil("A3E_ExclusionZones")) then {
@@ -212,7 +209,6 @@ waituntil{uisleep 1; count([] call A3E_FNC_GetPlayers)>0};
 _playerGroup = [] call A3E_fnc_GetPlayerGroup;
 
 
-[_enemyMinSkill, _enemyMaxSkill, _enemyFrequency, A3E_Debug] execVM "Scripts\Escape\EscapeSurprises.sqf";
 
 
 [] spawn {
@@ -234,7 +230,6 @@ _playerGroup = [] call A3E_fnc_GetPlayerGroup;
 
 
 // Initialize search leader
-//[drn_searchAreaMarkerName, A3E_Debug] execVM "Scripts\Escape\SearchLeader.sqf"; //depreciated
 [] call A3E_fnc_SearchleaderInit;
 
 //Start the player detection script
@@ -256,13 +251,6 @@ _playerGroup = [] call A3E_fnc_GetPlayerGroup;
 	sleep 1;
 	[] call A3E_fnc_startStatistics;
 };
-
-// Create search chopper
-
-private ["_scriptHandle"];
-_scriptHandle = [getMarkerPos "drn_searchChopperStartPosMarker", A3E_VAR_Side_Opfor, drn_searchAreaMarkerName, _searchChopperSearchTimeMin, _searchChopperRefuelTimeMin, _enemyMinSkill, _enemyMaxSkill, [], A3E_Debug] execVM "Scripts\Escape\CreateSearchChopper.sqf";
-waitUntil {scriptDone _scriptHandle};
-
 
 //Init trap spawning system for mines and other roadside surprises
 call A3E_fnc_InitTraps;

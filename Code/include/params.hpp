@@ -60,6 +60,13 @@ class Params
 		texts[]={"Random (Chooses between Easy and Hard Values)","Easy","Hard"};
 		default = 0;
 	};
+	class A3E_Param_Gunships
+	{
+		title="Attack helicopters";
+		values[]={0,1,2};
+		texts[]={"Never","Teams of four or more","Everyone, but rare"};
+		default = 2;
+	};
 	class A3E_Param_Spacer2
     {
             title = "==================== Environment Settings ====================";

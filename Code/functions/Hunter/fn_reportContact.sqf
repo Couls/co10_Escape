@@ -8,6 +8,11 @@ private _currentTime = time;
 DUO_lastReport = _currentTime;
 DUO_alert = (DUO_alert + (DUO_alertPerReport getOrDefault [_source, 10])) min 100;
 
+private _sightedAt = -1e6;
+if (_source == "SIGHT") then {
+	_sightedAt = _currentTime;
+};
+
 private _matchingContact = createHashMap;
 private _closestDistance = 1e9;
 {
@@ -33,6 +38,7 @@ if (count _matchingContact == 0) exitWith {
 		["time", _currentTime],
 		["velocity", [0, 0, 0]],
 		["source", _source],
+		["sightedAt", _sightedAt],
 		["searched", []]
 	];
 };
@@ -58,5 +64,6 @@ _matchingContact set ["error", _error];
 _matchingContact set ["time", _currentTime];
 _matchingContact set ["source", _source];
 if (_source == "SIGHT") then {
+	_matchingContact set ["sightedAt", _currentTime];
 	_matchingContact set ["searched", []];
 };

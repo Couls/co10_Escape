@@ -7,8 +7,12 @@ DUO_contactId = 0;
 DUO_alert = 0;
 DUO_lastReport = -1e6;
 DUO_lastFight = -1e6;
-DUO_nextReinforcement = 0;
 DUO_bodies = [];
+DUO_support = [];
+DUO_nextSupport = 0;
+DUO_supportAvailableAt = createHashMap;
+DUO_nextFlyover = time + DUO_flyoverInterval * (0.3 + random 1);
+DUO_nextCivilianCar = time + DUO_civilianCarInterval * (0.3 + random 1);
 DUO_enemySides = [A3E_VAR_Side_Opfor, A3E_VAR_Side_Ind];
 
 enableDynamicSimulationSystem true;
@@ -47,6 +51,13 @@ addMissionEventHandler ["EntityKilled", {
 		sleep 10;
 		call DUO_fnc_scaleToPlayers;
 		call DUO_fnc_updateCommander;
+	};
+};
+
+[] spawn {
+	while {!(missionNamespace getVariable ["a3e_var_Escape_MissionComplete", false])} do {
+		sleep 3;
+		call DUO_fnc_updateSupport;
 	};
 };
 
