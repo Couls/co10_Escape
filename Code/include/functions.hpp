@@ -41,7 +41,6 @@ class CfgFunctions
 			class cleanupTerrain {};
 			class handleRating {};
 			class handleScore {};
-			class CheckCampDistance {};
 			class FireSmokeFX {};
 			class initArsenal {};
 			class toggleEarplugs {};
@@ -120,6 +119,7 @@ class CfgFunctions
 		class Server
 		{
 			class addCentreArmour {};
+			class findDispersedPositions {};
 			class initServer {
                     preInit = 0; // 1 to call the function upon mission start, before objects are initialized. Passed arguments are ["preInit"]
                     postInit = 0; // 1 to call the function upon mission start, after objects are initialized. Passed arguments are ["postInit"]
