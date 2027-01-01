@@ -26,8 +26,24 @@ DUO_ambushTime = [70, 110, 160];       // how long a cut-off group lies in wait
 
 // --- Hearing --------------------------------------------------------------------------
 DUO_radioDelay = 12;                   // seconds to call something in; kill them first to stop it
-DUO_hearingFactor = 18;                // metres per point of config loudness: 5.56 about 630 m, suppressed 40 m
-publicVariable "DUO_hearingFactor";
+DUO_hearingFactor = 18;                // metres per point of loudness: a 5.56 rifle carries about 650 m
+DUO_loudnessPerHit = 4;                // minimum loudness per point of bullet damage, for mods with quiet settings
+DUO_maxLoudnessFromPower = 50;         // stops shotguns and rockets from being heard across the map
+DUO_suppressedLoudness = 0.1;          // share of the noise left with a suppressor: 5.56 about 65 m
+DUO_minHearingRange = 40;
+DUO_maxHearingRange = 1400;
+DUO_explosionHearingRange = 900;
+{
+	publicVariable _x;
+} forEach [
+	"DUO_hearingFactor",
+	"DUO_loudnessPerHit",
+	"DUO_maxLoudnessFromPower",
+	"DUO_suppressedLoudness",
+	"DUO_explosionHearingRange",
+	"DUO_minHearingRange",
+	"DUO_maxHearingRange"
+];
 DUO_shoutRange = 300;                  // squads this close to a fight join it without needing the radio
 DUO_hearingError = 0.22;               // metres of error per metre of distance to a shot
 

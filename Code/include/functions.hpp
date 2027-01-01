@@ -282,6 +282,7 @@ class CfgFunctions
 			class fit {};
 			class groups {};
 			class heard {};
+			class hearingRange {};
 			class hunt {};
 			class init {};
 			class maySpawn {};
