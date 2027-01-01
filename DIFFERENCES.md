@@ -116,6 +116,14 @@ They drive the whole way. When a guard challenges a passenger, the driver halts 
 
 **What a district learns.** Each part of the island, 3 km wide, adapts to what is reported from it, and only to that. It keeps eight kinds of trouble apart: robbery and violence by people who look harmless, false papers, silent attacks and false radio calls, fights and robberies with body armour or a helmet, fuel, bribes, jailhouses, and smuggling. Each has a level from 0 to 2, rises by one with a report, and falls by one after 20 minutes without another. Reports within two minutes count as one incident. So false papers make them ask for numbers, and not search people. What nobody reports changes nothing.
 
+| Trouble | First report | Second report |
+|---|---|---|
+| Robberies without armour (`loudCiv`) | Guards stop you from 60 m instead of 45 and wait before they come closer. Posts check everybody, and search people with a bag, a vest or something on the head. You have half the time to answer. Shops want to see no bags | From 75 m. Every guard within 60 m checks and searches you. Shops close at night |
+| Gunfights and robberies in armour, stolen vehicles (`loudMil`) | Two soldiers at every shop, three more at every roadblock. The radio repeats what stolen vehicles look like, and they stay wanted | Twice as many, and a machine gun at every roadblock |
+| Fuel (`fuel`) | The stations of the district are shut and dark for 15 to 30 minutes, or until it has calmed down. After that they turn away people with a bad name and strangers in army vehicles. More calls about them on the radio | Two soldiers at every station, who check whoever comes to the pumps and look into the vehicle. The owner has no key for the till |
+
+Headquarters says on the radio what has changed, and also when it is over. Extra soldiers only appear and disappear where nobody sees them. When their time is up and you are watching, they walk away first. Those who have fallen do not come back.
+
 **Calls in a fight.** They carry 3.5 km: contact, pinning, flanking with the direction they come from, smoke, falling back and regrouping, losses, losing you, and searching. Soldiers also call out what they see you do: going into a house, taking cover, running, getting into a vehicle, smoke, grenades, somebody going down. They count you: "Three of them are running, heading north!", "One of them is down, two left!", "They have split up: two north, one east!". A squad also says when somebody raises his hands. Only a soldier who sees it can call it. These calls tell you something, and those with a place in them tell their friends too.
 
 **Squads in a fight.** Besides pinning and flanking, a squad of four or more can:

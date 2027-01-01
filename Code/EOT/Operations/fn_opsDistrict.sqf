@@ -212,6 +212,7 @@ EOT_fnc_updateSquads = {
 			["hasGun", _isRoadblock && {count _squads == 1}],
 			["pad", []],
 			["witnesses", []],
+			["isPosted", false],
 			["isLeaving", false],
 			["silentAt", -1]
 		];
@@ -236,19 +237,26 @@ EOT_fnc_updateSquad = {
 	params ["_squad", "_placeId", "_centre", "_side", "_isPlaceAwake", "_isWanted", "_isRoadblock", "_taken"];
 	private _group = _squad get "group";
 	private _soldiers = (units _group) select {alive _x};
-	if (!isNull _group && {_soldiers isEqualTo []}) then {
-		_group deleteGroupWhenEmpty true;
+	if (_squad get "isPosted" && {_soldiers isEqualTo []}) then {
+		if (!isNull _group) then {
+			_group deleteGroupWhenEmpty true;
+		};
 		_group = grpNull;
+		_squad set ["isPosted", false];
 		_squad set ["group", grpNull];
 		_squad set ["strength", 0];
 		_squad set ["silentAt", time + (EOT_checkInDelay call EOT_fnc_randomBetween)];
 	};
 	private _isHolding = _soldiers findIf {_x getVariable ["EOT_isHeld", false]} >= 0;
-	private _isSentAway = (_group getVariable ["DUO_role", ""]) != "" || {!_isHolding && {!(_squad get "isLeaving")} && {_group getVariable ["DUO_exempt", false]}};
+	private _isSentAway = !isNull _group && {
+		(_group getVariable ["DUO_role", ""]) != ""
+		|| {!_isHolding && {!(_squad get "isLeaving")} && {_group getVariable ["DUO_exempt", false]}}
+	};
 	// The commander has sent them after somebody. When the place falls asleep they stay with him, as those of other posts do
-	if (!isNull _group && {_isSentAway} && {!_isPlaceAwake}) exitWith {
+	if (_isSentAway && {!_isPlaceAwake}) exitWith {
 		_group setVariable ["a3e_homeMarker", "noMarker"];
 		A3E_AmbientAIGroups pushBack _group;
+		_squad set ["isPosted", false];
 		_squad set ["group", grpNull];
 		_squad set ["strength", 0];
 	};
@@ -268,7 +276,7 @@ EOT_fnc_updateSquad = {
 	private _isUnseen = _places findIf {!([_x] call EOT_fnc_isUnseen)} < 0;
 	private _isStaying = _isWanted && {!(_squad get "isLeaving")};
 	private _isBusy = _isHolding || _isFighting || _isSentAway;
-	if (_isPlaceAwake && _isStaying && !_isBusy) then {
+	if (!isNull _group && {_isPlaceAwake} && {_isStaying} && {!_isBusy}) then {
 		[_group, _soldiers] call EOT_fnc_returnToSpots;
 	};
 	switch ([!isNull _group, _isPlaceAwake, _isStaying, _squad get "strength", _isUnseen, _isBusy] call EOT_fnc_judgeSquad) do {
@@ -336,6 +344,7 @@ EOT_fnc_postSquad = {
 	{
 		private _direction = _outward + 180 + _forEachIndex * _step;
 		private _spot = _position getPos [EOT_guardPadRadius - 0.5, _direction];
+		_spot set [2, 0];
 		_x setVariable ["EOT_guardSpot", _spot];
 		_x setPosATL _spot;
 		_x setDir _direction;
@@ -347,9 +356,12 @@ EOT_fnc_postSquad = {
 		};
 	} forEach (_squad get "witnesses");
 	_squad set ["group", _group];
+	_squad set ["isPosted", true];
 	_squad set ["isLeaving", false];
 	if (_squad get "hasGun" && {isNull (_squad get "gun")}) then {
-		[_squad, _position, _outward, _group] call EOT_fnc_placeGun;
+		// It covers the road
+		private _road = [_centre, 60] call EOT_fnc_findRoad;
+		[_squad, _position, _road param [1, _outward], _group] call EOT_fnc_placeGun;
 	};
 };
 
@@ -358,7 +370,7 @@ EOT_fnc_placeGun = {
 	if (a3e_arr_ComCenStaticWeapons isEqualTo []) exitWith {};
 	private _gun = createVehicle [selectRandom a3e_arr_ComCenStaticWeapons, _position, [], 0, "CAN_COLLIDE"];
 	_gun setDir _direction;
-	_gun setPosATL _position;
+	_gun setPosATL [_position # 0, _position # 1, 0];
 	[_gun] call A3E_fnc_onVehicleSpawn;
 	private _gunner = units _group # (count units _group - 1);
 	_gunner assignAsGunner _gun;
@@ -392,6 +404,7 @@ EOT_fnc_withdrawSquad = {
 	} forEach units _group;
 	deleteGroup _group;
 	_squad set ["group", grpNull];
+	_squad set ["isPosted", false];
 	[_squad] call EOT_fnc_removeGun;
 };
 

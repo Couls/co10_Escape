@@ -162,6 +162,19 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] With ACE: the self-interaction menu has "Escape 2.0" with the same entries. Bought bandages are those of ACE.
 - [ ] Frame rate near a large town, with and without shops awake.
 
+- [ ] Some jobs pay with goods, clothes, a travel pass or news. Get arrested with a parcel: it is in the envelope, and the time
+      runs on. A passenger and what lies in the car stay where they are.
+- [ ] Some bodies have 40 to 100 euros. They are officers, about one in five squads.
+
+**What a district does after a report**
+- [ ] Rob a shop without armour and let the owner call: a call about robbers in civilian clothes. A guard stops you from further
+      away, waits before he comes, and searches you if you carry a bag. The next shop wants you to leave the bag outside.
+- [ ] Steal a car in front of a guard: later two soldiers stand at the shop, off the road, and do not wander about. A roadblock has
+      more men. The radio repeats the car with its plate, if the guard was close enough to read it.
+- [ ] Rob a fuel station: the owner is gone after you have left, the sign is dark, the pumps say why. It opens again within 30 minutes.
+- [ ] Do it twice, more than two minutes apart: two soldiers at the pumps. They stop you, and find a rifle in the car.
+- [ ] Wait until it is quiet: the radio says so. Stay and look at the guards: they walk away and do not vanish in front of you.
+
 **Stopping cars**
 - [ ] Stand in the road in front of a civilian car, without and with body armour: it pulls over, speeds up or turns
       round, and the driver's words show at the bottom. It does not stop for somebody who only crosses the road.
