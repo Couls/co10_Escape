@@ -11,19 +11,6 @@ if !(side _group in DUO_enemySides) then {
 };
 
 if (!unitIsUAV _aircraft) then {
-	// Soldiers in the open doors
-	private _soldierTypes = a3e_arr_Escape_InfantryTypes;
-	if (side _group == A3E_VAR_Side_Ind) then {
-		_soldierTypes = a3e_arr_Escape_InfantryTypes_Ind;
-	};
-	private _doorSeats = (fullCrew [_aircraft, "turret", true]) select {
-		_x params ["_occupant", "", "", "_turretPath", "_isPersonTurret"];
-		isNull _occupant && {_isPersonTurret} && {!(_aircraft lockedTurret _turretPath)}
-	};
-	{
-		private _soldier = _group createUnit [selectRandom _soldierTypes, [0, 0, 0], [], 0, "NONE"];
-		_soldier moveInTurret [_aircraft, _x # 3];
-	} forEach _doorSeats;
 	{
 		[_x] call A3E_fnc_onEnemySoldierSpawn;
 	} forEach units _group;

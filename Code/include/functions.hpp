@@ -247,6 +247,7 @@ class CfgFunctions
 			class createPassengers {};
 			class driveToUnloading {};
 			class dropSquad {};
+			class fillDoorSeats {};
 			class findAircraftBase {};
 			class findLatestSighting {};
 			class findUnloadingPosition {};

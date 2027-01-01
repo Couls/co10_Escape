@@ -30,6 +30,24 @@ private _gunshipAnswers = [];
 } forEach [[2, 2, 1800], [2, 2, 0], [1, 2, 0], [1, 4, 0], [0, 10, 0]];
 (format ["gunship allowed: too early=%1, everyone=%2, teams of 4 with 2 players=%3, with 4 players=%4, never=%5", _gunshipAnswers # 0, _gunshipAnswers # 1, _gunshipAnswers # 2, _gunshipAnswers # 3, _gunshipAnswers # 4]) call DUO_test_note;
 
+// --- Every type that brings soldiers must have room for them ---
+private _transportTypes = a3e_arr_O_transport_heli + a3e_arr_I_transport_heli + a3e_arr_Escape_ReinforcementTruck_vehicleClasses;
+_transportTypes = _transportTypes arrayIntersect _transportTypes;
+private _seatedCounts = _transportTypes apply {
+	private _vehicle = objNull;
+	if (_x isKindOf "Air") then {
+		_vehicle = ([_x] call DUO_fnc_createAircraft) # 0;
+	} else {
+		_vehicle = createVehicle [_x, [1000, 1000, 0], [], 0, "NONE"];
+	};
+	private _squad = [_vehicle, A3E_VAR_Side_Opfor, a3e_arr_Escape_InfantryTypes, DUO_reinforcementSize] call DUO_fnc_createPassengers;
+	private _seated = {objectParent _x == _vehicle} count units _squad;
+	deleteVehicleCrew _vehicle;
+	deleteVehicle _vehicle;
+	format ["%1 %2", _seated, _x]
+};
+(format ["soldiers seated, out of %1: %2", DUO_reinforcementSize, _seatedCounts]) call DUO_test_note;
+
 setAccTime 4;
 // Seen twice, moving east, so that there is a heading to get ahead of
 DUO_contacts = [];
