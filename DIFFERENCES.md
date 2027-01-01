@@ -2,7 +2,7 @@
 
 What this fork changes in [co10 Escape](https://github.com/CaptainPStar/co10_Escape), and what it leaves alone. `DUO.md` is the short version for players.
 
-Compared with co10's `master` at commit `f006a4c` (21 December 2026). "co10" below means that version. Numbers for Escape Duo come from `Code/duo_config.sqf`.
+Compared with co10's `master` at commit `f006a4c` (21 December 2026). "co10" below means that version. Numbers for Escape Duo come from `Code/duo_config.sqf` and `Code/EOT/config.sqf`.
 
 ## At a glance
 
@@ -17,17 +17,20 @@ Compared with co10's `master` at commit `f006a4c` (21 December 2026). "co10" bel
 | Aim and awareness | One number for both | Set separately |
 | War-torn mode | The armies shoot each other but hunt you together | Two separate armies and a three-way war |
 | View when you are down | Free camera by default | First person by default |
+| Ways off the island | The allied pickup | Also two airfields, two harbours and a scheduled ship |
+| Listening to the enemy | No | Three radio nets, and calls between squads in a fight |
+| Being caught | No | Challenges, ID checks, jailhouses and breaking out |
 | Online statistics | Sent to co10's website by default | Removed |
 
 ## What stays the same
 
-The mission itself: break out of the prison, find a map, hack a communications centre, reach the extraction point and call for pickup with smoke. Ammo depots, motor pools, mortar sites, crash sites, roadblocks, patrol boats, intel, traps, civilians, weather and local statistics are all still there.
+The way through co10's mission still works: break out of the prison, find a map, call for pickup from a communications centre, reach the landing zone and throw smoke. Ammo depots, motor pools, mortar sites, crash sites, roadblocks, patrol boats, intel, traps, civilians, weather and local statistics are all still there.
 
 ## How the enemy finds you
 
 | | co10 Escape | Escape Duo |
 |---|---|---|
-| Radio report | 10 seconds. Kill the soldier on the radio to stop it | 12 seconds, with the same counter |
+| Radio report | 10 seconds. Kill the soldier on the radio to stop it | 8 seconds on the air. Killing him or getting out of his sight for 3 seconds stops it, and you can overhear it |
 | Without a radio report | The sighting stays with that squad | Squads within 300 m hear the shouting and join in |
 | Gunshots | Nearby soldiers may notice, but headquarters never hears of it | Heard as far as the weapon is loud, then reported with an error that grows with distance |
 | Suppressors | No special handling | About a tenth of the noise: roughly 65 m instead of 650 m for a 5.56 rifle |
@@ -83,6 +86,22 @@ In Escape Duo:
 
 In our test runs, 12 to 16 soldiers died in the war in 12 minutes without mods, against 5 in 10 minutes before we reworked the mode. With RHS and ACE it was 2 to 6 in 12 minutes, against 1 in 8.
 
+## Escape 2.0
+
+Altis only. Other maps in the repository play without it.
+
+**Ways out.** An aircraft counts as an escape 2.5 km beyond the coast and above 40 m, a boat 1.5 km out, both in the direction named in the leads. The ship sails 45 to 60 minutes after the start, and once more as long after that. The pickup needs 25 seconds at a terminal or with a long-range radio, lets you choose between two landing zones, and arrives after 3 to 6 minutes. If it fails, another one is possible after 3 to 5 minutes at a different place. In co10, one player's escape ends the mission for all. Here the others play on.
+
+**Radio.** Local Watch is short range. Sector Command and Ops / Transit go through the masts at the communications centres, and blowing one up leaves a blind spot. Scanning shows which channels are in use and never changes yours. A net changes its channel only for a reason, such as a captured radio, and warns twice before it does. A speaker lets teammates listen, and guards within 12 m as well.
+
+**Calls in a fight.** They travel over Local Watch: contact, pinning, flanking with the direction they come from, smoke, falling back and regrouping, losses, losing you, and searching. Soldiers also call out what they see you do: going into a house, taking cover, running, getting into a vehicle, smoke, grenades, somebody going down. Only a soldier who sees it can call it. These calls tell you something, but they never tell headquarters anything.
+
+**Disguise.** What guards remember is clothes, faces and vehicles, not you. A change of clothes only fools those who didn't see it. A wanted vehicle stays wanted for 20 to 30 minutes.
+
+**Custody.** Arrest comes after a challenge, and an ID check can still get you out of it. Alone, you work 25 seconds on the cuffs while no guard looks. With teammates within 150 m you wait until they start a fight, and then it takes 5.
+
+**Controls.** The radio is a window, and what takes time is a key you hold.
+
 ## Going down and reviving
 
 The idea is co10's: you go down instead of dying, a teammate revives you, and the mission ends when everybody is down.
@@ -116,7 +135,7 @@ Villages hold at most two squads, where co10 adds more the larger the village is
 ## Lobby settings
 
 - **New:** "Attack helicopters" (never, teams of four or more, everyone but rare).
-- **Changed:** "View when you are down", with three choices.
+- **Changed:** "View when you are down", with three choices. "Time Multiplier" has a new default: on Altis, 45-minute days and 15-minute nights.
 - **Removed:** "Send statistics at mission end".
 
 ## Bugs of co10 fixed here
@@ -131,18 +150,21 @@ Villages hold at most two squads, where co10 adds more the larger the village is
 - One piece of intel could be spent twice on the same place.
 - Roadblocks on dead-end roads were left half built, and the roadblock settings did nothing.
 - Traps could hang the game far out at sea.
+- Patrol boats never appeared on Altis, because all their zones there are rectangles and the script only took ellipses.
+- Two places created at the same moment could get the same number.
 
 ## Performance and code
 
-- **Less code:** the scripts in `Code/` went from about 25,700 lines to 15,300, including the new enemy AI. Functions that nothing called are gone, and extraction, supply crates, patrols and radio reports exist once instead of in several copies.
+- **Less code:** the scripts in `Code/` went from about 25,700 lines to 15,300, including the new enemy AI. Escape 2.0 adds about 5,000. Functions that nothing called are gone, and extraction, supply crates, patrols and radio reports exist once instead of in several copies.
 - **Fewer things running:** one loop replaces 642 map triggers, and squads in buildings no longer leave scripts behind.
 - **Faster start:** without mods, ammo depots are ready in about 1.5 seconds instead of 5.
 - **Frame rate:** not compared, so we make no claim about it.
 - **Building:** `build.py` runs on Mac, Windows and Linux. co10's `compile.py` is made for Windows.
-- **Testing:** `Tests/run.sh` has 16 test scenarios that run in the real game, all but one of them automatic. co10 has no automatic tests.
+- **Testing:** `Tests/run.sh` has 16 test scenarios that run in the real game, all but one of them automatic. co10 has no automatic tests. `Tests/eot/` checks Escape 2.0 and can start a dedicated server with a headless client.
 
 ## Limits of this fork
 
+- Escape 2.0 has only been checked by reading and parsing its code (`Tests/eot/`). It has not been run in the game yet, with or without mods.
 - Only the two Altis missions are built and tested. Files for other maps and mods are still in the repository, but haven't been played with the new code.
 - As of 1 January 2027, a hosted game has been tested with one real player and the normal mode. The war-torn mode has only been tested automatically, and a game with two real players hasn't been tested.
 - Later changes in co10 take more work to merge, because many shared files were rewritten.

@@ -1,6 +1,6 @@
 # Guide for AI agents
 
-Escape Duo is a fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape), a co-op mission for Arma 3. Players break out of a prison on Altis, find a map, hack a communications centre and reach extraction. This fork adds a new enemy AI, scales from 2 to 10 players, and is built for the RHS and ACE mods. `DUO.md` describes what players notice, and `DIFFERENCES.md` compares the fork with co10. Update them when a change affects what they say. This file is about working on the code.
+Escape Duo is a fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape), a co-op mission for Arma 3. Players break out of a prison on Altis, find a map, hack a communications centre and reach extraction. This fork adds a new enemy AI, scales from 2 to 10 players, and is built for the RHS and ACE mods. On Altis it also carries Escape 2.0: ways off the island, a radio to listen in on, disguises and custody. `DUO.md` describes what players notice, and `DIFFERENCES.md` compares the fork with co10. Update them when a change affects what they say. This file is about working on the code.
 
 Work happens on the `duo` branch. `upstream` is co10 Escape.
 
@@ -15,12 +15,22 @@ Check every change against these:
 5. **Players who are down are left alone.** They are captive, cannot be hurt, and are not reported.
 6. **A headquarters only knows what its own sides know.** Normally both enemy sides share one. In the war-torn mode (`DUO_isWarTorn`) each has its own, and the two are at war. Never loop over all enemy groups to share information: pass the sides of the headquarters to `DUO_fnc_enemyGroups`.
 
+7. **Escape 2.0 decides on the server.** A client only asks, with an `EOT_fnc_request...` function that starts with `EOT_fnc_acceptRequest`. Nothing that gives away a position may reach a client or a public variable.
+8. **A report goes over the radio, or it does not exist.** Use `EOT_fnc_transmit` and act in `onSent`, so that players can stop it and overhear it. Calls in a fight (`EOT_fnc_callOut`) never inform headquarters.
+9. **What takes time is held, and what has settings is a window.** Hold actions are in `fn_uiHolds.sqf` and the radio window is in `fn_uiRadioPanel.sqf`. The action menu is for things that happen at once.
+
 ## Where things are
 
 | Path | What it is |
 |---|---|
 | `Code/` | The mission itself, shared by every version |
 | `Code/duo_config.sqf` | Every number that shapes the enemy |
+| `Code/EOT/` | Escape 2.0, on Altis only. `Core/fn_coreInit.sqf` is the overview, and `config.sqf` has every number |
+| `Code/EOT/Radio/` | Nets, the queue of transmissions, the receiver, and the calls of squads in a fight |
+| `Code/EOT/Memory/` | What guards, posts and headquarters remember about clothes, faces and vehicles |
+| `Code/EOT/Operations/` | Airfields, harbours, the ship, allied pickup, leads, and who has escaped |
+| `Code/EOT/Custody/` | Challenges, ID checks, jailhouses, breaking out, changing clothes |
+| `Code/EOT/UI/`, `ui.hpp`, `radioPanel.hpp` | Message strips, menu, keys, hold actions, radio window |
 | `Code/functions/Hunter/` | Headquarters, commander, squads, hearing, fighting, and the war between the enemy sides |
 | `Code/functions/Support/` | Helicopters, drones, trucks, airdrops, routine traffic |
 | `Code/functions/Down/` | Going down and being revived with ACE |
@@ -34,8 +44,9 @@ Check every change against these:
 | `Mods/RHS d/`, `Mods/Vanilla/` | Class names of units, weapons and vehicles for the two versions built here |
 | `Configs/Duo.json` | The missions that `build.py` makes |
 | `Tests/` | Automatic scenarios that run in the real game |
+| `Tests/eot/` | Checks for Escape 2.0, from reading the code to a dedicated server |
 
-Functions starting with `DUO_fnc_` belong to this fork, `A3E_fnc_` to co10. Changes inside co10's files carry an `// Escape Duo:` comment that says why, which helps when merging from upstream.
+Functions starting with `EOT_fnc_` belong to Escape 2.0, `DUO_fnc_` to the rest of this fork, `A3E_fnc_` to co10. A file in `Code/EOT/` defines all functions of its topic. Changes inside co10's files carry an `// Escape Duo:` comment that says why, which helps when merging from upstream.
 
 ## Build and test
 
@@ -46,6 +57,17 @@ git submodule update --init       # once, after cloning
 Tests/run.sh vanilla fight        # version without mods
 Tests/run.sh rhs fight "-mod=@cba;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
 ```
+
+For Escape 2.0:
+
+```
+Tests/eot/static_check.py         # file limits, undefined names, unsafe requests
+Tests/eot/hemtt_check.py          # syntax, needs HEMTT; its baseline may only shrink
+Tests/eot/run_rules.sh            # rules without a world, needs SQF-VM
+Tests/eot/run_server.py --server <folder>   # a dedicated server with a headless client
+```
+
+Say which rung was really reached: OFFLINE (the first three), ENGINE-HEADLESS (the server run), HOSTED-HUMAN (`Tests/eot/CHECKLIST.md`), MP-SIGN-OFF (the same with several players).
 
 `build.py` needs only Python 3. `compile.py` is co10's own Windows tool and isn't used here.
 
@@ -107,6 +129,8 @@ Tests/run.sh rhs fight "-mod=@cba;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
 - **Without a lobby, Arma fills the empty slots with soldiers** who fight on the players' side. Delete them in tests that count deaths or reports.
 - **The Mac version writes no `.rpt` log.** Test results travel through the player profile, which `Tests/run.sh` restores.
 - **Frame rates from tests are rough.** They depend on the display and on whatever else is running.
+
+- **An `#include` in the middle of `description.ext` moves the lines of the HEMTT baseline.** Put new ones at the end.
 
 ## Code style
 

@@ -28,6 +28,16 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 
 **Tuned for two, scales to ten.** Two players meet fewer and smaller groups, no new patrols in the middle of a fight or just after one, and no roaming armour early on unless somebody carries a launcher. With every player who joins, squads get bigger, more of them roam and hunt, and reinforcements come sooner. A team that splits up is hunted in several places. It adapts during the game when somebody joins or leaves. ACE treatment is open to everybody.
 
+**On Altis, Escape 2.0 adds more ways out and ways to hide.**
+
+- There are three ways off the island: an aircraft from one of two guarded airfields, a boat or a scheduled ship from one of two harbours, or the allied pickup, with a choice of two landing zones. Papers, landmarks and radio traffic give leads, which are kept on the map under "Opportunities / Leads". Everybody escapes for himself.
+- **The radio is how you read the enemy.** Take one from a soldier and listen to three nets. A report takes eight seconds to get through, and killing the man who sends it stops it. In a fight the squads call out what they do and what they see: "Moving to flank, coming in from the west!" "He's taking cover in the house!" "They're throwing smoke!"
+- The radio opens as a handset of its own (Ctrl+Shift+O), with a list of channels, a signal meter and the last messages.
+- Put on civilian clothes from a box, a pile or a body. Guards still notice weapons and running, and some of them remember your face.
+- A guard who stops you wants your hands up and your papers. Run, and there is one warning shot. Get arrested, and you end up in a jailhouse with your things in a locker outside.
+- Anything that takes time is a key you hold: cuffs, clothes, and calling for pickup. Let go and it stops.
+- Nobody runs out of breath, and by default a day lasts 45 minutes and a night 15.
+
 **Going down works as in co10, with ACE as well.** Anything that would kill you puts you on the ground instead. You cannot be hurt there, the enemy ignores you, and you stay down until your teammate revives you, which takes 6 seconds next to you. If everybody is down, the mission is over. The lobby setting "View when you are down" picks first person only (the default), first and third person, or co10's free camera.
 
 **War-torn mode is a three-way war.** Switch it on in the lobby, and the two enemy armies fight each other as well as you.
@@ -46,7 +56,9 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 - Civilians ignored shots or ran towards them, never managed to report war criminals, and counted as your victims when the enemy killed them.
 - Escaping with a war crime record could still end as a normal win.
 
-All the numbers are in `Code/duo_config.sqf`.
+- Patrol boats never appeared on Altis.
+
+The numbers are in `Code/duo_config.sqf`, and those of Escape 2.0 in `Code/EOT/config.sqf`.
 
 ## Building
 
