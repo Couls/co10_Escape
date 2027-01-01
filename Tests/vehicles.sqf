@@ -4,6 +4,8 @@ waitUntil {!isNil "DUO_enabled" && {!isNull player}};
 waitUntil {sleep 0.5; player getVariable ["A3E_PlayerInitializedServer", false]};
 sleep 3;
 A3E_EscapeHasStarted = true;
+// The mission makes everybody visible half a second after the escape starts
+sleep 2;
 player allowDamage false;
 player setCaptive true;
 private _playerPosition = [[11000, 13000, 0], 0, 800, 5, 0, 0.3] call BIS_fnc_findSafePos;

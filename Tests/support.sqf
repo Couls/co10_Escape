@@ -4,6 +4,8 @@ waitUntil {!isNil "DUO_enabled" && {!isNull player}};
 waitUntil {sleep 0.5; player getVariable ["A3E_PlayerInitializedServer", false]};
 sleep 3;
 A3E_EscapeHasStarted = true;
+// The mission makes everybody visible half a second after the escape starts
+sleep 2;
 player allowDamage false;
 player setCaptive true;
 private _playerPosition = [[11000, 13000, 0], 0, 800, 5, 0, 0.3] call BIS_fnc_findSafePos;
@@ -43,6 +45,10 @@ private _noteSearch = {
 	private _vehicle = _support get "vehicle";
 	private _destination = _support getOrDefault ["destination", [0, 0, 0]];
 	(format ["%1: %2 flies %3 m from the report and %4 m from the player, heading for %5 m from the report, height %6 m", _moment, _support get "type", round (_vehicle distance2D _reportPosition), round (_vehicle distance2D player), round (_destination distance2D _reportPosition), round ((getPosATL _vehicle) # 2)]) call DUO_test_note;
+	private _contactNotes = DUO_contacts apply {
+		format ["%1 %2 s ago, %3 m from the report, %4 m from the player", _x get "source", round (time - (_x get "time")), round ((_x get "position") distance2D _reportPosition), round ((_x get "position") distance2D player)]
+	};
+	(format ["   contacts: %1", _contactNotes joinString "; "]) call DUO_test_note;
 };
 
 // --- No alert ---
@@ -91,19 +97,38 @@ setAccTime 1;
 private _helicopter = (DUO_support param [0, createHashMap]) getOrDefault ["vehicle", objNull];
 if (!isNull _helicopter) then {
 	player setPosATL [(getPosATL _helicopter # 0) + 60, (getPosATL _helicopter # 1) + 60, 0];
+
+	// First as somebody who is down: known to the crew, but left alone
+	(group driver _helicopter) reveal [player, 4];
+	sleep 25;
+	(format ["captive player below the helicopter: captive=%1, crew knows=%2, reported by %3", captive player, (group driver _helicopter) knowsAbout player, DUO_test_reporters]) call DUO_test_note;
+
+	// Then standing in the open, in the middle of the circle it flies
+	private _crewGroup = group driver _helicopter;
+	_crewGroup forgetTarget player;
+	private _circleCentre = (DUO_support # 0) getOrDefault ["destination", getPosATL _helicopter];
+	private _openSpot = [_circleCentre, 0, 150, 3, 0, 0.6] call BIS_fnc_findSafePos;
+	player setPosATL [_openSpot # 0, _openSpot # 1, 0];
 	player setCaptive false;
-	private _seenFrom = time;
-	private _clearest = 0;
-	private _closest = 1e6;
+	setAccTime 4;
+	private _shownAt = time;
+	private _spottedAfter = -1;
+	private _clearLooks = 0;
+	private _looks = 0;
 	waitUntil {
 		sleep 1;
 		private _visibility = [_helicopter, "VIEW", player] checkVisibility [getPosASL _helicopter vectorAdd [0, 0, -3], eyePos player];
-		_clearest = _clearest max _visibility;
-		_closest = _closest min (_helicopter distance player);
-		DUO_test_reporters isNotEqualTo [] || {time - _seenFrom > 45}
+		_looks = _looks + 1;
+		if (_visibility > 0.5) then {
+			_clearLooks = _clearLooks + 1;
+		};
+		if (_spottedAfter < 0 && {(_crewGroup knowsAbout player) > 2.5}) then {
+			_spottedAfter = round (time - _shownAt);
+		};
+		DUO_test_reporters isNotEqualTo [] || {time - _shownAt > 180}
 	};
-	(format ["view from the helicopter: clearest=%1, closest=%2 m, its state=%3, trees within 15 m=%4", _clearest, round _closest, (DUO_support param [0, createHashMap]) getOrDefault ["state", "-"], count nearestTerrainObjects [player, ["TREE"], 15]]) call DUO_test_note;
-	(format ["player in the open below the helicopter: crew knows=%1, reported by %2 after %3 s, pilot stance=%4 hidden=%5", (group driver _helicopter) knowsAbout player, DUO_test_reporters, round (time - _seenFrom), stance driver _helicopter, isHidden driver _helicopter]) call DUO_test_note;
+	(format ["player in the open: in clear view %1 of %2 looks, spotted after %3 s, reported by %4 after %5 s, helicopter state=%6, distance %7 m", _clearLooks, _looks, _spottedAfter, DUO_test_reporters, round (time - _shownAt), (DUO_support param [0, createHashMap]) getOrDefault ["state", "-"], round (_helicopter distance player)]) call DUO_test_note;
+	setAccTime 1;
 	player setCaptive true;
 };
 A3E_fnc_recordSighting = _recordSighting;
