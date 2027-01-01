@@ -1,5 +1,4 @@
 private _knownPositions =  missionNamespace getvariable ["A3E_KnownPositions",[]];
-private _legacySearchmarker = missionNamespace getvariable ["A3E_LegacySearchMarker","noMarker"];
 
 
 //All groups under control
@@ -12,24 +11,10 @@ if(count(_knownPositions)==0) then {
 	{
 		[_x] call A3E_fnc_Patrol;
 	} foreach (_groups select {(_x getvariable ["A3E_TaskState","IDLE"]) == "SAD"});
-	deleteMarker _legacySearchmarker;
-	missionNamespace setvariable ["A3E_LegacySearchMarker","noMarker"];
 	
 	["No reports."] call A3E_fnc_SearchLeaderRadio;
 	
 } else {
-	//If no Legacy marker. Create one!
-	if(_legacySearchmarker == "noMarker") then {
-			private _np = (_knownPositions select 0);
-			_legacySearchmarker = createMarker [drn_searchAreaMarkerName, getpos _np];
-			_legacySearchmarker setMarkerShape "ELLIPSE";
-			_legacySearchmarker setMarkerColor "ColorRed";
-			_legacySearchmarker setMarkerAlpha 0;
-			_legacySearchmarker setMarkerSize [400, 400];
-			 missionNamespace setvariable ["A3E_LegacySearchMarker",_legacySearchmarker];
-			["Creating legacy searchzone."] call A3E_fnc_SearchLeaderRadio;
-	};
-
 	//How many are troops are idling
 	private _sad = (_groups select {(_x getvariable ["A3E_TaskState","IDLE"]) == "SAD"});
 	private _patrolsWithoutHome = _patrols select {_x getvariable ["a3e_homeMarker","noMarker"] == "noMarker"};
@@ -51,20 +36,6 @@ if(count(_knownPositions)==0) then {
 		};
 	};
 	
-	
-	//Put legacy marker to newest KP
-	private _lastUpdate = 0;
-	private _kp = objNull;
-	{
-		if(_x getvariable ["A3E_LastUpdated",0] > _lastUpdate) then {
-			_lastUpdate = _x getvariable ["A3E_LastUpdated",0];
-			_kp = _x;
-		};
-	} foreach _knownPositions;
-	
-	if(!isNull _kp) then {
-		_legacySearchmarker setmarkerpos getpos _kp;
-	};
 	
 	//Check if we need to call an arti strike
 	private _lastStrike = missionNamespace getvariable ["A3E_var_LastArtilleryStrike",0];
