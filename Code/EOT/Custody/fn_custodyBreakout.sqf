@@ -26,10 +26,10 @@ EOT_fnc_breakoutWay = {
 };
 
 EOT_fnc_isTeammateNear = {
-	params ["_player"];
+	params ["_player", ["_radius", EOT_teammateDistance]];
 	(call A3E_fnc_GetPlayers) findIf {
 		_x != _player
-		&& {(_x distance _player) < EOT_teammateDistance}
+		&& {(_x distance _player) < _radius}
 		&& {(_x getVariable ["EOT_custody", ""]) == ""}
 		&& {!([_x] call EOT_fnc_isDown)}
 	} >= 0

@@ -126,49 +126,40 @@ EOT_fnc_hasLeftEscort = {
 	_guardDistance > 25 && {_cellDistance > _closestDistance + 15}
 };
 
-/* A short way is walked, the prisoner ahead and the guard behind him. For a long one a vehicle comes,
-   drives off, and the rest is cut short. Running away on the walk counts as bolting. */
+EOT_fnc_isStillEscorted = {
+	params ["_player", "_custody"];
+	private _currentCustody = ([_player] call EOT_fnc_playerState) get "custody";
+	(_custody get "phase") in ["ESCORT", "RIDE"] && {(_currentCustody getOrDefault ["startedAt", -1]) == (_custody get "startedAt")}
+};
+
+// With a free teammate near, the whole way happens in the world, so that he can cut it off
+EOT_fnc_mayCutShort = {
+	params ["_player"];
+	!([_player, EOT_interceptDistance] call EOT_fnc_isTeammateNear)
+};
+
+/* A short way is walked, the prisoner ahead and the guard behind him. For a long one a vehicle comes.
+   When nobody could stop it, the rest is cut short. Running away on the walk counts as bolting. */
 EOT_fnc_escortPrisoner = {
 	params ["_player", "_guard", "_custody"];
 	private _jail = _custody get "jail";
 	private _cell = _jail get "cell";
-	private _isStillEscorted = {
-		(_custody get "phase") in ["ESCORT", "RIDE"] && {((([_player] call EOT_fnc_playerState) get "custody") getOrDefault ["startedAt", -1]) == (_custody get "startedAt")}
-	};
-	private _hasBolted = false;
-	private _wasStopped = false;
 	// Time to read why he was arrested
 	sleep 4;
-	if !(call _isStillEscorted) exitWith {};
-	if ((_player distance (_jail get "position")) <= EOT_footEscortDistance) then {
-		private _sayDirection = {
-			params ["_format"];
-			[_player, _guard, format [_format, [_player getDir _cell] call EOT_fnc_directionName, 10 * ceil ((_player distance2D _cell) / 10)]] call EOT_fnc_sayToPlayer;
-		};
-		["Walk ahead of me, to the %1. It's %2 metres. No tricks."] call _sayDirection;
-		private _closestDistance = _player distance _cell;
-		private _progressAt = time;
-		private _remindAt = time + EOT_escortReminder;
-		while {call _isStillEscorted && {alive _guard} && {time < _progressAt + EOT_escortPatience} && {(_player distance _cell) > 6} && {!_hasBolted}} do {
-			[_guard, _player getPos [3, _cell getDir _player]] remoteExec ["doMove", _guard];
-			sleep 2;
-			private _distance = _player distance _cell;
-			if (_distance < _closestDistance - 1) then {
-				_closestDistance = _distance;
-				_progressAt = time;
-				_remindAt = time + EOT_escortReminder;
-			};
-			if (time > _remindAt) then {
-				_remindAt = time + EOT_escortReminder;
-				["Keep walking! To the %1, %2 metres."] call _sayDirection;
-			};
-			_hasBolted = [_player distance _guard, _distance, _closestDistance] call EOT_fnc_hasLeftEscort && {!([_player] call EOT_fnc_isDown)};
-		};
-	} else {
-		_wasStopped = !([_player, _guard, _custody] call EOT_fnc_ridePrisoner);
+	if !([_player, _custody] call EOT_fnc_isStillEscorted) exitWith {};
+	private _outcome = "ARRIVED";
+	if ((_player distance (_jail get "position")) > EOT_footEscortDistance) then {
+		_outcome = [_player, _guard, _custody] call EOT_fnc_ridePrisoner;
 	};
-	if !(call _isStillEscorted) exitWith {};
-	if (_wasStopped || {!alive _guard}) exitWith {
+	if !([_player, _custody] call EOT_fnc_isStillEscorted) exitWith {};
+	private _hasBolted = false;
+	if (_outcome == "ARRIVED") then {
+		_custody set ["phase", "ESCORT"];
+		_player setVariable ["EOT_custody", "ESCORT", true];
+		_hasBolted = [_player, _guard, _custody] call EOT_fnc_walkPrisoner;
+	};
+	if !([_player, _custody] call EOT_fnc_isStillEscorted) exitWith {};
+	if (_outcome == "STOPPED" || {!alive _guard}) exitWith {
 		// Cuffed by the roadside: from here on it is the same as in a cell, with whoever is left to watch
 		_custody set ["phase", "JAILED"];
 		_player setVariable ["EOT_custody", "JAILED", true];
@@ -190,6 +181,40 @@ EOT_fnc_escortPrisoner = {
 	[_player, "Your things are in the locker outside. Work on the cuffs when nobody looks."] call EOT_fnc_informPlayer;
 };
 
+// Returns true when the prisoner has run away
+EOT_fnc_walkPrisoner = {
+	params ["_player", "_guard", "_custody"];
+	private _cell = (_custody get "jail") get "cell";
+	private _sayDirection = {
+		params ["_format"];
+		[_player, _guard, format [_format, [_player getDir _cell] call EOT_fnc_directionName, 10 * ceil ((_player distance2D _cell) / 10)]] call EOT_fnc_sayToPlayer;
+	};
+	["Walk ahead of me, to the %1. It's %2 metres. No tricks."] call _sayDirection;
+	private _hasBolted = false;
+	private _isSkipped = false;
+	private _closestDistance = _player distance _cell;
+	private _progressAt = time;
+	private _remindAt = time + EOT_escortReminder;
+	while {[_player, _custody] call EOT_fnc_isStillEscorted && {alive _guard} && {!_isSkipped} && {(_player distance _cell) > 6} && {!_hasBolted}} do {
+		[_guard, _player getPos [3, _cell getDir _player]] remoteExec ["doMove", _guard];
+		sleep 2;
+		private _distance = _player distance _cell;
+		if (_distance < _closestDistance - 1) then {
+			_closestDistance = _distance;
+			_progressAt = time;
+			_remindAt = time + EOT_escortReminder;
+		};
+		if (time > _remindAt) then {
+			_remindAt = time + EOT_escortReminder;
+			["Keep walking! To the %1, %2 metres."] call _sayDirection;
+		};
+		// At the building itself the last steps are skipped in any case, because the way in can be hard to find
+		_isSkipped = time > _progressAt + EOT_escortPatience && {_distance < 25 || {[_player] call EOT_fnc_mayCutShort}};
+		_hasBolted = [_player distance _guard, _distance, _closestDistance] call EOT_fnc_hasLeftEscort && {!([_player] call EOT_fnc_isDown)};
+	};
+	_hasBolted
+};
+
 // Without this the game offers a prisoner the seats of the driver and the gunner
 EOT_fnc_lockControls = {
 	params ["_vehicle", "_isLocked"];
@@ -199,14 +224,16 @@ EOT_fnc_lockControls = {
 	} forEach (allTurrets [_vehicle, false]);
 };
 
-// Returns false when somebody stopped the vehicle before it was on its way
+/* Returns ARRIVED near the jailhouse, STOPPED when somebody stopped the vehicle, or SKIPPED when nobody was
+   near enough to do that. */
 EOT_fnc_ridePrisoner = {
 	params ["_player", "_guard", "_custody"];
 	_custody set ["phase", "RIDE"];
 	_player setVariable ["EOT_custody", "RIDE", true];
+	private _jailPosition = (_custody get "jail") get "position";
 	private _road = [getPosATL _player, 250] call EOT_fnc_findRoad;
 	if (_road isEqualTo []) exitWith {
-		true
+		["ARRIVED", "SKIPPED"] select ([_player] call EOT_fnc_mayCutShort)
 	};
 	_road params ["_roadPosition", "_roadDirection"];
 	[_player, _guard, "Control, send a car for a prisoner."] call EOT_fnc_sayToPlayer;
@@ -223,16 +250,18 @@ EOT_fnc_ridePrisoner = {
 	[_guard, _vehicle] remoteExec ["moveInCargo", _guard];
 	sleep 1;
 	_group setBehaviour "CARELESS";
-	_driver doMove ((_custody get "jail") get "position");
-	sleep EOT_departureTime;
+	private _place = [[_jailPosition] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace;
+	["LOCAL", _guard, format ["We have a prisoner on board. Driving to the jailhouse %1.", _place]] call EOT_fnc_transmit;
 
-	private _hasBeenStopped = !alive _driver || {!canMove _vehicle} || {!(_player in _vehicle)};
-	if (_hasBeenStopped) exitWith {
+	private _outcome = [_player, _custody, _vehicle, _driver, _jailPosition] call EOT_fnc_watchRide;
+	if (_outcome != "SKIPPED") exitWith {
 		// Whoever stopped it may take it
 		[_vehicle, false] call EOT_fnc_lockControls;
 		[_player] remoteExec ["moveOut", _player];
-		moveOut _guard;
-		false
+		[_guard] remoteExec ["moveOut", _guard];
+		_group setBehaviour "AWARE";
+		_group setVariable ["DUO_exempt", false];
+		_outcome
 	};
 	[_player, "EOT_fnc_playCut", ["Some time later, at the jailhouse"]] call EOT_fnc_sendToPlayer;
 	sleep 2;
@@ -245,7 +274,41 @@ EOT_fnc_ridePrisoner = {
 	[_player, _cell] remoteExec ["setPosATL", _player];
 	_guard setPosATL (_cell getPos [3, random 360]);
 	sleep 1;
-	true
+	_outcome
+};
+
+// Drives until something happens
+EOT_fnc_watchRide = {
+	params ["_player", "_custody", "_vehicle", "_driver", "_jailPosition"];
+	private _road = [_jailPosition, 250] call EOT_fnc_findRoad;
+	private _destination = _road param [0, _jailPosition];
+	_driver doMove _destination;
+	private _startedAt = time;
+	private _orderedAt = time;
+	private _movedAt = time;
+	private _outcome = "";
+	while {_outcome == ""} do {
+		sleep 1;
+		if (speed _vehicle > 3) then {
+			_movedAt = time;
+		};
+		// He does not always start again by himself after somebody stood in his way
+		if (time > (_movedAt max _orderedAt) + 10) then {
+			_driver doMove _destination;
+			_orderedAt = time;
+		};
+		// The prisoner's own machine puts him into the vehicle, which takes a moment
+		private _isPrisonerGone = !(_player in _vehicle) && {time > _startedAt + 5};
+		private _isStopped = !alive _driver || {!canMove _vehicle} || {_isPrisonerGone} || {time > _movedAt + EOT_breakdownTime};
+		private _isThere = (_vehicle distance2D _jailPosition) < EOT_arrivalDistance || {(_vehicle distance2D _destination) < 20};
+		_outcome = switch (true) do {
+			case (_isStopped || {!([_player, _custody] call EOT_fnc_isStillEscorted)}): {"STOPPED"};
+			case (_isThere): {"ARRIVED"};
+			case (time > _startedAt + EOT_departureTime && {[_player] call EOT_fnc_mayCutShort}): {"SKIPPED"};
+			default {""};
+		};
+	};
+	_outcome
 };
 
 // Client
