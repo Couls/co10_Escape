@@ -9,6 +9,7 @@ EOT_driverLines = createHashMapFromArray [
 	["SPEED_UP_REQUEST", ["Out of the road, you fool!", "No time! Move!"]],
 	["TURN_ROUND_THREAT", ["He has a gun! Back, back, back!", "Oh no. Not today. We turn round!"]],
 	["TURN_ROUND_REQUEST", ["I don't like the look of this. I'm going back.", "Something is wrong up there. I'll take another road."]],
+	["DRAGGED", ["Hey! Let go of me!", "Are you crazy? Help!", "My car! Somebody stop him!"]],
 	["GET_OUT", ["Take it! Take the car, just let me go!", "I'm getting out! Don't shoot!", "Here, it's yours! Please!"]],
 	["DRIVE_ON", ["I have to go. Good luck.", "That's enough. I'm off."]]
 ];
@@ -88,7 +89,6 @@ EOT_fnc_startStop = {
 		["car", _car],
 		["driver", _driver],
 		["reaction", _reaction],
-		["isThreat", _demand == "THREAT"],
 		["startedAt", time],
 		["waitsUntil", -1],
 		["look", [_player] call EOT_fnc_readLook],
@@ -140,6 +140,16 @@ EOT_fnc_steerDriver = {
 			doStop _driver;
 			_car engineOn false;
 		};
+		case "RIDE": {
+			for "_index" from (count waypoints _group - 1) to 1 step -1 do {
+				deleteWaypoint [_group, _index];
+			};
+			_car forceSpeed -1;
+			_car engineOn true;
+			_group setBehaviour "CARELESS";
+			_group setSpeedMode "NORMAL";
+			_driver doMove _destination;
+		};
 		case "DRIVE_ON": {
 			_car forceSpeed -1;
 			_group setSpeedMode "NORMAL";
@@ -186,7 +196,9 @@ EOT_fnc_updateStop = {
 	params ["_stop", "_players"];
 	private _car = _stop get "car";
 	private _driver = _stop get "driver";
-	if (!alive _driver || {!alive _car} || {driver _car != _driver}) exitWith {
+	// Somebody has just dealt with him, between two rounds
+	if (_stop getOrDefault ["isOver", false]) exitWith {};
+	if (!alive _driver || {lifeState _driver == "INCAPACITATED"} || {!alive _car} || {driver _car != _driver}) exitWith {
 		[_car] call EOT_fnc_removeService;
 		_stop set ["isOver", true];
 	};
@@ -210,7 +222,7 @@ EOT_fnc_updateStop = {
 	if (_robber >= 0) exitWith {
 		_stop set ["look", [_players # _robber] call EOT_fnc_readLook];
 		_stop set ["description", [_players # _robber] call EOT_fnc_describePerson];
-		[_stop, _players # _robber] call EOT_fnc_giveUpCar;
+		[_stop, _players # _robber, "GET_OUT"] call EOT_fnc_giveUpCar;
 	};
 	private _isSomebodyTalking = _players findIf {(_x distance _car) < 6} >= 0 && {_elapsed < 4 * EOT_driverPatience};
 	if (time > (_stop get "waitsUntil") && {!_isSomebodyTalking}) then {
@@ -236,18 +248,17 @@ EOT_fnc_driveOn = {
 
 // Everybody out. The car is the robber's now, so it does not vanish together with its driver
 EOT_fnc_giveUpCar = {
-	params ["_stop", "_player"];
+	params ["_stop", "_player", "_reason"];
 	private _car = _stop get "car";
 	private _driver = _stop get "driver";
 	_stop set ["isOver", true];
-	_stop set ["isThreat", true];
 	[_car] call EOT_fnc_removeService;
-	[_driver, "GET_OUT"] call EOT_fnc_shoutFromCar;
+	[_driver, _reason] call EOT_fnc_shoutFromCar;
 	(group _driver) setVariable ["A3E_groupVehicle", objNull];
 	[_car, -1] remoteExec ["forceSpeed", _car];
 	{
 		[_x, _player] spawn EOT_fnc_fleeCar;
-	} forEach crew _car;
+	} forEach ((crew _car) select {!isPlayer _x});
 	[_stop, true] spawn EOT_fnc_reportStop;
 };
 
@@ -271,9 +282,9 @@ EOT_fnc_fleeCar = {
 	sleep 2;
 	waitUntil {
 		sleep 0.5;
-		!alive _civilian || {time > _giveUpAt} || {!([_civilian] call EOT_fnc_isUnderControl)}
+		!alive _civilian || {lifeState _civilian == "INCAPACITATED"} || {time > _giveUpAt} || {!([_civilian] call EOT_fnc_isUnderControl)}
 	};
-	if (!alive _civilian) exitWith {};
+	if (!alive _civilian || {lifeState _civilian == "INCAPACITATED"}) exitWith {};
 	[_civilian, ""] remoteExec ["switchMove", 0];
 	[_civilian, "RUN", _civilian getPos [300, _player getDir _civilian]] remoteExec ["EOT_fnc_steerDriver", _civilian];
 	sleep 40;
@@ -281,45 +292,52 @@ EOT_fnc_fleeCar = {
 };
 
 /* He tells what he saw when it happened: the place, the clothes, and his own car. Where anybody is by now
-   he does not know. Stopping him before he gets to a phone keeps it quiet. */
+   he does not know. */
 EOT_fnc_reportStop = {
 	params ["_stop", "_isRobbed"];
 	private _car = _stop get "car";
-	private _driver = _stop get "driver";
-	private _position = [getPosATL _car] call EOT_fnc_quantizePosition;
-	private _vehicleKey = [_car] call EOT_fnc_vehicleKey;
-	private _carDescription = [_car] call EOT_fnc_describeVehicle;
-	sleep (EOT_driverCallDelay call EOT_fnc_randomBetween);
-	private _canCall = alive _driver && {lifeState _driver != "INCAPACITATED"} && {!([_driver] call EOT_fnc_isUnderControl)};
-	if (!_canCall) exitWith {};
-	private _place = [_position] call EOT_fnc_describePlace;
+	private _position = getPosATL _car;
+	private _place = [[_position] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace;
 	private _text = format ["A driver saw somebody with a gun on the road %1. He describes %2.", _place, _stop get "description"];
+	private _details = createHashMap;
 	if (_isRobbed) then {
+		private _vehicleKey = [_car] call EOT_fnc_vehicleKey;
+		private _carDescription = [_car] call EOT_fnc_describeVehicle;
 		_text = format ["A driver was robbed %1. They took his car: %2, plate %3. He describes %4.", _place, _carDescription, _vehicleKey, _stop get "description"];
+		_details = createHashMapFromArray [["vehicleKey", _vehicleKey], ["description", _carDescription]];
 	};
-	["LOCAL", _driver, _text, createHashMapFromArray [
-		["position", _position],
-		["look", _stop get "look"],
-		["isRobbed", _isRobbed],
-		["vehicleKey", _vehicleKey],
-		["description", _carDescription],
+	[_stop get "driver", _position, _text, _stop get "look", _details] call EOT_fnc_phoneIn;
+};
+
+/* A civilian who has seen something gets to a phone after a while. Stopping him before that, or keeping a gun
+   on him, keeps it quiet. Without a look he cannot say who it was. */
+EOT_fnc_phoneIn = {
+	params ["_caller", "_position", "_text", "_look", ["_details", createHashMap]];
+	sleep (EOT_driverCallDelay call EOT_fnc_randomBetween);
+	private _canCall = alive _caller && {lifeState _caller != "INCAPACITATED"} && {!([_caller] call EOT_fnc_isUnderControl)};
+	if (!_canCall) exitWith {};
+	private _call = createHashMapFromArray [
+		["position", [_position] call EOT_fnc_quantizePosition],
+		["look", _look],
 		["isBroken", {
 			params ["_transmission"];
 			[_transmission get "speaker"] call EOT_fnc_isUnderControl
 		}],
 		["onSent", {
 			params ["_transmission"];
-			[_transmission] call EOT_fnc_receiveDriverCall;
+			[_transmission] call EOT_fnc_receivePhoneCall;
 		}]
-	]] call EOT_fnc_transmit;
+	];
+	_call merge [_details, true];
+	["LOCAL", _caller, _text, _call] call EOT_fnc_transmit;
 };
 
-EOT_fnc_receiveDriverCall = {
+EOT_fnc_receivePhoneCall = {
 	params ["_transmission"];
 	private _position = _transmission get "position";
 	["SIGHTING", _position, 0, 150, EOT_lookLifetime call EOT_fnc_randomBetween, createHashMapFromArray [["look", _transmission get "look"]]] call EOT_fnc_raiseAlert;
 	[_position] call EOT_fnc_raiseHeat;
-	if (_transmission get "isRobbed") then {
+	if ("vehicleKey" in _transmission) then {
 		private _headquarters = [A3E_VAR_Side_Ind] call EOT_fnc_headquartersOf;
 		private _lifetime = EOT_vehicleLifetime call EOT_fnc_randomBetween;
 		[_headquarters, _transmission get "vehicleKey", _transmission get "description", "robbed", _position, 0, _lifetime, time] call EOT_fnc_rememberVehicle;
@@ -332,17 +350,43 @@ EOT_fnc_viewDriver = {
 	params ["_player", "_service"];
 	private _stop = _service get "stop";
 	private _hasTalked = _stop get "hasTalked";
-	["Driver", ["Make it quick, I have to be somewhere."], [
-		["ROAD", "What is on the road ahead?", ["", "he has told you"] select _hasTalked, !_hasTalked]
-	]]
+	private _ride = createHashMapFromArray [["kind", "HITCH"], ["car", _stop get "car"]];
+	private _rows = [["ROAD", "What is on the road ahead?", ["", "he has told you"] select _hasTalked, !_hasTalked]];
+	_rows append ([_player, _ride] call EOT_fnc_listRides);
+	_rows pushBack ["DRAG", "Drag him out of the car", "", true];
+	["Driver", ["Make it quick, I have to be somewhere."], _rows]
 };
 
 EOT_fnc_useDriver = {
 	params ["_player", "_service", "_row"];
-	if (_row != "ROAD") exitWith {};
-	(_service get "stop") set ["hasTalked", true];
+	private _stop = _service get "stop";
 	private _position = getPosATL _player;
-	if !([_position, "A driver"] call EOT_fnc_revealClosestPost || {[_position, "A driver"] call EOT_fnc_tellNews}) then {
-		[_player, "Nothing that you don't know already."] call EOT_fnc_informPlayer;
+	switch (true) do {
+		case (_row == "ROAD"): {
+			_stop set ["hasTalked", true];
+			if !([_position, "A driver"] call EOT_fnc_revealClosestPost || {[_position, "A driver"] call EOT_fnc_tellNews}) then {
+				[_player, "Nothing that you don't know already."] call EOT_fnc_informPlayer;
+			};
+		};
+		case (_row == "DRAG"): {
+			[_player, "EOT_fnc_closeDrawer", []] call EOT_fnc_sendToPlayer;
+			_stop set ["look", [_player] call EOT_fnc_readLook];
+			_stop set ["description", [_player] call EOT_fnc_describePerson];
+			// Now and then he is quicker
+			if (random 1 < 0.25) exitWith {
+				[_stop get "driver", "DRAGGED"] call EOT_fnc_shoutFromCar;
+				[_stop] call EOT_fnc_driveOn;
+				private _place = [[_position] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace;
+				private _text = format ["Somebody tried to drag a driver out of his car %1. He describes %2.", _place, _stop get "description"];
+				[_stop get "driver", _position, _text, _stop get "look"] spawn EOT_fnc_phoneIn;
+			};
+			[_player, "PutDown"] remoteExec ["playActionNow", _player];
+			[_stop, _player, "DRAGGED"] call EOT_fnc_giveUpCar;
+		};
+		default {
+			_stop set ["isOver", true];
+			[_stop get "car"] call EOT_fnc_removeService;
+			[_player, ["HITCH", _stop get "car"] call EOT_fnc_newRide, _row select [5]] call EOT_fnc_boardRide;
+		};
 	};
 };

@@ -18,7 +18,7 @@ EOT = REPOSITORY / "Code" / "EOT"
 BASE_COMMIT = "6f8e596"
 MAXIMUM_FILES, MINIMUM_LINES, MAXIMUM_TEST_FILES, MAXIMUM_CHANGED_LINES = 80, 15, 20, 25
 # Values that every machine may know. None of them is a position
-PUBLIC_VARIABLES = {"EOT_custody", "EOT_isCovered", "EOT_isChallenged", "EOT_escaped", "EOT_service", "EOT_isSearched", "ace_medical_statemachine_AIUnconsciousness", "lambs_danger_disableGroupAI",
+PUBLIC_VARIABLES = {"EOT_custody", "EOT_isCovered", "EOT_isChallenged", "EOT_escaped", "EOT_service", "EOT_ride", "EOT_isSearched", "ace_medical_statemachine_AIUnconsciousness", "lambs_danger_disableGroupAI",
                     "A3E_isTerminal", "A3E_Terminal_Hacked", "AT_Revive_isUnconscious",
                     "A3E_Task_Exfil_Complete", "a3e_var_Escape_MissionComplete"}
 MAGIC = {"_this", "_x", "_y", "_forEachIndex", "_thisScript", "_thisEventHandler", "_target"}

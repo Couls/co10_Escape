@@ -780,19 +780,19 @@ EOT_fnc_requestTakedown = {
    around for ever, and then ACE kills whoever is knocked out. The same switch on a single soldier allows
    it for him, and ACE wakes him up by itself. */
 EOT_fnc_knockOut = {
-	params ["_guard", "_duration"];
+	params ["_guard", "_duration", ["_onWake", EOT_fnc_reportKnockout], ["_details", createHashMap]];
 	if (ACE_MedicalServer) then {
 		_guard setVariable ["ace_medical_statemachine_AIUnconsciousness", true, true];
 		[_guard, true, _duration, true] call ace_medical_fnc_setUnconscious;
 	} else {
 		[_guard, true] remoteExec ["setUnconscious", _guard];
 	};
-	[_guard, time + _duration] spawn EOT_fnc_watchSleeper;
+	[_guard, time + _duration, _onWake, _details] spawn EOT_fnc_watchSleeper;
 };
 
 // He comes round in time, or as soon as another guard finds him. Then he tells what has happened
 EOT_fnc_watchSleeper = {
-	params ["_guard", "_wakeAt"];
+	params ["_guard", "_wakeAt", "_onWake", "_details"];
 	private _isFound = false;
 	waitUntil {
 		sleep 2;
@@ -816,6 +816,11 @@ EOT_fnc_watchSleeper = {
 	};
 	sleep 3;
 	if (!alive _guard) exitWith {};
+	[_guard, _details] call _onWake;
+};
+
+EOT_fnc_reportKnockout = {
+	params ["_guard"];
 	private _position = [getPosATL _guard] call EOT_fnc_quantizePosition;
 	["LOCAL", _guard, format ["Somebody knocked me out %1. He may still be near.", [_position] call EOT_fnc_describePlace], createHashMapFromArray [
 		["position", _position],

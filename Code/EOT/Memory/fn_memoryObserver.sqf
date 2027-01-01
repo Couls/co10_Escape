@@ -132,7 +132,8 @@ EOT_fnc_watchVehicle = {
 		};
 		[_player, _vehicle getVariable "EOT_radioChannels"] call EOT_fnc_learnChannels;
 	};
-	if (_hasJustEntered && {_witnesses isNotEqualTo []}) then {
+	// Getting into a taxi or a bus is nothing to report
+	if (_hasJustEntered && {_witnesses isNotEqualTo []} && {!([_player] call EOT_fnc_isRidden)}) then {
 		[_witnesses # 0, _player, "stolen"] call EOT_fnc_reportVehicle;
 	};
 };

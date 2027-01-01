@@ -367,6 +367,9 @@ class CfgFunctions
 			class economyShops {};
 			class economyJobs {};
 			class economyDrivers {};
+			class economyRides {};
+			class economyBuses {};
+			class economyBrawls {};
 			class economyUnderworld {};
 		};
 		class Papers

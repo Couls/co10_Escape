@@ -8,6 +8,7 @@ EOT_fnc_createHolds = {
 		["clothes", ["Change into these clothes", "search", EOT_changingTime, 20, {(call EOT_fnc_nearbyClothes) isNotEqualTo []}, {(call EOT_fnc_nearbyClothes) isNotEqualTo []}, {player playActionNow "PutDown"}, {call EOT_fnc_finishChanging}, {}]],
 		["search", ["Search the body", "search", 2.5, 21, {(player getVariable ["EOT_custody", ""]) in ["", "YARD"] && {!isNull (call EOT_fnc_bodyInReach)}}, {!isNull (call EOT_fnc_bodyInReach)}, {player playActionNow "PutDown"}, {[player, call EOT_fnc_bodyInReach] remoteExecCall ["EOT_fnc_requestSearch", 2]}, {}]],
 		["takedown", ["Knock him out", "takeOff1", 2.5, 27, {call EOT_fnc_canTakeDown}, {call EOT_fnc_canTakeDown}, {}, {[player] remoteExecCall ["EOT_fnc_requestTakedown", 2]}, {}]],
+		["punch", ["Knock him down", "takeOff1", 1.5, 3, {call EOT_fnc_canPunch}, {call EOT_fnc_canPunch}, {}, {[player] remoteExecCall ["EOT_fnc_requestPunch", 2]}, {}]],
 		["console", ["Call for pickup", "hack", EOT_pickupHold, 22, {call at_fnc_checkTerminalHack}, {call EOT_fnc_isAtTerminal}, {call EOT_fnc_startConsole}, {call EOT_fnc_finishCall}, {call EOT_fnc_stopConsole}]],
 		["call", ["Call for pickup by radio", "connect", EOT_pickupHold, 23, {call EOT_fnc_isCallArmed}, {call EOT_fnc_canCallPickup}, {call EOT_fnc_startCall}, {call EOT_fnc_finishCall}, {EOT_callArmedUntil = time + 15}]]
 	];
@@ -131,6 +132,12 @@ EOT_fnc_canTakeDown = {
 	(player getVariable ["EOT_custody", ""]) in ["", "YARD"]
 	&& {isNull objectParent player}
 	&& {!isNull ([player] call EOT_fnc_takedownTarget)}
+};
+
+EOT_fnc_canPunch = {
+	(player getVariable ["EOT_custody", ""]) in ["", "YARD"]
+	&& {isNull objectParent player}
+	&& {!isNull ([player] call EOT_fnc_brawlTarget)}
 };
 
 // --- Clothes ---

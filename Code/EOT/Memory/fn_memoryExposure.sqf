@@ -110,6 +110,10 @@ EOT_fnc_judgeDisguise = {
 			_challenger = _guard;
 		};
 	} forEach _witnesses;
+	// One of several people in a taxi or a bus stands out less
+	if ([_player] call EOT_fnc_isRidden) then {
+		_suspicion = ((_state get "suspicion") + _suspicion) / 2;
+	};
 	_state set ["suspicion", _suspicion min 100];
 
 	private _isStopped = _suspicion >= EOT_suspicionLimit && {!isNull _challenger} && {(_challenger distance _player) < EOT_challengeDistance};

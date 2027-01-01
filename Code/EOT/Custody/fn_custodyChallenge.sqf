@@ -60,7 +60,8 @@ EOT_fnc_updateChallenge = {
 	};
 
 	private _vehicle = vehicle _player;
-	private _hasBolted = (_player distance (_challenge get "position")) > EOT_boltDistance && {(_guard distance _player) > EOT_arrestDistance};
+	// A passenger does not decide when the car stands still
+	private _hasBolted = !([_player] call EOT_fnc_isRidden) && {(_player distance (_challenge get "position")) > EOT_boltDistance} && {(_guard distance _player) > EOT_arrestDistance};
 	private _isComplying = _state get "isSurrendering" && {abs speed _vehicle < 3};
 	// A rifle on the back of somebody with raised hands is no threat. It is taken from him at the arrest
 	private _isArmed = !(_state get "isSurrendering") && {[_player] call EOT_fnc_hasVisibleWeapon};

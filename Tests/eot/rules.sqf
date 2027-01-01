@@ -12,7 +12,8 @@ if (isNil "EOT_gridSize") then {
 		"EOT\UI\fn_uiStrips.sqf",
 		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
 		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Combat\fn_combatReactions.sqf",
-		"EOT\Operations\fn_opsMap.sqf", "EOT\Operations\fn_opsLeads.sqf", "EOT\Economy\fn_economyDrivers.sqf"
+		"EOT\Operations\fn_opsMap.sqf", "EOT\Operations\fn_opsLeads.sqf", "EOT\Economy\fn_economyDrivers.sqf",
+		"EOT\Economy\fn_economyRides.sqf", "EOT\Economy\fn_economyBuses.sqf", "EOT\Economy\fn_economyBrawls.sqf"
 	];
 };
 
@@ -234,4 +235,16 @@ private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHa
 ["crossing_the_road_does_not", ([1, 20, 10, false, false] call EOT_fnc_judgeStop) == "" && {([8, 20, 10, false, true] call EOT_fnc_judgeStop) == ""}] call _check;
 ["nobody_is_stopped_from_behind", ([0, -30, 5, true, true] call EOT_fnc_judgeStop) == ""] call _check;
 ["gun_close_by_leaves_little_choice", ((["THREAT", 10, false] call EOT_fnc_driverChances) # 0) > ((["THREAT", 40, false] call EOT_fnc_driverChances) # 0)] call _check;
+
+// --- Rides and brawls ---
+["drivers_take_harmless_people", ([false, true, 2] call EOT_fnc_judgeRider) == "" && {([true, true, 2] call EOT_fnc_judgeRider) != ""} && {([false, false, 2] call EOT_fnc_judgeRider) != ""}] call _check;
+["full_car_takes_nobody", ([false, true, 0] call EOT_fnc_judgeRider) != ""] call _check;
+["bus_is_cheaper_than_a_lift_and_a_taxi", (["BUS", 5000] call EOT_fnc_ridePrice) < (["HITCH", 5000] call EOT_fnc_ridePrice) && {(["HITCH", 5000] call EOT_fnc_ridePrice) < (["TAXI", 5000] call EOT_fnc_ridePrice)}] call _check;
+["ride_halts_for_a_check_and_goes_on", (["DRIVING", true, false, false] call EOT_fnc_nextRidePhase) == "HALTED" && {(["HALTED", false, false, false] call EOT_fnc_nextRidePhase) == "DRIVING"}] call _check;
+["check_comes_before_arriving", (["DRIVING", true, true, false] call EOT_fnc_nextRidePhase) == "HALTED"] call _check;
+["passenger_can_ask_to_get_out", (["DRIVING", false, false, true] call EOT_fnc_nextRidePhase) == "ARRIVED"] call _check;
+["waiting_bus_stays_where_it_is", (["WAITING", false, true, false] call EOT_fnc_nextRidePhase) == "WAITING"] call _check;
+["bus_comes_by_the_clock", ([1000, 420, 97] call EOT_fnc_nextDeparture) == 1357] call _check;
+["bus_line_goes_round", ([["A", "B", "C", "D"], "C", 2] call EOT_fnc_followLine) isEqualTo ["D", "A"] && {([["A", "B"], "A", 6] call EOT_fnc_followLine) isEqualTo ["B"]}] call _check;
+["punch_from_behind_always_works", [true, false, 0] call EOT_fnc_judgePunch && {[false, true, 0] call EOT_fnc_judgePunch} && {!([false, false, 0] call EOT_fnc_judgePunch)}] call _check;
 diag_log "EOT_RULE|DONE|";

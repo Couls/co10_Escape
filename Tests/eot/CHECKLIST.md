@@ -121,6 +121,19 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       the gun. The car starts for you, and is still there after you have driven 2 km.
 - [ ] The report comes over the radio half a minute later, with the plate. Keep the gun on the driver, and it does not.
 
+**Rides, fists and traffic**
+- [ ] Stop a car in civilian clothes and pay for a lift. The driver really gets there, without standing around for minutes.
+- [ ] Payphone: a yellow car comes in a minute or two, waits, and takes two players to a fuel station. Without power the
+      line is dead.
+- [ ] Bus stop: the shelter stands free beside the road. The bus comes at the time the timetable says. Two players with
+      different towns both get there. Somebody without the DLC can ride in it.
+- [ ] Ride past a guard who stops you: the car halts, the check works, and it goes on. Nobody counts as running away.
+- [ ] Put a weapon in your hands during a ride: you are put out. "Let me out here" works.
+- [ ] Knock down a shop owner, a passer-by and a driver who has got out, without mods and with ACE: nobody dies, no war crime
+      message, they get up again. From behind the radio call has no description.
+- [ ] Take the clothes of somebody who is knocked out.
+- [ ] Walk along a main road for ten minutes: how many cars pass? Frame rate with all of them around.
+
 **Papers, ferries and people**
 - [ ] At a check [3] shows your papers and [4] offers money. Running still works while a guard searches you.
 - [ ] Kill the guard who asks for a number: nobody answers. Let a teammate answer by radio instead.

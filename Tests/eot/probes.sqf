@@ -256,6 +256,23 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["papers_ferry_spoof", "codebook_dies_with_the_channel", _wasValid && {count ([_player] call EOT_fnc_validCodebook) == 0}] call _assert;
 	([_player] call EOT_fnc_playerState) set ["pouch", []];
 
+	// --- Rides and fists ---
+	private _townIndex = (values EOT_hubs) findIf {!(_x get "isStation") && {((_x get "position") nearRoads 100) isNotEqualTo []}};
+	private _town = (values EOT_hubs) # _townIndex;
+	private _taxi = ["TAXI", EOT_taxiTypes, _town get "position"] call EOT_fnc_sendRide;
+	["rides", "taxi_finds_a_road", count _taxi > 0] call _assert;
+	private _taxiStart = getPosATL (_taxi get "car");
+	["rides", "taxi_sets_off", [{((_taxi get "car") distance2D _taxiStart) > 60}, 60] call _waitFor, (_taxi get "car") distance2D _taxiStart] call _assert;
+	["rides", "taxi_gets_there", [{(_taxi get "phase") == "WAITING"}, 240] call _waitFor, _taxi get "phase"] call _assert;
+	[_taxi] call EOT_fnc_endRide;
+	private _civilian = [_ground getPos [6, 0], 0] call EOT_fnc_createCivilian;
+	private _crimes = missionNamespace getVariable ["A3E_Warcrime_Score", 0];
+	[_civilian, 15, EOT_fnc_reportBeating, createHashMapFromArray [["look", []], ["description", "nobody"]]] call EOT_fnc_knockOut;
+	sleep 5;
+	["rides", "beaten_civilian_lives", alive _civilian && {lifeState _civilian == "INCAPACITATED"} && {(missionNamespace getVariable ["A3E_Warcrime_Score", 0]) == _crimes}, lifeState _civilian] call _assert;
+	["rides", "beaten_civilian_wakes_up", [{lifeState _civilian != "INCAPACITATED"}, 40] call _waitFor, lifeState _civilian] call _assert;
+	deleteVehicle _civilian;
+
 	// --- Guards who are knocked out, and things that travel with a prisoner ---
 	_player setPosATL _ground;
 	_guard = [_ground getPos [40, 0]] call _spawnGuard;

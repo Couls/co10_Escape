@@ -18,6 +18,9 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_economyShops,
 	EOT_fnc_economyJobs,
 	EOT_fnc_economyDrivers,
+	EOT_fnc_economyRides,
+	EOT_fnc_economyBuses,
+	EOT_fnc_economyBrawls,
 	EOT_fnc_economyUnderworld,
 	EOT_fnc_papersPouch,
 	EOT_fnc_papersInspection,
@@ -142,11 +145,13 @@ EOT_fnc_startServer = {
 		[1, {
 			call EOT_fnc_updateTasks;
 			call EOT_fnc_updateLines;
+			call EOT_fnc_updateRides;
 			call EOT_fnc_updateSpoofs;
 		}] call EOT_fnc_repeat;
 		[5, {
 			call EOT_fnc_updateHubs;
 			call EOT_fnc_updateJobs;
+			call EOT_fnc_updateBuses;
 			call EOT_fnc_updatePorts;
 			call EOT_fnc_updateContacts;
 			call EOT_fnc_updateMap;

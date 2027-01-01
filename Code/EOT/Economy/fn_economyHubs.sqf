@@ -261,6 +261,7 @@ EOT_fnc_planHub = {
 		["CRATES", 6, 20, 1.5],
 		["GENERATOR", 9, 50, 1.3],
 		["PHONE", 12, 40, 0.7],
+		["BUSSTOP", 4, 60, 2],
 		["VAN", 16, 60, 3.5]
 	];
 	// From now on it is known where in the town the shop is
@@ -300,7 +301,18 @@ EOT_fnc_wakeHub = {
 		[_crates, "SHOP", "Goods", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
 	};
 	[_hub] call EOT_fnc_offerJobs;
-	_hub set ["phone", [_hub, "PHONE", ["Land_PhoneBooth_02_F", "Land_PhoneBooth_01_F"]] call EOT_fnc_placeProp];
+	private _phone = [_hub, "PHONE", ["Land_PhoneBooth_02_F", "Land_PhoneBooth_01_F"]] call EOT_fnc_placeProp;
+	_hub set ["phone", _phone];
+	if (!isNull _phone) then {
+		[_phone, "PHONE", "Payphone", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
+	};
+	if !(_hub get "isStation") then {
+		private _busStop = [_hub, "BUSSTOP", EOT_busStopTypes] call EOT_fnc_placeProp;
+		_hub set ["busStop", _busStop];
+		if (!isNull _busStop) then {
+			[_busStop, "BUSSTOP", "Bus stop", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
+		};
+	};
 	private _generator = [_hub, "GENERATOR", EOT_generatorTypes] call EOT_fnc_placeProp;
 	_hub set ["generator", _generator];
 	if (!isNull _generator) then {

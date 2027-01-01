@@ -169,7 +169,17 @@
   "standing_in_the_road_asks_to_stop",
   "crossing_the_road_does_not",
   "nobody_is_stopped_from_behind",
-  "gun_close_by_leaves_little_choice"
+  "gun_close_by_leaves_little_choice",
+  "drivers_take_harmless_people",
+  "full_car_takes_nobody",
+  "bus_is_cheaper_than_a_lift_and_a_taxi",
+  "ride_halts_for_a_check_and_goes_on",
+  "check_comes_before_arriving",
+  "passenger_can_ask_to_get_out",
+  "waiting_bus_stays_where_it_is",
+  "bus_comes_by_the_clock",
+  "bus_line_goes_round",
+  "punch_from_behind_always_works"
  ],
  "probes": {
   "core_boot": [
@@ -263,6 +273,13 @@
    "arrest_takes_money_and_papers",
    "locker_gives_them_back",
    "codebook_dies_with_the_channel"
+  ],
+  "rides": [
+   "taxi_finds_a_road",
+   "taxi_sets_off",
+   "taxi_gets_there",
+   "beaten_civilian_lives",
+   "beaten_civilian_wakes_up"
   ],
   "contacts_custody": [
    "knocked_out_guard_lives",

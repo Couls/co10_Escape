@@ -97,6 +97,20 @@ Altis only. Other maps in the repository play without it.
 
 **Stopping cars.** A civilian driver reacts to somebody who stands still in the road within 30 m and looks at him, and to a gun that points at him within 45 m. He pulls over, speeds up or turns round. A gun close by makes him stop most of the time, and a uniform makes him suspicious. At the roadside he waits about 20 seconds. Who is robbed gets out, raises his hands, runs, and reports the place, your clothes and his plate 20 to 50 seconds later, unless somebody still has a gun on him. Who was only threatened reports that too, without the plate. In co10 civilian cars never react.
 
+**Rides.** They only take people in civilian clothes without a visible weapon. Prices are in euros, by distance in a straight line.
+
+| | Cost | How |
+|---|---|---|
+| Lift | 3, and 3 a kilometre | A driver who has pulled over. Towns roughly in his direction |
+| Taxi | 10, and 8 a kilometre | From a payphone that still has power. The closest towns and fuel stations, and ports you have heard of |
+| Bus | 4, and 1 a kilometre | Every 7 minutes at the stop of a town. The next six towns round the island |
+
+They drive the whole way. When a guard challenges a passenger, the driver halts and goes on after the check. A passenger who shows a weapon or is hunted is put out. Half of the drivers report a passenger the army is looking for, with the place where he got out. If a car is stuck it tries again, is put back onto the road a little further on, and in the end you get your money back.
+
+**Knocking civilians down.** From behind it always works. From the front, with bare hands, about three in ten get away. He sleeps for two to three minutes and then calls the police, without a description if he did not see you. A civilian within 40 m who sees it calls as well.
+
+**Traffic.** Up to 9 civilian cars drive around two players (14 around ten), where co10 has 4, and up to 3 military vehicles (5 with ten players). About two in three civilian drivers pick a goal beyond a player, so that they come past.
+
 **Radio.** The whole army speaks on one channel, so you hear everything once you have it. Calls from man to man carry 3.5 km. Reports and orders go through the masts at the communications centres, and blowing one up leaves a blind spot. A radio holds the channel that was in use when its owner died, and so does the set of an army vehicle from the moment you take it. After a change you need a fresh one, unless you hear the warning or a dealer sells you one. Scanning only tells whether another channel that you know is in use, or that there is one you don't know. A net changes its channel only for a reason, such as a captured radio, and warns twice before it does. A speaker lets teammates listen, and guards within 12 m as well.
 
 **Calls in a fight.** They carry 3.5 km: contact, pinning, flanking with the direction they come from, smoke, falling back and regrouping, losses, losing you, and searching. Soldiers also call out what they see you do: going into a house, taking cover, running, getting into a vehicle, smoke, grenades, somebody going down. They count you: "Three of them are running, heading north!", "One of them is down, two left!", "They have split up: two north, one east!". A squad also says when somebody raises his hands. Only a soldier who sees it can call it. These calls tell you something, but they never tell headquarters anything.

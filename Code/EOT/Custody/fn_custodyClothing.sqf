@@ -19,7 +19,7 @@ EOT_fnc_findClothes = {
 EOT_fnc_civilianUniformIn = {
 	params ["_source", "_player"];
 	if (_source isKindOf "CAManBase") exitWith {
-		private _isBody = !alive _source && {[uniform _source] call EOT_fnc_isCivilianUniform};
+		private _isBody = (!alive _source || {!isPlayer _source && {lifeState _source == "INCAPACITATED"}}) && {[uniform _source] call EOT_fnc_isCivilianUniform};
 		["", uniform _source] select _isBody
 	};
 	private _uniforms = ((getItemCargo _source) # 0) select {

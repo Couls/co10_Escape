@@ -180,6 +180,29 @@ EOT_driverPatience = 20;               // seconds he waits at the roadside
 EOT_stopPause = 90;                    // seconds until the same car can be stopped again
 EOT_driverCallDelay = [20, 50];        // seconds until he gets to a phone
 
+// --- Rides -----------------------------------------------------------------------------------
+EOT_taxiTypes = ["C_Hatchback_01_F"];
+EOT_taxiColour = "#(rgb,8,8,3)color(0.85,0.62,0.03,1)";
+EOT_busTypes = ["C_Van_02_transport_F"];
+EOT_busStopTypes = ["Land_BusStop_02_shelter_F"];
+EOT_ridePrices = createHashMapFromArray [["HITCH", [3, 3]], ["TAXI", [10, 8]], ["BUS", [4, 1]]]; // euros, and euros a kilometre
+EOT_destinationCounts = createHashMapFromArray [["HITCH", 4], ["TAXI", 12]];
+EOT_busStops = 6;                      // towns ahead that the bus goes to
+EOT_busInterval = 420;                 // seconds between two buses at a stop
+EOT_taxiPause = 240;                   // seconds until the same payphone gets another taxi
+EOT_rideShortest = 700;                // metres to the closest destination on offer
+EOT_rideWait = 60;                     // seconds a taxi or a bus waits
+EOT_companionWait = 20;                // seconds for friends to get in, after somebody has paid
+EOT_rideUnloadTime = 25;               // seconds to get out
+EOT_rideStopRange = 30;                // metres from the goal
+EOT_rideStuckTime = 20;                // seconds without getting any further
+EOT_rideGiveUpTime = 300;              // seconds until a taxi or a bus that does not find its way goes home
+EOT_driverTellsShare = 0.5;            // share of the drivers who report somebody the army looks for
+
+// --- Brawls ------------------------------------------------------------------------------------
+EOT_punchMissShare = 0.3;              // with bare hands and seen coming
+EOT_civilianSleep = [120, 200];        // seconds
+
 // --- Placing things ------------------------------------------------------------------------
 EOT_padSlope = [0.982, 0.966];         // cosine of the steepest ground: 10.9 degrees, and 15 on the second try
 EOT_padHeight = [0.25, 0.45];          // metres of difference in height under it

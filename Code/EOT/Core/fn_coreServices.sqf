@@ -6,6 +6,8 @@
 EOT_fnc_createServices = {
 	EOT_services = createHashMap;
 	EOT_stops = [];
+	EOT_rides = [];
+	EOT_rideGroups = [];
 	EOT_lastServiceNumber = 0;
 	// Kind: [makes the view, does what was picked, phases of custody in which it is possible]
 	EOT_serviceKinds = createHashMapFromArray [
@@ -15,6 +17,9 @@ EOT_fnc_createServices = {
 		["CONTACT", [EOT_fnc_viewContact, EOT_fnc_useContact, [""]]],
 		["LOCKER", [EOT_fnc_viewLocker, EOT_fnc_useLocker, [""]]],
 		["DRIVER", [EOT_fnc_viewDriver, EOT_fnc_useDriver, [""]]],
+		["RIDE", [EOT_fnc_viewRide, EOT_fnc_useRide, [""]]],
+		["PHONE", [EOT_fnc_viewPhone, EOT_fnc_usePhone, [""]]],
+		["BUSSTOP", [EOT_fnc_viewBusStop, {}, [""]]],
 		["TIMETABLE", [EOT_fnc_viewTimetable, EOT_fnc_useTimetable, [""]]],
 		["INSPECTOR", [EOT_fnc_viewInspector, EOT_fnc_useInspector, [""]]],
 		["WIRE", [EOT_fnc_viewWire, EOT_fnc_useWire, ["", "YARD"]]],
@@ -147,7 +152,10 @@ EOT_fnc_requestChoice = {
 	};
 	// A new task needs the player's hands and eyes, so the drawer makes way for it
 	private _task = ([_player] call EOT_fnc_playerState) get "task";
-	if (count _task > 0 && {(_task get "offeredAt") == time}) exitWith {
+	private _hasNewTask = count _task > 0 && {(_task get "offeredAt") == time};
+	// A driver who has left or was robbed has nothing more to offer
+	private _isGone = count ([_player, _id] call EOT_fnc_resolveService) == 0;
+	if (_hasNewTask || _isGone) exitWith {
 		[_player, "EOT_fnc_closeDrawer", []] call EOT_fnc_sendToPlayer;
 	};
 	[_player, _service] call EOT_fnc_sendView;
