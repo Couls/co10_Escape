@@ -168,18 +168,4 @@ if (_deadEnds isNotEqualTo []) then {
 	(format ["dead end roadblock: %1 dead ends, zones %2 -> %3", count _deadEnds, _zonesBefore, count A3E_Zones]) call DUO_test_note;
 };
 
-// --- Going down with ACE: the mission must wait for help, not end at once ---
-if (isClass (configFile >> "CfgPatches" >> "ace_medical")) then {
-	{
-		if (_x call _isEnemy && {(_x distance2D player) < 1500}) then {
-			deleteVehicle _x;
-		};
-	} forEach allUnits;
-	player allowDamage true;
-	[player, true, 15, true] call ace_medical_fnc_setUnconscious;
-	sleep 6;
-	(format ["knocked out: unconscious=%1 alive=%2", player getVariable ["ACE_isUnconscious", false], alive player]) call DUO_test_note;
-	sleep 14;
-	(format ["later: unconscious=%1 alive=%2", player getVariable ["ACE_isUnconscious", false], alive player]) call DUO_test_note;
-};
 "scenario finished" call DUO_test_note;

@@ -32,8 +32,14 @@ addMissionEventHandler ["ScriptError", {
 	};
 }];
 
-private _script = "Tests\scenario.sqf";
-if (DUO_test_phase == "host") then {
-	_script = "Tests\host.sqf";
+addMissionEventHandler ["Ended", {
+	params ["_endType"];
+	(format ["mission ended: %1, missionFailed=%2", _endType, a3e_var_Escape_AllPlayersDead]) call DUO_test_note;
+}];
+
+private _script = switch (DUO_test_phase) do {
+	case "host": {"Tests\host.sqf"};
+	case "down": {"Tests\down.sqf"};
+	default {"Tests\scenario.sqf"};
 };
 [] spawn compile preprocessFileLineNumbers _script;

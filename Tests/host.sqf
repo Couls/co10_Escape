@@ -34,23 +34,37 @@ sleep 18;
 player allowDamage true;
 
 private _describePlayer = {
-	format ["%1: alive=%2 unconscious=%3 state=%4 captive=%5 missionFailed=%6", _this, alive player, player getVariable ["ACE_isUnconscious", false], lifeState player, captive player, a3e_var_Escape_AllPlayersDead]
+	params ["_moment"];
+	(format ["%1: alive=%2 down=%3 captive=%4 missionFailed=%5", _moment, alive player, player getVariable ["AT_Revive_isUnconscious", false], captive player, a3e_var_Escape_AllPlayersDead]) call DUO_test_note;
 };
 
-if (isClass (configFile >> "CfgPatches" >> "ace_medical")) then {
-	[player, true, 15, true] call ace_medical_fnc_setUnconscious;
-	sleep 5;
-	("knocked out" call _describePlayer) call DUO_test_note;
-	sleep 16;
-	("awake again" call _describePlayer) call DUO_test_note;
+// A real death gets past ACE. A soldier stands in for the second player, so the mission goes on
+DUO_test_teammate = (group player) createUnit [typeOf player, player getPos [30, 0], [], 0, "NONE"];
+DUO_test_teammate allowDamage false;
+private _getPlayers = A3E_fnc_GetPlayers;
+A3E_fnc_GetPlayers = {
+	[player, DUO_test_teammate] select {
+		alive _x
+	}
 };
-
 private _bodyBefore = player;
 private _deathPosition = getPosATL player;
+private _rifleBefore = primaryWeapon player;
+private _itemCountBefore = count itemsWithMagazines player;
 player setDamage 1;
-for "_check" from 1 to 4 do {
-	sleep 4;
-	((format ["%1 s after death", _check * 4]) call _describePlayer) call DUO_test_note;
-};
-(format ["after death: new body=%1, %2 m from where he died, weapon=%3", player != _bodyBefore, round (player distance2D _deathPosition), primaryWeapon player]) call DUO_test_note;
+sleep 3;
+["dead"] call _describePlayer;
+waitUntil {sleep 0.5; alive player};
+sleep 4;
+["back"] call _describePlayer;
+(format ["new body=%1, %2 m from where he died, same rifle=%3, items %4 -> %5", player != _bodyBefore, round (player distance2D _deathPosition), primaryWeapon player == _rifleBefore, _itemCountBefore, count itemsWithMagazines player]) call DUO_test_note;
+player setVariable ["AT_Revive_isUnconscious", false, true];
+sleep 6;
+["revived"] call _describePlayer;
+
+// Without the stand-in this player is alone, so going down ends the mission
+A3E_fnc_GetPlayers = _getPlayers;
+player setDamage 1;
+sleep 5;
+["dead and alone"] call _describePlayer;
 "scenario finished" call DUO_test_note;
