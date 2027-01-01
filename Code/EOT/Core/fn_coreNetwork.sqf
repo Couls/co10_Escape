@@ -45,6 +45,7 @@ EOT_fnc_playerState = {
 		["hostileUntil", -1e6],
 		["challenge", createHashMap],
 		["custody", createHashMap],
+		["capture", createHashMap],
 		["isSurrendering", false],
 		["wasDown", false],
 		["vehicleKey", ""],

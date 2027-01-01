@@ -91,6 +91,7 @@ EOT_combatCalls = createHashMapFromArray [
 	["SMOKE", [3, ["He's throwing smoke!", "Smoke! He's hiding something!"], ["They're throwing smoke!", "Smoke! They are hiding something!"]]],
 	["GRENADE", [4, ["Grenade! Get away!", "Grenade!"]]],
 	["ENEMY_DOWN", [3, ["He's down!", "Got him!"], ["One of them is down, %4 left!", "Got one! %4 more to go!"]]],
+	["CAPTURE", [3, ["He's still alive. I'll take him in!", "This one's breathing. Cover me, I get him!"]]],
 	["HANDS_UP", [4,
 		["He's giving up! Hold your fire!", "Hands up over there! Don't shoot, he surrenders!"],
 		["One of them gives up! Watch the other %4!", "One has his hands up! Keep an eye on the other %4!"]

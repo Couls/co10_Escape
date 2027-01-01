@@ -48,11 +48,11 @@ EOT_fnc_hasAnyoneEscaped = {
 };
 
 /* The mission ends when nobody is left who could still get away. Prisoners can. Somebody who is down can
-   not, unless a teammate is on his feet. */
+   not, unless a teammate is on his feet or a guard takes him prisoner. */
 EOT_fnc_endWhenResolved = {
 	if !(call EOT_fnc_hasAnyoneEscaped) exitWith {};
 	private _isSomebodyActive = (call A3E_fnc_GetPlayers) findIf {
-		!([_x] call EOT_fnc_isDown) || {(_x getVariable ["EOT_custody", ""]) != ""}
+		!([_x] call EOT_fnc_isDown) || {(_x getVariable ["EOT_custody", ""]) != ""} || {[_x] call EOT_fnc_mayBeCaptured}
 	} >= 0;
 	if (_isSomebodyActive) exitWith {
 		EOT_ops set ["resolvedSince", -1];

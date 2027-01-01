@@ -143,9 +143,10 @@ EOT_fnc_findCuffPose = {
    leaves it with the first step and goes back to it when he stands still. */
 EOT_fnc_keepHandsTied = {
 	private _pose = call EOT_fnc_findCuffPose;
-	if (_pose == "") exitWith {};
 	private _stillSince = time;
 	while {EOT_isCuffed && {alive player}} do {
+		// A revive takes him out of captivity, and somebody would shoot him before the next regular check
+		call EOT_fnc_updateCaptive;
 		private _isOnFoot = isNull objectParent player && {!([player] call EOT_fnc_isDown)};
 		private _isWalking = ["MoveForward", "MoveFastForward", "MoveSlowForward", "MoveBack", "TurnLeft", "TurnRight"] findIf {inputAction _x > 0} >= 0;
 		private _isPosed = animationState player == _pose;
@@ -155,7 +156,7 @@ EOT_fnc_keepHandsTied = {
 		if (_isOnFoot && _isWalking && _isPosed) then {
 			[player, ""] remoteExec ["switchMove", 0];
 		};
-		if (!_isPosed && {time > _stillSince + 0.7}) then {
+		if (_pose != "" && {!_isPosed} && {time > _stillSince + 0.7}) then {
 			[player, _pose] remoteExec ["switchMove", 0];
 			_stillSince = time;
 		};

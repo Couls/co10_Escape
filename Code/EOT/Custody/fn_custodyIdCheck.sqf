@@ -122,7 +122,9 @@ EOT_fnc_updateCustody = {
 			case (count (_state get "custody") > 0): {
 				[_player, _state get "custody", _isDown] call EOT_fnc_updatePrisoner;
 			};
-			case (_isDown): {};
+			case (_isDown): {
+				[_player, _state] call EOT_fnc_updateCapture;
+			};
 			case (count (_state get "challenge") > 0): {
 				[_player, _state] call EOT_fnc_updateChallenge;
 			};
@@ -152,6 +154,8 @@ EOT_fnc_watchKnockout = {
 			_custody set ["downSince", time];
 		};
 	} else {
+		[_state getOrDefault ["capture", createHashMap]] call EOT_fnc_dropCapture;
+		_state set ["capture", createHashMap];
 		if (count _custody == 0) then {
 			[_player, "EOT_fnc_wake", [false, objNull]] call EOT_fnc_sendToPlayer;
 		} else {
@@ -183,11 +187,7 @@ EOT_fnc_updatePrisoner = {
 		private _downSince = _custody get "downSince";
 		if (_downSince > 0 && {time > _downSince + EOT_wakeUnderGuardTime}) then {
 			_custody set ["downSince", -1];
-			if (!ACE_MedicalServer) then {
-				// co10's revive leaves the healing to whoever revives
-				[_player, 0.3] remoteExec ["setDamage", _player];
-			};
-			_player setVariable ["AT_Revive_isUnconscious", false, true];
+			[_player] call EOT_fnc_bringRound;
 		};
 	};
 

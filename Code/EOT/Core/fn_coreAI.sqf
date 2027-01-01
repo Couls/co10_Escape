@@ -84,7 +84,14 @@ EOT_fnc_registerGroup = {
 EOT_fnc_holdGuard = {
 	params ["_guard", "_isHeld"];
 	if (isNull _guard) exitWith {};
+	// Somebody who has died is not in his group any more, and the others must not stay without orders
 	private _group = group _guard;
+	if (_isHeld) then {
+		_guard setVariable ["EOT_heldGroup", _group];
+	} else {
+		_group = _guard getVariable ["EOT_heldGroup", _group];
+	};
+	if (isNull _group) exitWith {};
 	_guard setVariable ["EOT_isHeld", _isHeld];
 	_group setVariable ["DUO_exempt", _isHeld];
 	[_guard, _isHeld] remoteExec ["EOT_fnc_applyHold", _guard];

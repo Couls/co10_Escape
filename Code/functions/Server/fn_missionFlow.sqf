@@ -47,8 +47,8 @@ if(isServer) then {
 	_trigger setTriggerTimeout [0, 0, 0, true];
 	A3E_fnc_InlineEverybodyUnconscious = {
 		private _playerStillUp = ([] call A3E_fnc_GetPlayers) findIf {
-			// Escape 2.0: a prisoner who is knocked out comes round by himself
-			!(_x getVariable ["AT_Revive_isUnconscious", false]) || {(_x getVariable ["EOT_custody", ""]) != ""}
+			// Escape 2.0: a prisoner who is knocked out comes round by himself, and a guard may take one who is down
+			!(_x getVariable ["AT_Revive_isUnconscious", false]) || {(_x getVariable ["EOT_custody", ""]) != ""} || {[_x] call EOT_fnc_mayBeCaptured}
 		};
 		_playerStillUp < 0 && {!(call EOT_fnc_hasAnyoneEscaped)}
 	};

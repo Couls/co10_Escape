@@ -398,6 +398,7 @@ class CfgFunctions
 			file = "EOT\Custody";
 			class custodyChallenge {};
 			class custodyIdCheck {};
+			class custodyCapture {};
 			class custodyJail {};
 			class custodyBreakout {};
 			class custodyClothing {};

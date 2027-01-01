@@ -33,6 +33,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_opsExits,
 	EOT_fnc_custodyChallenge,
 	EOT_fnc_custodyIdCheck,
+	EOT_fnc_custodyCapture,
 	EOT_fnc_custodyJail,
 	EOT_fnc_custodyBreakout,
 	EOT_fnc_custodyClothing,
