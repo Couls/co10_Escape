@@ -90,7 +90,24 @@
   "deadline_goes_on_in_a_cell",
   "offer_does_not_run_out",
   "half_the_time_is_half_the_work",
-  "message_may_arrive_a_little_early"
+  "message_may_arrive_a_little_early",
+  "genuine_papers_have_no_flaw",
+  "rough_forgery_shows",
+  "genuine_id_passes",
+  "known_face_beats_genuine_papers",
+  "rough_forgery_fails_at_a_glance",
+  "clean_forgery_passes_a_glance",
+  "alert_post_checks_the_serial",
+  "borrowed_id_is_always_checked",
+  "forged_serial_is_unknown",
+  "reported_id_is_revoked",
+  "missing_paper_is_named",
+  "ticket_for_another_port_is_no_ticket",
+  "old_pass_fails",
+  "all_papers_get_you_on_board",
+  "boat_waits_twenty_seconds",
+  "line_moves_up_when_somebody_leaves",
+  "pushing_in_puts_you_first"
  ],
  "probes": {
   "core_boot": [

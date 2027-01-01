@@ -367,6 +367,13 @@ class CfgFunctions
 			class economyShops {};
 			class economyJobs {};
 		};
+		class Papers
+		{
+			file = "EOT\Papers";
+			class papersPouch {};
+			class papersInspection {};
+			class papersFerries {};
+		};
 		class Radio
 		{
 			file = "EOT\Radio";

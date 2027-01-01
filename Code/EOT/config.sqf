@@ -202,3 +202,13 @@ EOT_holdupTime = 3;                    // seconds
 EOT_jobPay = createHashMapFromArray [["DELIVERY", [40, 90]], ["SUPPLY", [80, 150]], ["REPAIR", [60, 150]], ["DRIVE", [50, 110]]];
 EOT_jobTime = [1800, 2700];            // seconds
 EOT_jobDistance = [1200, 7000];        // metres between the two places
+
+// --- Papers and ferries --------------------------------------------------------------------
+EOT_patDownTime = 5;                   // seconds
+EOT_portCount = 4;
+EOT_hopWindow = [900, 1500];           // seconds until a boat along the coast. Off the island: EOT_sailingWindow
+EOT_boardingGrace = 20;                // seconds the boat waits for somebody who was let through
+EOT_lineTime = [6, 12];                // seconds the inspector needs for each traveller
+EOT_farePrices = createHashMapFromArray [["EXIT", 120], ["HOP", 30]];
+EOT_registryPrices = createHashMapFromArray [["ID", 220], ["PASS", 80]];
+EOT_passLifetime = 5400;               // seconds

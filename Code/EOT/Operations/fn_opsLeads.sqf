@@ -79,6 +79,7 @@ EOT_fnc_showLead = {
 		case "AIR": {"By air"};
 		case "SEA": {"By sea"};
 		case "TOWN": {"Town"};
+		case "FERRY": {"Ferry"};
 		case "CONTACT": {"Contact"};
 		default {"Allied pickup"};
 	};

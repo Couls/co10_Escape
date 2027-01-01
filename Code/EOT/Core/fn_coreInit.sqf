@@ -17,6 +17,9 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_economyPower,
 	EOT_fnc_economyShops,
 	EOT_fnc_economyJobs,
+	EOT_fnc_papersPouch,
+	EOT_fnc_papersInspection,
+	EOT_fnc_papersFerries,
 	EOT_fnc_radioRules,
 	EOT_fnc_radioQueue,
 	EOT_fnc_radioNets,
@@ -111,15 +114,20 @@ EOT_fnc_startServer = {
 		call EOT_fnc_createSites;
 		call EOT_fnc_createJails;
 		call EOT_fnc_createHubs;
+		call EOT_fnc_createPorts;
 		call EOT_fnc_seedLeads;
 		[1, {call EOT_fnc_observePlayers}] call EOT_fnc_repeat;
 		[1, {call EOT_fnc_updateCustody}] call EOT_fnc_repeat;
 		[2, {call EOT_fnc_updateExits}] call EOT_fnc_repeat;
 		[10, {call EOT_fnc_updateSites}] call EOT_fnc_repeat;
-		[1, {call EOT_fnc_updateTasks}] call EOT_fnc_repeat;
+		[1, {
+			call EOT_fnc_updateTasks;
+			call EOT_fnc_updateLines;
+		}] call EOT_fnc_repeat;
 		[5, {
 			call EOT_fnc_updateHubs;
 			call EOT_fnc_updateJobs;
+			call EOT_fnc_updatePorts;
 		}] call EOT_fnc_repeat;
 
 		waitUntil {

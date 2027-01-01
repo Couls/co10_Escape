@@ -11,10 +11,14 @@ EOT_fnc_createServices = {
 		["GENERATOR", [EOT_fnc_viewGenerator, EOT_fnc_useGenerator, [""]]],
 		["PUMP", [EOT_fnc_viewPump, EOT_fnc_usePump, [""]]],
 		["SHOP", [EOT_fnc_viewShop, EOT_fnc_useShop, [""]]],
+		["LOCKER", [EOT_fnc_viewLocker, EOT_fnc_useLocker, [""]]],
+		["TIMETABLE", [EOT_fnc_viewTimetable, EOT_fnc_useTimetable, [""]]],
+		["INSPECTOR", [EOT_fnc_viewInspector, EOT_fnc_useInspector, [""]]],
+		["POUCH", [EOT_fnc_viewPouch, EOT_fnc_usePouch, ["", "CHECK"]]],
 		["CARRY", [EOT_fnc_viewCarry, EOT_fnc_useCarry, [""]]]
 	];
 	// Kinds that belong to the player himself and have no object in the world
-	EOT_personalKinds = ["CARRY"];
+	EOT_personalKinds = ["CARRY", "POUCH"];
 };
 
 // Players only see that there is something to deal with, and the word for it

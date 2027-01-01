@@ -10,7 +10,7 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
-		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf"
+		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf"
 	];
 };
 
@@ -114,4 +114,32 @@ private _road = [[[0, 0, 0], [20, 0, 0], 6]];
 ["offer_does_not_run_out", (["OPEN", -1, 5000] call EOT_fnc_jobState) == "OPEN"] call _check;
 ["half_the_time_is_half_the_work", ([5, 10] call EOT_fnc_taskShare) == 0.5] call _check;
 ["message_may_arrive_a_little_early", ([9.5, 10] call EOT_fnc_taskShare) == 1] call _check;
+
+// --- Papers and ferries ---
+private _paper = {
+	params ["_kind", "_origin", "_quality", ["_expiresAt", -1], ["_port", ""]];
+	createHashMapFromArray [["kind", _kind], ["origin", _origin], ["quality", _quality], ["expiresAt", _expiresAt], ["port", _port], ["revokedAt", -1]]
+};
+private _genuine = ["ID", "legit", ""] call _paper;
+private _stolen = ["ID", "borrowed", ""] call _paper;
+private _fake = ["ID", "forged", "clean"] call _paper;
+private _pass = ["PASS", "legit", "", 1000] call _paper;
+private _ticket = ["TICKET", "legit", "", -1, "PORT1"] call _paper;
+["genuine_papers_have_no_flaw", ([_genuine] call EOT_fnc_paperTells) isEqualTo []] call _check;
+["rough_forgery_shows", ([["ID", "forged", "rough"] call _paper] call EOT_fnc_paperTells) isNotEqualTo []] call _check;
+["genuine_id_passes", (([[_genuine], ["ID"], false, false, 0, ""] call EOT_fnc_judgePapers) # 0) == "PASS"] call _check;
+["known_face_beats_genuine_papers", (([[_genuine], ["ID"], true, false, 0, ""] call EOT_fnc_judgePapers) # 0) == "FAIL"] call _check;
+["rough_forgery_fails_at_a_glance", (([[["ID", "forged", "rough"] call _paper], ["ID"], false, false, 0, ""] call EOT_fnc_judgePapers) # 0) == "FAIL"] call _check;
+["clean_forgery_passes_a_glance", (([[_fake], ["ID"], false, false, 0, ""] call EOT_fnc_judgePapers) # 0) == "PASS"] call _check;
+["alert_post_checks_the_serial", (([[_fake], ["ID"], false, true, 0, ""] call EOT_fnc_judgePapers) # 0) == "SERIAL"] call _check;
+["borrowed_id_is_always_checked", (([[_stolen], ["ID"], false, false, 0, ""] call EOT_fnc_judgePapers) # 0) == "SERIAL"] call _check;
+["forged_serial_is_unknown", !([_fake, 0] call EOT_fnc_isSerialGood) && {[_stolen, 0] call EOT_fnc_isSerialGood}] call _check;
+["reported_id_is_revoked", !([createHashMapFromArray [["origin", "borrowed"], ["revokedAt", 50]], 60] call EOT_fnc_isSerialGood)] call _check;
+["missing_paper_is_named", ([[_genuine, _pass], ["ID", "PASS", "TICKET"], false, false, 0, "PORT1"] call EOT_fnc_judgePapers) isEqualTo ["MISSING", "TICKET"]] call _check;
+["ticket_for_another_port_is_no_ticket", (([[_genuine, _ticket], ["ID", "TICKET"], false, false, 0, "PORT2"] call EOT_fnc_judgePapers) # 0) == "MISSING"] call _check;
+["old_pass_fails", (([[_genuine, _pass], ["ID", "PASS"], false, false, 1001, ""] call EOT_fnc_judgePapers) # 0) == "FAIL"] call _check;
+["all_papers_get_you_on_board", (([[_genuine, _pass, _ticket], ["ID", "PASS", "TICKET"], false, false, 0, "PORT1"] call EOT_fnc_judgePapers) # 0) == "PASS"] call _check;
+["boat_waits_twenty_seconds", ([100, 110, true] call EOT_fnc_shouldCastOff) isEqualTo false && {[100, 121, true] call EOT_fnc_shouldCastOff} && {[100, 101, false] call EOT_fnc_shouldCastOff}] call _check;
+["line_moves_up_when_somebody_leaves", ([["a", "me"], "a"] call EOT_fnc_leaveLine) isEqualTo ["me"]] call _check;
+["pushing_in_puts_you_first", ([["a", "b", "me"], "me"] call EOT_fnc_pushIn) isEqualTo ["me", "a", "b"]] call _check;
 diag_log "EOT_RULE|DONE|";

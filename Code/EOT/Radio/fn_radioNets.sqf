@@ -85,6 +85,21 @@ EOT_fnc_describePlace = {
 	format ["%1 of %2", _direction, text _location]
 };
 
+// Posts and patrols have a name on the radio, and it is always the same for the same one
+EOT_fnc_callsignOfPost = {
+	params ["_postId"];
+	private _sum = 0;
+	{
+		_sum = (_sum * 31 + _x) mod 10007;
+	} forEach (toArray _postId);
+	format ["%1-%2", ["Alpha", "Bravo", "Delta", "Echo", "Foxtrot", "Kilo", "Lima", "Sierra", "Tango", "Victor"] select (_sum mod 10), 1 + floor (_sum / 10) mod 9]
+};
+
+EOT_fnc_callsignOf = {
+	params ["_guard"];
+	[[_guard] call EOT_fnc_postOf] call EOT_fnc_callsignOfPost
+};
+
 EOT_fnc_requestShift = {
 	params ["_netId", "_isCompromised"];
 	private _net = (EOT_radio get "nets") get _netId;

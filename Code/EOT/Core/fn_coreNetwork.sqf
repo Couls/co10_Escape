@@ -49,6 +49,8 @@ EOT_fnc_playerState = {
 		["isSurrendering", false],
 		["task", createHashMap],
 		["pocket", call EOT_fnc_emptyPocket],
+		["pouch", []],
+		["serialCheck", createHashMap],
 		["wasDown", false],
 		["vehicleKey", ""],
 		["escaped", false]

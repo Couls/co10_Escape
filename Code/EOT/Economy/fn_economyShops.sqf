@@ -102,6 +102,9 @@ EOT_fnc_viewShop = {
 	};
 	if (_answer == "SERVE") then {
 		_rows append ([_player, _hub] call EOT_fnc_listJobs);
+		if (_hub get "isLarge") then {
+			_rows append ([_player, _hub] call EOT_fnc_listRegistry);
+		};
 	};
 	private _isArmed = [_player] call EOT_fnc_hasVisibleWeapon;
 	if (_answer in ["SERVE", "REFUSED", "CLOSED"] && {_isArmed} && {!_isFree}) then {
@@ -136,6 +139,9 @@ EOT_fnc_useShop = {
 		};
 		case ((_row select [0, 4]) == "JOB:"): {
 			[_player, _hub, _row select [4]] call EOT_fnc_takeJob;
+		};
+		case (_row in ["ID", "PASS"]): {
+			[_player, _row] call EOT_fnc_buyGenuinePaper;
 		};
 		case ((_row select [0, 5]) == "DONE:"): {
 			[_player, _hub, _row select [5]] call EOT_fnc_handOver;
@@ -186,6 +192,28 @@ EOT_fnc_sellGoods = {
 	};
 };
 
+// In larger towns the owner knows the clerk of the registry. He asks him only for somebody with a good name
+EOT_fnc_listRegistry = {
+	params ["_player", "_hub"];
+	private _cash = ([_player] call EOT_fnc_pocketOf) get "cash";
+	private _isTrusted = (([_hub get "position"] call EOT_fnc_districtAt) get "reputation") >= 2;
+	[["ID", "An identity card from the registry"], ["PASS", "A travel pass"]] apply {
+		_x params ["_kind", "_label"];
+		private _price = EOT_registryPrices get _kind;
+		[_kind, _label, ["he hardly knows you", format ["%1 euros", _price]] select _isTrusted, _isTrusted && {_cash >= _price}]
+	}
+};
+
+EOT_fnc_buyGenuinePaper = {
+	params ["_player", "_kind"];
+	[_player, -(EOT_registryPrices get _kind)] call EOT_fnc_changeCash;
+	private _details = createHashMap;
+	if (_kind == "PASS") then {
+		_details set ["expiresAt", time + EOT_passLifetime];
+	};
+	[_player, [_kind, name _player, "legit", "", _details] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
+};
+
 // Takes the till, and opens the shelves and the pumps for a while
 EOT_fnc_robShop = {
 	params ["_player", "_hub", "_offence"];
@@ -225,6 +253,7 @@ EOT_fnc_requestSearch = {
 		_range = EOT_officerCash;
 	};
 	[_player, round (_range call EOT_fnc_randomBetween)] call EOT_fnc_changeCash;
+	[_player, _body, _isSoldier] call EOT_fnc_searchPapers;
 };
 
 // Works on every machine: the client needs it to offer the action

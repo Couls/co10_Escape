@@ -4,6 +4,7 @@
 // What the player is heard to say when he picks an answer
 EOT_answerLines = createHashMapFromArray [
 	["explain", ["I'm on my way home. I don't want any trouble.", "I work on a farm near here.", "I'm visiting my family. Is something wrong?", "I got lost. I'm just looking for the road."]],
+	["papers", ["Here. Everything is in there.", "Of course. Here you are.", "One moment... here."]],
 	["silence", ["...", "I have nothing to say.", "(You look away and say nothing.)"]]
 ];
 
@@ -89,7 +90,12 @@ EOT_fnc_endIdCheck = {
 	private _state = [_player] call EOT_fnc_playerState;
 	private _custody = _state get "custody";
 	private _guard = _custody get "guard";
+	if ([_player, _custody] call EOT_fnc_searchSuspect) exitWith {};
 	private _evidence = _custody get "evidence";
+	// Papers are worth nothing next to evidence
+	if (_answer == "papers" && {_evidence isEqualTo []}) exitWith {
+		[_player, _custody] call EOT_fnc_checkPapers;
+	};
 	if (([_evidence, _answer, random 1] call EOT_fnc_judgeCheck) == "ARREST") exitWith {
 		private _reason = _evidence param [0, "does not say who he is"];
 		[_player, _guard, _reason] call EOT_fnc_arrest;

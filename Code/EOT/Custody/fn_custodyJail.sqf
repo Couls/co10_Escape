@@ -42,11 +42,14 @@ EOT_fnc_addJail = {
 	clearMagazineCargoGlobal _locker;
 	clearItemCargoGlobal _locker;
 	clearBackpackCargoGlobal _locker;
-	EOT_jails pushBack createHashMapFromArray [
+	private _jail = createHashMapFromArray [
 		["position", _position],
 		["cell", _cell],
-		["locker", _locker]
-	]
+		["locker", _locker],
+		["evidence", []]
+	];
+	[_locker, "LOCKER", "Envelopes", createHashMapFromArray [["jail", _jail]]] call EOT_fnc_addService;
+	EOT_jails pushBack _jail
 };
 
 EOT_fnc_findJail = {
@@ -75,6 +78,7 @@ EOT_fnc_arrest = {
 	[_player, _guard, format ["You are under arrest. This one %1.", _reason], true] call EOT_fnc_sayToPlayer;
 	[_guard, _player, "arrested you"] call EOT_fnc_promoteWitness;
 	[_player, _guard, _jail get "locker"] call EOT_fnc_confiscate;
+	[_player, _jail get "evidence"] call EOT_fnc_seizePapers;
 	[_player, "EOT_fnc_setCuffed", [true]] call EOT_fnc_sendToPlayer;
 	[_player, _guard, _custody] spawn EOT_fnc_escortPrisoner;
 };
