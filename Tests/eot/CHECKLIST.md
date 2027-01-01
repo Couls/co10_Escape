@@ -1,0 +1,53 @@
+# Escape 2.0: what a human has to check
+
+A server and a headless client cannot see the screen, hear a sound or feel whether a fight is fair. Play one
+round without mods and one with LAMBS. Set `EOT_traceInput = true` in `Code/EOT/config.sqf` first, and afterwards
+run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries were really used.
+
+**Menu and keys**
+- [ ] Every entry appears in the ordinary action menu, without holding Ctrl, and shows its key.
+- [ ] Raise hands: menu, Ctrl+H, and Ctrl+E during a challenge. Answers: [1] and [2].
+- [ ] Hold actions show their icon and key, fill up while you hold it, and break off when you let go: changing clothes,
+      working on the cuffs, the terminal, and a call for pickup by radio. The last one also from a driver's seat.
+
+**Radio window**
+- [ ] "Radio controls >" and Ctrl+Shift+O open it, Esc and the key close it. It fits on the screen at every interface size.
+- [ ] Scan fills the list, a double click or Tune changes the channel, and the mode that is on is lit.
+- [ ] The bars on its screen match those of the strip, and a message shows up in it while it is open.
+- [ ] Being arrested or knocked out closes it. So does losing the radio.
+- [ ] After a call for pickup it offers two landing zones, also to a player without a radio.
+
+**Clothes**
+- [ ] Change from a pile in a village, from a dead civilian, and from a box. The old clothes lie on the ground.
+- [ ] Pockets: part-used magazines keep their rounds, and nothing disappears.
+- [ ] Changing while a guard watches does not fool him. Changing out of sight does.
+
+**Radio messages**
+- [ ] The strip sits above the squad bar and is readable at your interface size. Five bars, never a fraction.
+- [ ] The click is quieter than your own footsteps. If not, lower `EOT_squelchVolume`.
+- [ ] Killing a soldier while he reports stops the report.
+- [ ] With the speaker on, a teammate without a radio nearby gets the message once, and a guard within 12 m reacts.
+
+**Calls in a fight**
+- [ ] Start a fight with a squad while tuned to Local Watch. Contact, flank and smoke calls come while it happens.
+- [ ] The direction in "coming in from the west" is where the flankers turn up.
+- [ ] Go into a house in view of a soldier: "He's taking cover in the house!". Go in unseen: no such call.
+- [ ] Throw smoke in view of them. Kill a squad's leader in mid-sentence: no message.
+- [ ] Two squads at once: calls stay readable, and you can tell the squads apart by name. If it is too much, raise `EOT_callPause`.
+
+**Guards**
+- [ ] A challenge shows in amber at the bottom centre while radio traffic is showing at the left.
+- [ ] Hands up: ID check. Standing still: last warning, then arrest. Running: one shot into the air, then real ones.
+- [ ] A witness stares for about two seconds before he speaks, and stepping out of sight helps.
+
+**Custody**
+- [ ] The cut to the jailhouse is short, and you arrive inside a building and not in a wall.
+- [ ] The locker holds everything that was taken.
+- [ ] Alone: the cuffs come off while nobody looks. With a teammate near: only once he starts a fight.
+- [ ] Knocked out in custody: you wake up, the view turns to the guard once, and no pose is stuck.
+- [ ] Load a save with your hands up: the pose is normal again.
+
+**Ways out**
+- [ ] The aircraft at the main airfield stands free and can take off. Boats float.
+- [ ] One player escapes by boat: he watches, the other plays on, and the mission ends properly afterwards.
+- [ ] Call for pickup, choose a zone, and let the helicopters be shot down. A second call works after a few minutes.
