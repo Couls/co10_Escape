@@ -24,8 +24,9 @@ if (_isClosingIn || {!_isAlreadyHolding}) then {
 
 	_waypoint setWaypointPosition [_fightingPosition, 0];
 	_waypoint setWaypointType _waypointType;
-	_waypoint setWaypointBehaviour "COMBAT";
-	_waypoint setWaypointSpeed "FULL";
+	// A waypoint with its own behaviour would put flankers back into slow combat movement
+	_waypoint setWaypointBehaviour "UNCHANGED";
+	_waypoint setWaypointSpeed "UNCHANGED";
 	_waypoint setWaypointTimeout [0, 0, 0];
 	_waypoint setWaypointStatements ["true", ""];
 	_group setCurrentWaypoint _waypoint;
