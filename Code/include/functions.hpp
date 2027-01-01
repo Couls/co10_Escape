@@ -52,6 +52,7 @@ class CfgFunctions
 			class scareCivilian {};
 			class occupyBuilding {};
 			class fleeFromStrike {};
+			class ExtractionVehicle {};
 			class guardWithVehicle {};
 			class followRoutine {};
 			class RandomPatrolRoute {};
@@ -69,9 +70,6 @@ class CfgFunctions
 			class GetTaskState {};
 			class AquaticPatrol {};
 			class AddStaticGunner {};
-			class ExtractionBoat {};
-			class ExtractionCar {};
-			class ExtractionChopper {};
 			class SpawnGarisson {};
 			class CivilianCommuter {};
 			class Stroll {};
@@ -137,9 +135,6 @@ class CfgFunctions
 			class UpdateLocationMarker {};
 			class createExtractionPoint {};
 			class runExtraction {};
-			class runExtractionBoat {};
-			class runExtractionCar {};
-			class runExtractionHeli {};
 			class firedNearExtraction {};
 			class weather {};
 			class FindSpawnRoad {};
