@@ -54,8 +54,9 @@ diag_log format ["[PatrolBoats] Initializing %1 patrol zones", count a3e_patrolB
 {
     _x params ["_posATL", "_direction", "_shape", "_size"];
 
-    if !(_shape isEqualTo "ELLIPSE") exitWith {
-        diag_log "[PatrolBoats] Marker not ellipse, skipping.";
+    // Escape 2.0: every zone on Altis is a rectangle. The ellipse inside it is just as good
+    if !(_shape in ["ELLIPSE", "RECTANGLE"]) exitWith {
+        diag_log "[PatrolBoats] Marker without an area, skipping.";
     };
 
     _size params ["_a", "_b"];
