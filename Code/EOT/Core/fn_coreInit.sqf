@@ -52,6 +52,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_opsPursuit,
 	EOT_fnc_opsSupport,
 	EOT_fnc_opsPatrol,
+	EOT_fnc_opsDistrict,
 	EOT_fnc_custodyChallenge,
 	EOT_fnc_custodyIdCheck,
 	EOT_fnc_custodyCapture,
@@ -114,6 +115,7 @@ EOT_fnc_startServer = {
 	call EOT_fnc_createServices;
 	call EOT_fnc_createJobs;
 	call EOT_fnc_createPursuit;
+	call EOT_fnc_createDistricts;
 	[] call EOT_fnc_closePumps;
 
 	addMissionEventHandler ["EntityDeleted", {
@@ -144,6 +146,8 @@ EOT_fnc_startServer = {
 		[10, {
 			call EOT_fnc_updateSites;
 			call EOT_fnc_stampPlates;
+			call EOT_fnc_announceDistricts;
+			call EOT_fnc_checkStations;
 		}] call EOT_fnc_repeat;
 		[1, {
 			call EOT_fnc_updateTasks;
@@ -153,6 +157,7 @@ EOT_fnc_startServer = {
 		}] call EOT_fnc_repeat;
 		[5, {
 			call EOT_fnc_updateHubs;
+			call EOT_fnc_updateExtraGuards;
 			call EOT_fnc_updateJobs;
 			call EOT_fnc_updateBuses;
 			call EOT_fnc_updatePorts;

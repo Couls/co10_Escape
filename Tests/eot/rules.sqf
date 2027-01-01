@@ -11,7 +11,7 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
 		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyCans.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
-		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Operations\fn_opsPatrol.sqf", "EOT\Combat\fn_combatReactions.sqf",
+		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Operations\fn_opsPatrol.sqf", "EOT\Operations\fn_opsDistrict.sqf", "EOT\Combat\fn_combatReactions.sqf",
 		"EOT\Operations\fn_opsMap.sqf", "EOT\Operations\fn_opsLeads.sqf", "EOT\Economy\fn_economyDrivers.sqf",
 		"EOT\Economy\fn_economyRides.sqf", "EOT\Economy\fn_economyBuses.sqf", "EOT\Economy\fn_economyBrawls.sqf"
 	];
@@ -281,6 +281,38 @@ private _eachAlone = (keys _district) select {
 ["attacker_nobody_saw_has_no_category", ([] call EOT_fnc_loudCategory) == ""] call _check;
 ["station_is_about_fuel_and_a_shop_is_not", ([true, true, false, ["U_C_Poloshirt_blue"]] call EOT_fnc_crimeCategory) == "fuel" && {([false, true, false, ["U_C_Poloshirt_blue"]] call EOT_fnc_crimeCategory) == "loudCiv"}] call _check;
 ["cut_power_is_about_fuel_where_there_are_pumps", ([false, true, true, ["U_B_CombatUniform_mcam"]] call EOT_fnc_crimeCategory) == "fuel" && {([false, false, true, ["U_B_CombatUniform_mcam"]] call EOT_fnc_crimeCategory) == "loudMil"}] call _check;
+
+// --- What a district does with its lessons ---
+// [car wanted, armed, clothes wanted, face known, reputation, station, fuel, army vehicle, loudCiv, bag or hat]
+private _customer = {
+	params ["_changes"];
+	private _facts = [false, false, false, false, 0, true, 0, false, 0, false];
+	{
+		_facts set _x;
+	} forEach _changes;
+	_facts call EOT_fnc_judgeCustomer
+};
+["quiet_station_serves_everybody", ([[]] call _customer) == "" && {([[[9, true]]] call _customer) == ""} && {([[[7, true]]] call _customer) == ""} && {([[[4, -2]]] call _customer) == ""}] call _check;
+["robbed_station_is_strict", ([[[6, 1], [7, true]]] call _customer) != "" && {([[[6, 1], [4, -1]]] call _customer) != ""} && {([[[6, 1]]] call _customer) == ""}] call _check;
+["shop_does_not_care_about_fuel", ([[[5, false], [6, 2], [7, true]]] call _customer) == ""] call _check;
+["careful_owner_wants_to_see_no_bags", ([[[8, 1], [9, true]]] call _customer) != "" && {([[[8, 1]]] call _customer) == ""}] call _check;
+["wanted_car_is_named_as_the_reason", "plate" in ([[[0, true], [1, true]]] call _customer)] call _check;
+["station_opens_when_the_district_is_calm", ([100, 900, "shut", true, 1, 0, false] call EOT_fnc_closureReason) == "shut" && {([100, 900, "shut", true, 0, 0, false] call EOT_fnc_closureReason) == ""}] call _check;
+["other_closures_run_their_time", ([100, 900, "shut", false, 0, 0, false] call EOT_fnc_closureReason) == "shut" && {([901, 900, "shut", false, 0, 0, false] call EOT_fnc_closureReason) == ""}] call _check;
+["careful_shops_close_at_night", ([100, -1, "", false, 0, 2, true] call EOT_fnc_closureReason) != "" && {([100, -1, "", false, 0, 2, false] call EOT_fnc_closureReason) == ""} && {([100, -1, "", false, 0, 1, true] call EOT_fnc_closureReason) == ""}] call _check;
+["till_without_a_key_does_not_tell_its_contents", ([false, true] call EOT_fnc_describeTill) == "Till: locked (unknown). The owner has no key."] call _check;
+["guard_at_the_station_from_the_second_level", ([false, true, 0, 1] call EOT_fnc_extraSquads) == 0 && {([false, true, 0, 2] call EOT_fnc_extraSquads) == 1} && {([false, false, 0, 2] call EOT_fnc_extraSquads) == 0}] call _check;
+["gunfights_bring_soldiers_to_towns_and_roadblocks", ([false, false, 1, 0] call EOT_fnc_extraSquads) == 1 && {([true, false, 2, 0] call EOT_fnc_extraSquads) == 2} && {([true, true, 0, 2] call EOT_fnc_extraSquads) == 0}] call _check;
+["guards_appear_only_unseen", ([false, true, true, 2, true, false] call EOT_fnc_judgeSquad) == "SPAWN" && {([false, true, true, 2, false, false] call EOT_fnc_judgeSquad) == "WAIT"}] call _check;
+["fallen_guards_do_not_come_back", ([false, true, true, 0, true, false] call EOT_fnc_judgeSquad) == "WAIT"] call _check;
+["guards_leave_when_the_level_falls", ([true, true, false, 2, true, false] call EOT_fnc_judgeSquad) == "REMOVE" && {([true, true, false, 2, false, false] call EOT_fnc_judgeSquad) == "LEAVE"}] call _check;
+["guards_sleep_with_their_place", ([true, false, true, 2, true, false] call EOT_fnc_judgeSquad) == "REMOVE" && {([true, true, true, 2, true, false] call EOT_fnc_judgeSquad) == "WAIT"}] call _check;
+["guard_with_a_prisoner_stays", ([true, false, false, 2, true, true] call EOT_fnc_judgeSquad) == "WAIT"] call _check;
+["checkpoints_get_wary_first", [1, true, 90, 0, false] call EOT_fnc_judgeWariness && {!([1, false, 10, 0, false] call EOT_fnc_judgeWariness)} && {[2, false, 10, 0, false] call EOT_fnc_judgeWariness} && {!([2, false, 90, 0, false] call EOT_fnc_judgeWariness)}] call _check;
+["guard_of_a_station_checks_its_customers", [0, false, 30, 2, true] call EOT_fnc_judgeWariness && {!([0, false, 30, 1, true] call EOT_fnc_judgeWariness)} && {!([0, false, 30, 2, false] call EOT_fnc_judgeWariness)}] call _check;
+["bags_are_searched_first", [false, 1, true, 0, false] call EOT_fnc_judgePatDown && {!([false, 1, false, 0, false] call EOT_fnc_judgePatDown)} && {!([false, 0, true, 0, false] call EOT_fnc_judgePatDown)}] call _check;
+["calls_follow_the_level", ([0, 1] call EOT_fnc_districtCallOf) == 0 && {([1, 2] call EOT_fnc_districtCallOf) == 1} && {([2, 1] call EOT_fnc_districtCallOf) == -1} && {([1, 0] call EOT_fnc_districtCallOf) == 2} && {([0, 0] call EOT_fnc_districtCallOf) == -1}] call _check;
+["work_names_all_that_it_pays", (["CASH", 60] call EOT_fnc_describePay) == "60 euros" && {(["PAPER", 30] call EOT_fnc_describePay) == "30 euros and a travel pass"}] call _check;
 
 // --- What is known, and what is on the map ---
 ["hearsay_is_marked_as_such", (["AIR", "unconfirmed", "Aircraft"] call EOT_fnc_markLook) isEqualTo ["c_air", "ColorOrange", "Aircraft?"]] call _check;

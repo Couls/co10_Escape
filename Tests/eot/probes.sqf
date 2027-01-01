@@ -263,6 +263,31 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	sleep 3;
 	["power_fuel_placement", "generator_blows_up_alone", selectMax ((_hub get "pumps") apply {damage _x}) <= _pumpDamage && {alive (_hub get "clerk") || {!(_hub get "hasClerk")}}, [isNull _generator, _pumpDamage, selectMax ((_hub get "pumps") apply {damage _x})]] call _assert;
 
+	// --- What a district does about robberies, and that it ends ---
+	_hub set ["powerState", "RUNNING"];
+	private _hubId = _hub get "id";
+	private _hubKey = [_hub get "position", A3E_VAR_Side_Ind] call EOT_fnc_adaptationKey;
+	private _lesson = call EOT_fnc_createAdaptation;
+	(EOT_memory get "districtAdaptation") set [_hubKey, _lesson];
+	_lesson set ["fuel", createHashMapFromArray [["level", 2], ["lastAt", time], ["expiresAt", time + 1200]]];
+	_player setPosATL ((_hub get "position") getPos [450, 0]);
+	[_hub get "position"] call EOT_fnc_closeStations;
+	["district_effects", "owner_goes_home", [{isNull (_hub get "clerk")}, 60] call _waitFor] call _assert;
+	private _guardsOf = {
+		private _found = [];
+		{
+			_found append units (_x get "group");
+		} forEach (EOT_extraGuards getOrDefault [_hubId, []]);
+		_found
+	};
+	["district_effects", "station_gets_a_guard", [{count (call _guardsOf) == EOT_shopGuards}, 60] call _waitFor, count (call _guardsOf)] call _assert;
+	["district_effects", "guard_stands_off_the_road", (call _guardsOf) findIf {isOnRoad _x} < 0, (call _guardsOf) apply {getPosATL _x}] call _assert;
+	["district_effects", "radio_tells_about_it", [{(EOT_radio get "log") findIf {"A guard for every station" in (_x # 2)} >= 0}, 40] call _waitFor] call _assert;
+	(EOT_memory get "districtAdaptation") deleteAt _hubKey;
+	["district_effects", "guard_is_taken_back", [{(call _guardsOf) isEqualTo [] && {!(_hubId in EOT_extraGuards)}}, 240] call _waitFor, count (call _guardsOf)] call _assert;
+	["district_effects", "station_opens_again", ([_hub] call EOT_fnc_closureOf) == "" && {!(_hub get "hasClerk") || {[{alive (_hub get "clerk")}, 60] call _waitFor}}] call _assert;
+	_player setPosATL (_hub get "position");
+
 	// --- Fuel cans. The count decides how finely a can keeps its litres, so it is logged for both versions ---
 	_hub set ["powerState", "RUNNING"];
 	private _canRounds = call EOT_fnc_canRounds;

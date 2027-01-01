@@ -15,7 +15,10 @@ EOT_fnc_shopAnswer = {
 
 // Nobody tells how much is in it before it is open
 EOT_fnc_describeTill = {
-	params ["_isRobbed"];
+	params ["_isRobbed", ["_isLockedAway", false]];
+	if (_isLockedAway && {!_isRobbed}) exitWith {
+		"Till: locked (unknown). The owner has no key."
+	};
 	["Till: locked (unknown)", "Till: empty"] select _isRobbed
 };
 
@@ -68,7 +71,7 @@ EOT_fnc_readShop = {
 	params ["_player", "_hub"];
 	private _clerk = _hub get "clerk";
 	private _hasClerk = alive _clerk && {lifeState _clerk != "INCAPACITATED"};
-	[_hasClerk, time < (_hub get "closedUntil"), [_hub, _player] call EOT_fnc_isCustomerRefused] call EOT_fnc_shopAnswer
+	[_hasClerk, ([_hub] call EOT_fnc_closureOf) != "", ([_hub, _player] call EOT_fnc_refusalOf) != ""] call EOT_fnc_shopAnswer
 };
 
 EOT_fnc_viewShop = {
@@ -79,14 +82,14 @@ EOT_fnc_viewShop = {
 	private _isFree = time < (_hub get "freeUntil");
 	private _greeting = switch (_answer) do {
 		case "SERVE": {"What can I do for you?"};
-		case "REFUSED": {"We don't want trouble. Leave."};
-		case "CLOSED": {_hub get "closedReason"};
-		default {"Nobody is here."};
+		case "REFUSED": {[_hub, _player] call EOT_fnc_refusalOf};
+		case "CLOSED": {[_hub] call EOT_fnc_closureOf};
+		default {trim format ["Nobody is here. %1", [_hub] call EOT_fnc_closureOf]};
 	};
 	if (_isFree) then {
 		_greeting = "Take it! Take what you want!";
 	};
-	private _lines = [_greeting, format ["Your money: %1 euros.", _pocket get "cash"], [(_hub get "till") == 0] call EOT_fnc_describeTill];
+	private _lines = [_greeting, format ["Your money: %1 euros.", _pocket get "cash"], [(_hub get "till") == 0, [_hub] call EOT_fnc_isMoneyLockedAway] call EOT_fnc_describeTill];
 	private _rows = [];
 	if (_answer == "SERVE" || _isFree) then {
 		{
@@ -179,8 +182,7 @@ EOT_fnc_sellGoods = {
 	switch (_name) do {
 		case "CLOTHES": {
 			// Changing into them works as with any other clothes that lie around
-			private _pile = createVehicle ["GroundWeaponHolder", getPosATL _player, [], 0.5, "CAN_COLLIDE"];
-			_pile addItemCargoGlobal [selectRandom EOT_civilianUniforms, 1];
+			[_player] call EOT_fnc_layOutClothes;
 		};
 		case "MEAL": {
 			[_player, _hub] call EOT_fnc_tellRumour;
@@ -196,6 +198,12 @@ EOT_fnc_sellGoods = {
 			[_player, "EOT_fnc_receiveItem", [[(EOT_goods # _index) # 3] call EOT_fnc_findItemClass]] call EOT_fnc_sendToPlayer;
 		};
 	};
+};
+
+EOT_fnc_layOutClothes = {
+	params ["_player"];
+	private _pile = createVehicle ["GroundWeaponHolder", getPosATL _player, [], 0.5, "CAN_COLLIDE"];
+	_pile addItemCargoGlobal [selectRandom EOT_civilianUniforms, 1];
 };
 
 // In larger towns the owner knows the clerk of the registry. He asks him only for somebody with a good name
@@ -220,12 +228,23 @@ EOT_fnc_buyGenuinePaper = {
 	[_player, [_kind, name _player, "legit", "", _details] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
 };
 
+// At a guarded station the owner cannot open the till himself. Breaking it open still works
+EOT_fnc_isMoneyLockedAway = {
+	params ["_hub"];
+	(_hub get "pumps") isNotEqualTo [] && {(["fuel", _hub get "position"] call EOT_fnc_adaptationLevel) >= 2}
+};
+
 // Takes the till, and opens the shelves and the pumps for a while
 EOT_fnc_robShop = {
 	params ["_player", "_hub", "_offence"];
 	private _clerk = _hub get "clerk";
 	private _loot = _hub get "till";
-	_hub set ["till", 0];
+	if (alive _clerk && {[_hub] call EOT_fnc_isMoneyLockedAway}) then {
+		_loot = 0;
+		[_player, "EOT_fnc_showCaption", ["Owner", "I have no key for the money! The army takes it away! Take the rest!", true]] call EOT_fnc_sendToPlayer;
+	} else {
+		_hub set ["till", 0];
+	};
 	_hub set ["freeUntil", time + 90];
 	_hub set ["unlockedUntil", time + 300];
 	if (alive _clerk) then {

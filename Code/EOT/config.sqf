@@ -56,13 +56,24 @@ EOT_plateDistance = 18;                // metres at which a number plate can be 
 EOT_adaptationCategories = ["loudCiv", "covertCiv", "covertMil", "loudMil", "fuel", "underworld", "jailhouse", "contactHeat"];
 EOT_adaptationTime = 1200;             // seconds until a district calms down by one level
 EOT_adaptationPause = 120;             // seconds within which reports of one category are about the same incident
+// What it does with these lessons. See fn_opsDistrict.sqf
+EOT_challengeDistances = [45, 60, 75]; // metres at which a guard stops somebody, by the level of loudCiv
+EOT_standOffTime = 5;                  // seconds a careful guard waits before he comes closer
+EOT_waryDistance = 60;                 // metres around a post, and later around every guard, in which everybody is checked
+EOT_pumpGuardRange = 60;               // metres around the pumps that a guard of the station watches
+EOT_shopGuards = 2;                    // soldiers in each squad at a shop or a station...
+EOT_roadblockGuards = 3;               // ...and at a roadblock
+EOT_guardPadRadius = 2;                // metres of free ground that they stand on
+EOT_unseenDistance = 100;              // metres to the closest player at which they may appear and disappear
+EOT_lookoutPause = [150, 270];         // seconds between two calls about a stolen vehicle in such a district
+EOT_stationCallPause = [150, 240];     // seconds between two calls about a station
 // Which alerts are forgotten first when there are too many
 EOT_alertPriority = createHashMapFromArray [["SIGHTING", 1], ["MISSED", 2], ["VEHICLE", 3], ["RUNNER", 4], ["BREAKOUT", 5]];
 
 // --- Eyes of the guards -----------------------------------------------------------------
 EOT_guardSight = 120;                  // metres at which guards look at people in civilian clothes
 EOT_hostileTime = 60;                  // seconds without being seen before civilian clothes work again
-EOT_challengeDistance = 45;            // metres at which a guard stops somebody
+EOT_challengeDistance = 45;            // metres at which a guard recognises a face
 EOT_suspicionLimit = 60;
 EOT_suspicionDecay = 4;                // points per second
 EOT_doubleTake = [1.5, 2.5];           // seconds a witness stares before he speaks
@@ -136,7 +147,7 @@ EOT_fightTime = 90;                    // seconds after its last decision that a
 // The places whose silence is noticed
 EOT_postNames = createHashMapFromArray [
 	["COMCENTER", "communications centre"], ["AMMODEPOT", "depot"], ["MOTORPOOL", "motor pool"], ["MORTAR", "mortar site"],
-	["ROADBLOCK", "roadblock"], ["AIRFIELD", "airfield"], ["AIRSTRIP", "airstrip"], ["HARBOUR", "harbour"], ["JAILHOUSE", "jailhouse"]
+	["ROADBLOCK", "roadblock"], ["GUARD", "guards at the shops"], ["AIRFIELD", "airfield"], ["AIRSTRIP", "airstrip"], ["HARBOUR", "harbour"], ["JAILHOUSE", "jailhouse"]
 ];
 
 // --- Operations -------------------------------------------------------------------------
@@ -259,8 +270,10 @@ EOT_canPrice = 15;                     // euros for an empty can
 EOT_sparePrice = 45;
 EOT_soldierCash = [10, 40];            // euros on a dead soldier...
 EOT_officerCash = [40, 100];           // ...and on an officer
+EOT_officerShare = 0.2;                // share of the squads that an officer leads
 EOT_holdupTime = 3;                    // seconds
 EOT_jobPay = createHashMapFromArray [["DELIVERY", [40, 90]], ["SUPPLY", [80, 150]], ["REPAIR", [60, 150]], ["DRIVE", [50, 110]]];
+EOT_jobRewards = ["CASH", 0.5, "GOODS", 0.15, "CLOTHES", 0.1, "PAPER", 0.1, "LEAD", 0.15]; // what work pays with, and how often
 EOT_jobTime = [1800, 2700];            // seconds
 EOT_jobDistance = [1200, 7000];        // metres between the two places
 

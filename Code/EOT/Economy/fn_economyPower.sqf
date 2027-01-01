@@ -61,6 +61,23 @@ EOT_fnc_generatorRoom = {
 	EOT_generatorLitres * (1 - _fuel / (EOT_generatorFuel # 1))
 };
 
+/* Why an owner does not serve somebody, or "" when he does. The more has happened around him, the less he
+   puts up with. */
+EOT_fnc_judgeCustomer = {
+	params ["_isVehicleWanted", "_isArmed", "_isWanted", "_isKnown", "_reputation", "_isStation", "_fuel", "_hasArmyVehicle", "_loudCiv", "_couldHideGun"];
+	private _isCareful = _isStation && {_fuel > 0};
+	switch (true) do {
+		case (_isVehicleWanted): {"They read out that plate on the radio. Take your car and leave."};
+		case (_isArmed): {"We don't want trouble. Leave."};
+		case (_isKnown): {"You again? I know your face. Get out."};
+		case (_isWanted): {"They are looking for somebody dressed like you. Leave."};
+		case (_reputation <= ([-3, -1] select _isCareful)): {"I have heard about you. Leave."};
+		case (_isCareful && _hasArmyVehicle): {"That car belongs to the army, and you don't. Leave."};
+		case (_loudCiv > 0 && _couldHideGun): {"People get robbed here. Leave your bag outside, and take off what is on your head and chest."};
+		default {""};
+	}
+};
+
 // --- Power of a place ---
 EOT_fnc_createPower = {
 	params ["_hub"];
@@ -261,23 +278,35 @@ EOT_fnc_findVehicleNear = {
 	_vehicles param [0, objNull]
 };
 
-// A clerk does not serve people he is afraid of, or a vehicle the police looks for
-EOT_fnc_isCustomerRefused = {
+// What the owner has against this customer and the vehicle next to him, or ""
+EOT_fnc_refusalOf = {
 	params ["_hub", "_player"];
 	private _headquarters = [A3E_VAR_Side_Ind] call EOT_fnc_headquartersOf;
 	private _position = getPosATL _player;
 	private _vehicle = [_player, EOT_pumpVehicleReach] call EOT_fnc_findVehicleNear;
 	private _isHot = !isNull _vehicle && {[_headquarters, [_vehicle] call EOT_fnc_vehicleKey, time] call EOT_fnc_isVehicleWanted};
-	_isHot
-	|| {[_player] call EOT_fnc_hasVisibleWeapon}
-	|| {[_headquarters, [_player] call EOT_fnc_readLook, _position, time] call EOT_fnc_isLookWanted}
-	|| {(([_position] call EOT_fnc_districtAt) get "reputation") <= -3}
+	[
+		_isHot,
+		[_player] call EOT_fnc_hasVisibleWeapon,
+		[_headquarters, [_player] call EOT_fnc_readLook, _position, time] call EOT_fnc_isLookWanted,
+		(([_player] call EOT_fnc_playerState) get "id") in (_hub get "knownFaces"),
+		([_position] call EOT_fnc_districtAt) get "reputation",
+		(_hub get "pumps") isNotEqualTo [],
+		["fuel", _hub get "position"] call EOT_fnc_adaptationLevel,
+		!isNull _vehicle && {[_vehicle] call EOT_fnc_isArmyVehicle},
+		["loudCiv", _hub get "position"] call EOT_fnc_adaptationLevel,
+		[_player] call EOT_fnc_couldHideGun
+	] call EOT_fnc_judgeCustomer
 };
 
 EOT_fnc_readPump = {
 	params ["_player", "_hub", "_pump"];
 	private _isOpen = [_hub] call EOT_fnc_isHubOpen;
-	private _isRefused = _isOpen && {[_hub, _player] call EOT_fnc_isCustomerRefused};
+	private _refusal = "";
+	if (_isOpen) then {
+		_refusal = [_hub, _player] call EOT_fnc_refusalOf;
+	};
+	private _isRefused = _refusal != "";
 	private _isForced = time < (_hub get "unlockedUntil");
 	private _mode = [damage _pump >= 0.9, [_hub] call EOT_fnc_hasMainPower, _isOpen && {!_isRefused}, _isForced] call EOT_fnc_pumpMode;
 	private _price = [0, EOT_fuelPrice] select (_mode == "PAID" || {_mode == "HAND" && {_isOpen} && {!_isForced}});
@@ -285,14 +314,14 @@ EOT_fnc_readPump = {
 	if (_mode == "HAND" && {_isRefused} && {!_isForced}) then {
 		_mode = "LOCKED";
 	};
-	[_mode, _price, _isRefused]
+	[_mode, _price, _refusal]
 };
 
 EOT_fnc_viewPump = {
 	params ["_player", "_service"];
 	private _hub = _service get "hub";
 	[_hub] call EOT_fnc_updatePower;
-	([_player, _hub, _service get "object"] call EOT_fnc_readPump) params ["_mode", "_price", "_isRefused"];
+	([_player, _hub, _service get "object"] call EOT_fnc_readPump) params ["_mode", "_price", "_refusal"];
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	private _vehicle = [_player, EOT_pumpVehicleReach] call EOT_fnc_findVehicleNear;
 	private _canPump = _mode in ["PAID", "FREE", "HAND"] && {(_hub get "tank") >= 1};
@@ -301,7 +330,7 @@ EOT_fnc_viewPump = {
 		case "HAND": {"No power. It can be worked by hand, three times as slowly."};
 		case "PAID": {format ["%1 euros a litre. You pay for what flows.", EOT_fuelPrice]};
 		case "FREE": {"The lock is open."};
-		default {["Locked. Nobody is here.", "We don't want trouble. Leave."] select _isRefused};
+		default {[_refusal, trim format ["Locked. Nobody is here. %1", [_hub] call EOT_fnc_closureOf]] select (_refusal == "")};
 	};
 	private _lines = [_explanation, format ["Your money: %1 euros.", _pocket get "cash"]];
 	if ((_hub get "tank") < 1) then {

@@ -53,7 +53,7 @@ EOT_fnc_startIdCheck = {
 		["guard", _guard],
 		["phase", "CHECK"],
 		["startedAt", time],
-		["decideAt", time + EOT_answerPatience],
+		["decideAt", time + ([_player, _guard] call EOT_fnc_answerTime)],
 		["evidence", [_player, _guard, _state] call EOT_fnc_collectEvidence],
 		["separatedSince", -1],
 		["downSince", -1],
@@ -94,6 +94,7 @@ EOT_fnc_endIdCheck = {
 		[_player, _custody] call EOT_fnc_bribeGuard;
 	};
 	if ([_player, _custody] call EOT_fnc_searchSuspect) exitWith {};
+	[_player, _custody] call EOT_fnc_searchVehicle;
 	private _evidence = _custody get "evidence";
 	// Papers are worth nothing next to evidence
 	if (_answer == "papers" && {_evidence isEqualTo []}) exitWith {

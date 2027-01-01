@@ -111,7 +111,7 @@ EOT_fnc_judgeDisguise = {
 			_isKnown = [_guard, _player, _state] call EOT_fnc_updateDoubleTake;
 		};
 		private _isCleared = [_postId, _state get "id", time] call EOT_fnc_isClearedAtPost;
-		_suspicion = _suspicion + ([_guard distance _player, _postMarker != "", _isSprinting, _isNearCheck, backpack _player != "", _isCleared, _isKnown] call EOT_fnc_scoreExposure);
+		_suspicion = _suspicion + ([_guard distance _player, _postMarker != "", _isSprinting, _isNearCheck || {[_guard, _player] call EOT_fnc_isWary}, backpack _player != "", _isCleared, _isKnown] call EOT_fnc_scoreExposure);
 		if (isNull _challenger && {!_isCleared || {_isKnown}}) then {
 			_challenger = _guard;
 		};
@@ -122,7 +122,7 @@ EOT_fnc_judgeDisguise = {
 	};
 	_state set ["suspicion", _suspicion min 100];
 
-	private _isStopped = _suspicion >= EOT_suspicionLimit && {!isNull _challenger} && {(_challenger distance _player) < EOT_challengeDistance};
+	private _isStopped = _suspicion >= EOT_suspicionLimit && {!isNull _challenger} && {(_challenger distance _player) < ([_challenger, _player] call EOT_fnc_challengeRange)};
 	if (_isStopped) then {
 		_state set ["suspicion", 0];
 		[_challenger, _player] call EOT_fnc_startChallenge;

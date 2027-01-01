@@ -54,6 +54,17 @@ EOT_fnc_crimeCategory = {
 	_look call EOT_fnc_loudCategory
 };
 
+/* Why a place is shut, or "" when it is open. Stations that closed because of fuel open again when the district
+   has calmed down, and careful owners do not open at night. */
+EOT_fnc_closureReason = {
+	params ["_currentTime", "_closedUntil", "_reason", "_isAboutFuel", "_fuel", "_loudCiv", "_isDark"];
+	switch (true) do {
+		case (_currentTime < _closedUntil && {!_isAboutFuel || {_fuel > 0}}): {_reason};
+		case (_loudCiv >= 2 && _isDark): {"Closed until it is light, because of the robberies."};
+		default {""};
+	}
+};
+
 // --- Records ---
 EOT_fnc_createHubs = {
 	EOT_hubs = createHashMap;
@@ -103,6 +114,8 @@ EOT_fnc_addHub = {
 		["till", round ([60, 320] call EOT_fnc_randomBetween)],
 		["closedUntil", -1],
 		["closedReason", ""],
+		["isClosedForFuel", false],
+		["knownFaces", []],
 		["unlockedUntil", -1],
 		["isReporting", false],
 		["leftAt", time],
@@ -345,7 +358,7 @@ EOT_fnc_sleepHub = {
 // Nobody was here for a while. Deliveries have come, and somebody has looked after the generator
 EOT_fnc_restockHub = {
 	params ["_hub"];
-	if (time < (_hub get "closedUntil")) exitWith {};
+	if (([_hub] call EOT_fnc_closureOf) != "") exitWith {};
 	_hub set ["hasClerk", true];
 	[_hub] call EOT_fnc_fillStock;
 	_hub set ["till", (_hub get "till") max round ([60, 320] call EOT_fnc_randomBetween)];
@@ -377,31 +390,23 @@ EOT_fnc_createCivilian = {
 
 EOT_fnc_wakePeople = {
 	params ["_hub"];
-	private _plan = [_hub] call EOT_fnc_planHub;
+	[_hub] call EOT_fnc_planHub;
 	_hub set ["hasPeople", true];
 	[_hub] call EOT_fnc_wakeContacts;
-	private _pad = _plan getOrDefault ["COUNTER", []];
+	if (([_hub] call EOT_fnc_closureOf) == "") then {
+		[_hub] call EOT_fnc_placeClerk;
+	};
+};
+
+EOT_fnc_placeClerk = {
+	params ["_hub"];
+	private _pad = (_hub get "plan") getOrDefault ["COUNTER", []];
 	if (_pad isEqualTo [] || {!(_hub get "hasClerk")}) exitWith {};
 	_pad params ["_position", "_stand"];
 	private _clerk = [_position, _position getDir _stand] call EOT_fnc_createCivilian;
 	_hub set ["clerk", _clerk];
 	(_hub get "people") pushBack _clerk;
 	[_clerk, "SHOP", "Owner", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
-	private _isGuarded = (["loudMil", _position] call EOT_fnc_adaptationLevel) >= 2
-		|| {(_hub get "pumps") isNotEqualTo [] && {(["fuel", _position] call EOT_fnc_adaptationLevel) >= 2}};
-	if (_isGuarded) then {
-		[_hub, _position] call EOT_fnc_postGuards;
-	};
-};
-
-// After repeated trouble two soldiers stand at the shop, never on the road or in a wall
-EOT_fnc_postGuards = {
-	params ["_hub", "_position"];
-	private _pad = [_position, 6, 30, 1] call EOT_fnc_findPad;
-	if (_pad isEqualTo []) exitWith {};
-	private _squad = [_pad # 0, A3E_VAR_Side_Ind, 2] call A3E_fnc_spawnPatrol;
-	[_squad] call A3E_fnc_Guard;
-	(_hub get "people") append (units _squad);
 };
 
 EOT_fnc_sleepPeople = {
@@ -409,10 +414,7 @@ EOT_fnc_sleepPeople = {
 	_hub set ["hasPeople", false];
 	{
 		[_x] call EOT_fnc_removeService;
-		// Soldiers who hunt somebody belong to the commander by now
-		if (((group _x) getVariable ["DUO_role", ""]) == "") then {
-			deleteVehicle _x;
-		};
+		deleteVehicle _x;
 	} forEach (_hub get "people");
 	_hub set ["people", []];
 	_hub set ["clerk", objNull];
@@ -423,21 +425,71 @@ EOT_fnc_watchClerk = {
 	private _clerk = _hub get "clerk";
 	if (_hub get "hasClerk" && {!isNull _clerk} && {!alive _clerk}) then {
 		_hub set ["hasClerk", false];
+		// The next one has not met anybody yet
+		_hub set ["knownFaces", []];
 		[_hub, "The owner is dead."] call EOT_fnc_closeHub;
+	};
+	[_hub, _clerk] call EOT_fnc_updateClerk;
+};
+
+// He goes home when the place shuts and comes back when it opens, while nobody is looking
+EOT_fnc_updateClerk = {
+	params ["_hub", "_clerk"];
+	private _isShut = ([_hub] call EOT_fnc_closureOf) != "";
+	if (isNull _clerk) exitWith {
+		private _counter = ((_hub get "plan") getOrDefault ["COUNTER", [_hub get "position"]]) # 0;
+		if (!_isShut && {_hub get "hasClerk"} && {[_counter] call EOT_fnc_isUnseen}) then {
+			[_hub] call EOT_fnc_placeClerk;
+		};
+	};
+	private _mayLeave = alive _clerk && {lifeState _clerk != "INCAPACITATED"} && {!(_hub get "isReporting")};
+	if (_isShut && {_mayLeave} && {[getPosATL _clerk, EOT_serviceReach * 4] call EOT_fnc_isUnseen}) then {
+		[_clerk] call EOT_fnc_removeService;
+		_hub set ["people", (_hub get "people") - [_clerk]];
+		_hub set ["clerk", objNull];
+		deleteVehicle _clerk;
 	};
 };
 
+EOT_fnc_closureOf = {
+	params ["_hub"];
+	private _position = _hub get "position";
+	[
+		time,
+		_hub get "closedUntil",
+		_hub get "closedReason",
+		_hub get "isClosedForFuel",
+		["fuel", _position] call EOT_fnc_adaptationLevel,
+		["loudCiv", _position] call EOT_fnc_adaptationLevel,
+		sunOrMoon < 0.4
+	] call EOT_fnc_closureReason
+};
+
 EOT_fnc_closeHub = {
-	params ["_hub", "_reason"];
+	params ["_hub", "_reason", ["_isAboutFuel", false]];
 	_hub set ["closedUntil", time + (EOT_closedTime call EOT_fnc_randomBetween)];
 	_hub set ["closedReason", _reason];
+	_hub set ["isClosedForFuel", _isAboutFuel];
+};
+
+// Trouble at one station shuts all of them in the district
+EOT_fnc_closeStations = {
+	params ["_position"];
+	private _district = [_position] call EOT_fnc_districtName;
+	{
+		private _isNeighbour = (_x get "pumps") isNotEqualTo [] && {([_x get "position"] call EOT_fnc_districtName) == _district};
+		// A dead owner does not open again because the district is calm
+		if (_isNeighbour && {_x get "hasClerk"}) then {
+			[_x, "Closed after the trouble about fuel.", true] call EOT_fnc_closeHub;
+		};
+	} forEach (values EOT_hubs);
 };
 
 // Somebody is here and does business
 EOT_fnc_isHubOpen = {
 	params ["_hub"];
 	private _clerk = _hub get "clerk";
-	alive _clerk && {lifeState _clerk != "INCAPACITATED"} && {time > (_hub get "closedUntil")}
+	alive _clerk && {lifeState _clerk != "INCAPACITATED"} && {([_hub] call EOT_fnc_closureOf) == ""}
 };
 
 // --- Calls for help ---
@@ -474,6 +526,10 @@ EOT_fnc_reportCrime = {
 		false
 	};
 	_hub set ["isReporting", true];
+	// He remembers who it was, whether his call gets through or not
+	if (_reporter isEqualTo (_hub get "clerk")) then {
+		(_hub get "knownFaces") pushBackUnique (([_player] call EOT_fnc_playerState) get "id");
+	};
 	private _look = [_player] call EOT_fnc_readLook;
 	private _category = [_hub get "isStation", (_hub get "pumps") isNotEqualTo [], _isAboutSupply, _look] call EOT_fnc_crimeCategory;
 	[_hub, _reporter, _offence, [_player] call EOT_fnc_describePerson, _look, _category] spawn EOT_fnc_callForHelp;
@@ -534,7 +590,11 @@ EOT_fnc_receiveCrime = {
 	["SIGHTING", _position, 0, 150, EOT_lookLifetime call EOT_fnc_randomBetween, createHashMapFromArray [["look", _transmission get "look"]]] call EOT_fnc_raiseAlert;
 	[_transmission get "category", _transmission] call EOT_fnc_adaptDistrict;
 	[_position, -2] call EOT_fnc_changeReputation;
-	[_hub, "Closed after the trouble."] call EOT_fnc_closeHub;
+	if ((_transmission get "category") == "fuel") then {
+		[_hub get "position"] call EOT_fnc_closeStations;
+	} else {
+		[_hub, "Closed after the trouble."] call EOT_fnc_closeHub;
+	};
 	// Soldiers in the street are bad for everybody who lives by not being noticed
 	{
 		[_x] call EOT_fnc_worsenContact;
@@ -551,7 +611,7 @@ EOT_fnc_shareHubLights = {
 		{
 			private _isNear = _y get "isAwake" && {(_player distance2D (_y get "position")) < (EOT_propRange # 1)};
 			if (_isNear) then {
-				private _state = [[_y] call EOT_fnc_hasMainPower, _y get "powerState"];
+				private _state = [[_y] call EOT_fnc_hasMainPower, _y get "powerState", ([_y] call EOT_fnc_closureOf) != ""];
 				if ((_shown getOrDefault [_x, []]) isNotEqualTo _state) then {
 					_shown set [_x, _state];
 					[_player, "EOT_fnc_showHub", [_x, _y get "position"] + _state + [_y getOrDefault ["generator", objNull], _y getOrDefault ["sign", objNull]]] call EOT_fnc_sendToPlayer;
@@ -585,7 +645,7 @@ EOT_fnc_hideHub = {
 
 // Street lamps, a light over the sign, and a generator whose lamp, hum and exhaust tell its state
 EOT_fnc_showHub = {
-	params ["_id", "_position", "_hasPower", "_powerState", "_generator", "_sign"];
+	params ["_id", "_position", "_hasPower", "_powerState", "_isShut", "_generator", "_sign"];
 	[_id, _position] call EOT_fnc_hideHub;
 	[_position, ["OFF", "AUTO"] select _hasPower] call EOT_fnc_switchLamps;
 	// The terrain streams in, so pumps are closed again for whoever comes near
@@ -613,7 +673,8 @@ EOT_fnc_showHub = {
 	if (_hasPower && {!isNull _generator}) then {
 		_lamps append ([_generator] call EOT_fnc_showEngine);
 	};
-	if (_hasPower) then {
+	// A dark sign means that the place is shut
+	if (_hasPower && {!_isShut}) then {
 		[_sign, 2.4, [1, 0.85, 0.6], 0.25] call _addLamp;
 	};
 	EOT_hubLights set [_id, _lamps];

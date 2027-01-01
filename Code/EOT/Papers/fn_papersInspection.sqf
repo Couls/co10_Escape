@@ -71,7 +71,7 @@ EOT_fnc_searchSuspect = {
 	if (_custody getOrDefault ["isSearched", false]) exitWith {
 		false
 	};
-	if !([getPosATL _player, "loudCiv", side group _guard] call EOT_fnc_isPostAlert) exitWith {
+	if !([_player, _guard] call EOT_fnc_needsPatDown) exitWith {
 		_custody set ["isSearched", true];
 		false
 	};

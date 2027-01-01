@@ -97,6 +97,7 @@ EOT_fnc_updateChallenge = {
 			};
 		};
 		case "COMPLIED": {
+			if ([_guard, _player, _challenge] call EOT_fnc_keepDistance) exitWith {};
 			if ([_guard, _player] call EOT_fnc_approachPlayer) then {
 				[_player, false] call EOT_fnc_endChallenge;
 				[_player, _guard] call EOT_fnc_startIdCheck;
