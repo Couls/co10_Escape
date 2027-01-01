@@ -352,6 +352,8 @@ private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHa
 ["check_comes_before_arriving", (["DRIVING", true, true, false] call EOT_fnc_nextRidePhase) == "HALTED"] call _check;
 ["passenger_can_ask_to_get_out", (["DRIVING", false, false, true] call EOT_fnc_nextRidePhase) == "ARRIVED"] call _check;
 ["waiting_bus_stays_where_it_is", (["WAITING", false, true, false] call EOT_fnc_nextRidePhase) == "WAITING"] call _check;
+["bus_fleet_without_laws_of_war", ([0] call EOT_fnc_busFleet) isEqualTo ["C_Van_01_transport_F"]] call _check;
+["bus_fleet_with_laws_of_war", ([1] call EOT_fnc_busFleet) isEqualTo ["C_Van_02_transport_F"]] call _check;
 ["bus_comes_by_the_clock", ([1000, 420, 97] call EOT_fnc_nextDeparture) == 1357] call _check;
 ["bus_line_goes_round", ([["A", "B", "C", "D"], "C", 2] call EOT_fnc_followLine) isEqualTo ["D", "A"] && {([["A", "B"], "A", 6] call EOT_fnc_followLine) isEqualTo ["B"]}] call _check;
 ["punch_from_behind_always_works", [true, false, 0] call EOT_fnc_judgePunch && {[false, true, 0] call EOT_fnc_judgePunch} && {!([false, false, 0] call EOT_fnc_judgePunch)}] call _check;

@@ -233,6 +233,8 @@
   "check_comes_before_arriving",
   "passenger_can_ask_to_get_out",
   "waiting_bus_stays_where_it_is",
+  "bus_fleet_without_laws_of_war",
+  "bus_fleet_with_laws_of_war",
   "bus_comes_by_the_clock",
   "bus_line_goes_round",
   "punch_from_behind_always_works",

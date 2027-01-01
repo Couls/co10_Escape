@@ -3,6 +3,11 @@
    fn_economyRides.sqf. Server only. */
 
 // --- Rules without side effects ---
+EOT_fnc_busFleet = {
+	params ["_allowLaws"];
+	[EOT_busTypes, EOT_busTypesLaws] select (_allowLaws == 1)
+};
+
 // The next time by the clock of this stop
 EOT_fnc_nextDeparture = {
 	params ["_currentTime", "_interval", "_offset"];
@@ -67,7 +72,8 @@ EOT_fnc_updateBuses = {
 			// It needs about a minute and a half from where it appears
 			if (_dueAt - time < 90) then {
 				_y set ["nextBusAt", _dueAt + 30];
-				["BUS", EOT_busTypes, getPosATL _stop, _x] call EOT_fnc_sendRide;
+				private _fleet = [A3E_Param_UseDLCLaws] call EOT_fnc_busFleet;
+				["BUS", _fleet, getPosATL _stop, _x] call EOT_fnc_sendRide;
 			};
 		};
 	} forEach EOT_hubs;
