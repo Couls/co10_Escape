@@ -182,6 +182,10 @@ EOT_fnc_useFence = {
 		};
 		case "MAGAZINE": {
 			[_player, "EOT_fnc_receiveItem", [_className]] call EOT_fnc_sendToPlayer;
+			// He only buys fresh ones
+			if (_className == "ItemRadio") then {
+				[_player, call EOT_fnc_currentChannels] call EOT_fnc_learnChannels;
+			};
 		};
 		case "SPARE": {
 			private _pocket = [_player] call EOT_fnc_pocketOf;

@@ -217,4 +217,8 @@ private _sideLength = {
 ["wall_swallows_the_click", ([15, false, true] call EOT_fnc_judgeClick) == "" && {([5, false, true] call EOT_fnc_judgeClick) != ""}] call _check;
 ["squad_in_a_fight_rushes_the_empty_gun", ([15, true, true] call EOT_fnc_judgeClick) == "EMPTY"] call _check;
 ["unaware_squad_wonders_about_the_noise", ([15, true, false] call EOT_fnc_judgeClick) == "CLICK"] call _check;
+
+// --- Channels ---
+["scan_names_only_known_channels", ([[[47, "Local Watch", 3], [61, "Sector Command", 5]], [47]] call EOT_fnc_splitCarriers) isEqualTo [[[47, "Local Watch", 3]], 1]] call _check;
+["scan_without_a_clue_gives_no_number", ([[[61, "Sector Command", 5]], []] call EOT_fnc_splitCarriers) isEqualTo [[], 1]] call _check;
 diag_log "EOT_RULE|DONE|";

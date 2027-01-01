@@ -160,7 +160,9 @@
   "click_far_away_is_not_heard",
   "wall_swallows_the_click",
   "squad_in_a_fight_rushes_the_empty_gun",
-  "unaware_squad_wonders_about_the_noise"
+  "unaware_squad_wonders_about_the_noise",
+  "scan_names_only_known_channels",
+  "scan_without_a_clue_gives_no_number"
  ],
  "probes": {
   "core_boot": [

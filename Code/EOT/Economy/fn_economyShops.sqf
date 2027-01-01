@@ -264,6 +264,7 @@ EOT_fnc_requestSearch = {
 	[_player, round (_range call EOT_fnc_randomBetween)] call EOT_fnc_changeCash;
 	[_player, _body, _isSoldier] call EOT_fnc_searchPapers;
 	if (_isSoldier) then {
+		[_player, _body] call EOT_fnc_takeRadio;
 		[_player, _body] call EOT_fnc_takeJailKey;
 	};
 };

@@ -50,6 +50,12 @@ EOT_fnc_initInput = {
 			[player, false] remoteExecCall ["EOT_fnc_requestHands", 2];
 		};
 	}];
+	player addEventHandler ["Take", {
+		params ["", "_container", "_item"];
+		if (_item == "ItemRadio" && {_container isKindOf "CAManBase"}) then {
+			[player, _container] remoteExecCall ["EOT_fnc_requestRadioChannels", 2];
+		};
+	}];
 	// Hands in cuffs do not open bags
 	player addEventHandler ["InventoryOpened", {
 		EOT_isCuffed

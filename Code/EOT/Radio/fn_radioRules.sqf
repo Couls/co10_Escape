@@ -38,6 +38,15 @@ EOT_fnc_garble = {
 	_result joinString " "
 };
 
+// What a scan may tell: [carriers on channels that the listener knows, how many others there are]
+EOT_fnc_splitCarriers = {
+	params ["_carriers", "_knownChannels"];
+	private _known = _carriers select {
+		(_x # 0) in _knownChannels
+	};
+	[_known, count _carriers - count _known]
+};
+
 EOT_fnc_compassName = {
 	params ["_direction"];
 	["N", "NE", "E", "SE", "S", "SW", "W", "NW"] select ((round (_direction / 45)) mod 8)

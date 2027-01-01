@@ -113,6 +113,7 @@ EOT_fnc_startServer = {
 	}];
 	addMissionEventHandler ["EntityKilled", {
 		private _victim = _this call EOT_fnc_payloadEntity;
+		[_victim] call EOT_fnc_rememberChannels;
 		[_victim] call EOT_fnc_forgetWitness;
 		[_victim] call EOT_fnc_callOutLoss;
 	}];

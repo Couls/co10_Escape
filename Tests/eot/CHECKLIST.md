@@ -14,7 +14,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 
 **Radio window**
 - [ ] "Radio >" and Ctrl+Shift+O open it, Esc and the key close it. It fits on the screen at every interface size.
-- [ ] Scan fills the list, a double click or Tune changes the channel, and the mode that is on is lit.
+- [ ] Search a soldier who has just died: his channels are in the list. Let the enemy change them: scan names none of the new
+      ones, and a radio from before does not either. One from a soldier who dies now does. So does a stolen army vehicle.
+- [ ] A double click or Tune changes the channel, and the mode that is on is lit.
 - [ ] The lower part speaks: what, as whom, where, send. All of it fits above the edge of the screen. When they ask for the
       word, the radio opens by itself with the three answers.
 - [ ] The bars on its screen match those of the strip, and a message shows up in it while it is open.

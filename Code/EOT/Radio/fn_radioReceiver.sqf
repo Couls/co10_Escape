@@ -36,11 +36,17 @@ EOT_fnc_playSquelch = {
 	playSoundUI ["a3\dubbing_radio_f\sfx\in2a.ogg", EOT_squelchVolume, 1];
 };
 
-// What a scan has found: [[channel, net, bars], ...]. It never changes the channel of the player
+/* What a scan has found: [[channel, net, bars], ...] of the channels that the player knows, and how many others
+   are in use. It never changes the channel of the player */
 EOT_fnc_showScan = {
-	params ["_carriers", "_currentChannel"];
+	params ["_carriers", "_currentChannel", "_otherCount"];
+	private _hint = "";
+	if (_otherCount > 0) then {
+		_hint = "There is traffic on a channel that you don't know. A radio from one of their soldiers would have it.";
+	};
 	if (_carriers isEqualTo []) exitWith {
-		["Scan", _currentChannel, 0, "No carrier on any other channel.", 0, "", "SCAN"] call EOT_fnc_showRadio;
+		private _text = ["No carrier on any other channel.", _hint] select (_hint != "");
+		["Scan", _currentChannel, 0, _text, 0, "", "SCAN"] call EOT_fnc_showRadio;
 	};
 	private _lines = _carriers apply {
 		_x params ["_channel", "_netName", "_bars"];
@@ -50,6 +56,9 @@ EOT_fnc_showScan = {
 	private _bestBars = selectMax (_carriers apply {
 		_x # 2
 	});
+	if (_hint != "") then {
+		_lines pushBack _hint;
+	};
 	["Scan", _currentChannel, 0, _lines joinString ". ", _bestBars, "", "SCAN"] call EOT_fnc_showRadio;
 };
 
@@ -98,7 +107,7 @@ EOT_fnc_createDiary = {
 		["Towns", "Every part of the island has a town with a shop and work, and there are fuel stations. Ctrl+E deals with whoever or whatever is in front of you, and Ctrl+Shift+I shows what you carry, papers too. Money is on dead soldiers, in tills and in honest work. Fuel costs money. Lamps and pumps need the generator of the place. Who has been robbed reaches for a phone as soon as you look away."],
 		["Prison", "Your things are in a locker outside the jailhouse. Hold the key shown to work on your cuffs while no guard looks. With teammates close by, wait until they start a fight. By day you are let out into the yard, without cuffs. It is fenced. Cut the wire while no guard looks, which is quicker with a tool, take the key from a guard you have knocked out, or pay one of them to leave the gate open."],
 		["Guards", "Civilian clothes hide you until you show a weapon, run past a guard or meet somebody who knows your face. When a guard stops you, raise your hands with Ctrl+H. Answer with 1 (explain) or 2 (say nothing). Who runs gets one warning shot."],
-		["Radio", "Take the radio of a dead soldier. Ctrl+Shift+O opens it, Ctrl+Shift+T changes the channel, Ctrl+Shift+R scans, and Ctrl+Shift+M switches between earpiece, speaker and off.<br /><br />The squads call out what they do: who is pinning you, which side they come from, when they fall back, and what they see you do. A soldier needs about eight seconds to report you. Stop him in time and headquarters learns nothing."],
+		["Radio", "Search a dead soldier to take his radio. It knows the channels that were in use when he died. When the enemy changes them, you need a fresh one, or you hear the warning in time. Ctrl+Shift+O opens it, Ctrl+Shift+T changes the channel, Ctrl+Shift+R tells which of your channels are in use, and Ctrl+Shift+M switches between earpiece, speaker and off.<br /><br />The squads call out what they do: who is pinning you, which side they come from, when they fall back, and what they see you do. A soldier needs about eight seconds to report you. Stop him in time and headquarters learns nothing."],
 		["Ways off the island", "By air, by sea, or with the pickup that our people send. You leave by air 2.5 km beyond the coast and higher than 40 m, and by sea 1.5 km out, both in the direction given in your leads. Everybody escapes for himself: the others play on."]
 	];
 };

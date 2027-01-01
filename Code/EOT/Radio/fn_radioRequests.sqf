@@ -77,7 +77,7 @@ EOT_fnc_requestTune = {
 	[_player, _state] call EOT_fnc_sendRadioState;
 };
 
-// Previews the other channels and remembers them for tuning. The tuned channel stays as it is
+// Tells which of the known channels are in use, and that there are others. Their numbers it does not tell
 EOT_fnc_requestScan = {
 	params [["_player", objNull, [objNull]]];
 	if !([_player, "scan", 3] call EOT_fnc_acceptRequest) exitWith {};
@@ -90,11 +90,75 @@ EOT_fnc_requestScan = {
 			private _bars = [_player, _x get "id", _x get "lastSpeaker"] call EOT_fnc_measureSignal;
 			if (_bars > 0) then {
 				_carriers pushBack [_x get "channel", _x get "name", _bars];
-				(_state get "knownChannels") pushBackUnique (_x get "channel");
 			};
 		};
 	} forEach (values (EOT_radio get "nets"));
-	[_player, "EOT_fnc_showScan", [_carriers, _state get "channel"]] call EOT_fnc_sendToPlayer;
+	([_carriers, _state get "knownChannels"] call EOT_fnc_splitCarriers) params ["_known", "_otherCount"];
+	[_player, "EOT_fnc_showScan", [_known, _state get "channel", _otherCount]] call EOT_fnc_sendToPlayer;
+};
+
+// --- Where channels come from ---
+/* A radio holds the channels that were in use when its owner last had it in his hand. So the one of somebody
+   who has just died is worth more than an old one, and after every change a new one is needed. Whoever listens
+   while a net announces its change learns the new channel as well. */
+EOT_fnc_currentChannels = {
+	(values (EOT_radio get "nets")) apply {
+		_x get "channel"
+	}
+};
+
+EOT_fnc_rememberChannels = {
+	params ["_victim"];
+	private _isSoldier = _victim isKindOf "CAManBase" && {!isPlayer _victim} && {(getNumber (configOf _victim >> "side")) in [0, 1, 2]};
+	if (_isSoldier) then {
+		_victim setVariable ["EOT_radioChannels", call EOT_fnc_currentChannels];
+	};
+};
+
+// The player has a radio with these channels in his hand. Teammates next to him write them down too
+EOT_fnc_learnChannels = {
+	params ["_player", "_channels"];
+	private _listeners = (call A3E_fnc_GetPlayers) select {
+		(_x distance _player) <= EOT_speakerTeamRange && {(_x getVariable ["EOT_custody", ""]) == ""}
+	};
+	{
+		private _state = [_x] call EOT_fnc_playerState;
+		private _known = _state get "knownChannels";
+		private _isNews = _channels findIf {!(_x in _known)} >= 0;
+		{
+			_known pushBackUnique _x;
+		} forEach _channels;
+		// Somebody who sits on a dead channel turns to one of the new ones
+		private _isDead = count ([_state get "channel"] call EOT_fnc_netOnChannel) == 0;
+		if (_isDead && {_channels isNotEqualTo []}) then {
+			_state set ["channel", _channels # 0];
+		};
+		[_x, _state, true] call EOT_fnc_sendRadioState;
+		if (_isNews) then {
+			private _numbers = (_channels apply {format ["CH%1", _x]}) joinString ", ";
+			[_x, format ["The radio is set to %1.", _numbers]] call EOT_fnc_informPlayer;
+		};
+	} forEach _listeners;
+};
+
+// Somebody searches a soldier. Without a radio of his own he takes this one, and otherwise he reads it
+EOT_fnc_takeRadio = {
+	params ["_player", "_soldier"];
+	if !("ItemRadio" in assignedItems _soldier) exitWith {};
+	if !("ItemRadio" in assignedItems _player) then {
+		[_soldier, "ItemRadio"] remoteExec ["unlinkItem", _soldier];
+		[_player, "ItemRadio"] remoteExec ["linkItem", _player];
+	};
+	[_player, _soldier getVariable ["EOT_radioChannels", call EOT_fnc_currentChannels]] call EOT_fnc_learnChannels;
+};
+
+// The same when he takes it out of the inventory of a body
+EOT_fnc_requestRadioChannels = {
+	params [["_player", objNull, [objNull]], ["_soldier", objNull, [objNull]]];
+	if !([_player, "radioChannels", 1] call EOT_fnc_acceptRequest) exitWith {};
+	private _channels = _soldier getVariable ["EOT_radioChannels", []];
+	if (_channels isEqualTo [] || {(_soldier distance _player) > 6}) exitWith {};
+	[_player, _channels] call EOT_fnc_learnChannels;
 };
 
 EOT_fnc_requestMode = {

@@ -125,6 +125,13 @@ EOT_fnc_watchVehicle = {
 	};
 	private _hasJustEntered = _vehicleKey != "" && {_vehicleKey != (_state get "vehicleKey")};
 	_state set ["vehicleKey", _vehicleKey];
+	// The set of an army vehicle holds the channels from the day it was stolen
+	if (_hasJustEntered && {[_player] call EOT_fnc_hasVehicleRadio}) then {
+		if (isNil {_vehicle getVariable "EOT_radioChannels"}) then {
+			_vehicle setVariable ["EOT_radioChannels", call EOT_fnc_currentChannels];
+		};
+		[_player, _vehicle getVariable "EOT_radioChannels"] call EOT_fnc_learnChannels;
+	};
 	if (_hasJustEntered && {_witnesses isNotEqualTo []}) then {
 		[_witnesses # 0, _player, "stolen"] call EOT_fnc_reportVehicle;
 	};
