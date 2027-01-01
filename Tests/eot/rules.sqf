@@ -56,7 +56,7 @@ private _check = {
 ["teammate_without_fight_means_waiting", ([true, false] call EOT_fnc_chooseBreakout) == "WAIT"] call _check;
 ["loosening_goes_on_where_it_stopped", ([10, "WAIT"] call EOT_fnc_loosenCuffs) == 11] call _check;
 ["fight_loosens_five_times_as_fast", ([10, "RESCUE"] call EOT_fnc_loosenCuffs) == 15] call _check;
-["loose_cuffs_stay_loose", ([24, "RESCUE"] call EOT_fnc_loosenCuffs) == EOT_looseningTime] call _check;
+["circle_never_gets_more_than_full", ([22, "RESCUE"] call EOT_fnc_loosenCuffs) == EOT_cuffNotches] call _check;
 ["alone_means_solo_breakout", ([false, false] call EOT_fnc_chooseBreakout) == "SOLO"] call _check;
 ["long_text_is_split_at_spaces", (["aaa bbb ccc", 7] call EOT_fnc_paginate) isEqualTo ["aaa bbb", "ccc"]] call _check;
 ["day_lasts_45_minutes", ([12, 6, 18] call EOT_fnc_clockSpeed) == 16] call _check;

@@ -39,7 +39,7 @@
   "teammate_without_fight_means_waiting",
   "loosening_goes_on_where_it_stopped",
   "fight_loosens_five_times_as_fast",
-  "loose_cuffs_stay_loose",
+  "circle_never_gets_more_than_full",
   "alone_means_solo_breakout",
   "long_text_is_split_at_spaces",
   "day_lasts_45_minutes",
@@ -111,7 +111,8 @@
    "walls_block_questions",
    "knockout_stops_work_on_the_cuffs",
    "done_work_on_the_cuffs_is_kept",
-   "pose_with_tied_hands_exists"
+   "pose_with_tied_hands_exists",
+   "circle_has_a_picture_for_every_notch"
   ],
   "save_return_sanity": [
    "pose_recovery_is_loaded"

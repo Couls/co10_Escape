@@ -167,6 +167,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	_player setVariable ["AT_Revive_isUnconscious", false, true];
 	["custody_jailhouse", "done_work_on_the_cuffs_is_kept", ((_state get "custody") get "loosened") == 20] call _assert;
 	["custody_jailhouse", "pose_with_tied_hands_exists", (call EOT_fnc_findCuffPose) != "", call EOT_fnc_findCuffPose] call _assert;
+	["custody_jailhouse", "circle_has_a_picture_for_every_notch", fileExists ([0] call EOT_fnc_circleTexture) && {fileExists ([EOT_cuffNotches] call EOT_fnc_circleTexture)}] call _assert;
 	["save_return_sanity", "pose_recovery_is_loaded", !isNil "EOT_fnc_recoverPose"] call _assert;
 
 	// --- Locality and secrets ---
