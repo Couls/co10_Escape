@@ -1,6 +1,12 @@
 /* The check before anybody is taken away, the questions, and what happens to a prisoner from one second
    to the next. Server only. */
 
+// What the player is heard to say when he picks an answer
+EOT_answerLines = createHashMapFromArray [
+	["explain", ["I'm on my way home. I don't want any trouble.", "I work on a farm near here.", "I'm visiting my family. Is something wrong?", "I got lost. I'm just looking for the road."]],
+	["silence", ["...", "I have nothing to say.", "(You look away and say nothing.)"]]
+];
+
 // --- Rule without side effects ---
 // Evidence always means arrest. Silence alone is a risk, an explanation is not
 EOT_fnc_judgeCheck = {
@@ -45,6 +51,7 @@ EOT_fnc_startIdCheck = {
 		["guard", _guard],
 		["phase", "CHECK"],
 		["startedAt", time],
+		["decideAt", time + EOT_answerPatience],
 		["evidence", [_player, _guard, _state] call EOT_fnc_collectEvidence],
 		["separatedSince", -1],
 		["downSince", -1],
@@ -57,18 +64,23 @@ EOT_fnc_startIdCheck = {
 	[_player, _guard, "What are you doing here? Who are you?"] call EOT_fnc_sayToPlayer;
 };
 
-// The answer only counts while the guard sees who gives it. Shouting through a wall does not help
+/* The answer only counts while the guard sees who gives it. Shouting through a wall does not help. The
+   player sees his own words first, and the guard thinks about them for a moment. */
 EOT_fnc_requestAnswer = {
 	params [["_player", objNull, [objNull]], ["_answer", "", [""]]];
 	if !([_player, "answer"] call EOT_fnc_acceptRequest) exitWith {};
 	private _custody = ([_player] call EOT_fnc_playerState) get "custody";
-	private _isQuestioned = (_custody getOrDefault ["phase", ""]) == "CHECK" && {_answer in ["explain", "silence"]};
+	private _isQuestioned = (_custody getOrDefault ["phase", ""]) == "CHECK" && {_answer in EOT_answerLines} && {!("answer" in _custody)};
 	if (!_isQuestioned) exitWith {};
 	private _guard = _custody get "guard";
 	if !([_guard, _player] call EOT_fnc_hasSightline) exitWith {
 		[_player, _guard, "Come out where I can see you!"] call EOT_fnc_sayToPlayer;
 	};
-	[_player, _answer] call EOT_fnc_endIdCheck;
+	_custody set ["answer", _answer];
+	_custody set ["decideAt", time + EOT_answerPause];
+	// Takes the two answers out of the menu
+	_player setVariable ["EOT_custody", "ANSWERED", true];
+	[_player, "EOT_fnc_showCaption", ["You", selectRandom (EOT_answerLines get _answer), false]] call EOT_fnc_sendToPlayer;
 };
 
 EOT_fnc_endIdCheck = {
@@ -207,8 +219,8 @@ EOT_fnc_updatePrisoner = {
 				[_player] call EOT_fnc_endCustody;
 				[_player, _guard] spawn EOT_fnc_startRunner;
 			};
-			if (time > (_custody get "startedAt") + 20) then {
-				[_player, "silence"] call EOT_fnc_endIdCheck;
+			if (time > (_custody get "decideAt")) then {
+				[_player, _custody getOrDefault ["answer", "silence"]] call EOT_fnc_endIdCheck;
 			};
 		};
 		case "JAILED": {
