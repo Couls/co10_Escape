@@ -80,7 +80,7 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--install", action="store_true")
     ap.add_argument("--dir", action="store_true")
-    ap.add_argument("--test", nargs="?", const="all", choices=["all", "fight"])
+    ap.add_argument("--test", nargs="?", const="all", choices=["all", "fight", "host"])
     args = ap.parse_args()
     base, mods, islands, duo = load_configs()
     out = ROOT / "Build"
@@ -94,6 +94,9 @@ def main():
             shutil.copytree(ROOT / "Tests", folder / "Tests")
             with open(folder / "init.sqf", "a") as f:
                 f.write(f'\nDUO_T_phase = "{args.test}";\ncall compile preprocessFileLineNumbers "Tests\\duo_test.sqf";\n')
+            if args.test == "host":      # go straight from the host's lobby into the game
+                with open(folder / "description.ext", "a") as f:
+                    f.write("\nskipLobby = 1;\n")
         pbo = out / (folder.name + ".pbo")
         pack(folder, pbo)
         print(f"{pbo.name}  {pbo.stat().st_size / 1e6:.1f} MB")

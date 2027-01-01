@@ -15,4 +15,4 @@ addMissionEventHandler ["ScriptError", {
 }];
 DUO_T_show = { hintSilent ((((DUO_T_errors + DUO_T_log) select [((count DUO_T_errors + count DUO_T_log) - 9) max 0, 9]) joinString "\n") select [0, 1400]) };
 DUO_T_note = { DUO_T_log pushBack format ["T%1|%2", round time, _this]; call DUO_T_show; call DUO_T_save };
-[] spawn compile preprocessFileLineNumbers "Tests\scenario.sqf";
+[] spawn compile preprocessFileLineNumbers (["Tests\scenario.sqf", "Tests\host.sqf"] select (DUO_T_phase == "host"));

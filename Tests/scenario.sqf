@@ -5,6 +5,21 @@ sleep 3;
 player allowDamage false;
 { if (_x != player) then { deleteVehicle _x } } forEach units group player;
 
+// Which mods are really loaded, and does every class name in the mission exist in them?
+(format ["mods ace=%1 cba=%2 rhs=%3 usaf=%4 gref=%5 saf=%6 medical=%7", isClass (configFile >> "CfgPatches" >> "ace_main"), isClass (configFile >> "CfgPatches" >> "cba_main"), isClass (configFile >> "CfgPatches" >> "rhs_main"), isClass (configFile >> "CfgPatches" >> "rhsusf_main"), isClass (configFile >> "CfgPatches" >> "rhsgref_main"), isClass (configFile >> "CfgPatches" >> "rhssaf_main"), missionNamespace getVariable ["ace_medical_enabled", "?"]]) call DUO_T_note;
+private _bad = [];
+private _seen = 0;
+private _walk = {
+	params ["_name", "_value"];
+	if (_value isEqualType []) exitWith { { [_name, _x] call _walk } forEach _value };
+	if (!(_value isEqualType "") || {!("_" in _value)} || {" " in _value} || {"\\" in _value} || {"." in _value}) exitWith {};
+	_seen = _seen + 1;
+	if ((["CfgVehicles", "CfgWeapons", "CfgMagazines", "CfgGlasses", "CfgAmmo"] findIf {isClass (configFile >> _x >> _value)}) == -1) then { _bad pushBackUnique format ["%1:%2", _name select [8], _value] };
+};
+{ if ((toLower _x) find "a3e_arr_" == 0) then { [_x, missionNamespace getVariable _x] call _walk } } forEach allVariables missionNamespace;
+(format ["names checked=%1 missing=%2", _seen, count _bad]) call DUO_T_note;
+for "_i" from 0 to (count _bad - 1) step 8 do { (format ["missing %1", (_bad select [_i, 8]) joinString " "]) call DUO_T_note };
+
 // Out of the prison, onto open ground, with one enemy squad 350 m away and another 700 m away
 A3E_EscapeHasStarted = true;
 private _pos = [getPosATL player, 600, 1500, 5, 0, 0.2] call BIS_fnc_findSafePos;
@@ -27,11 +42,23 @@ DUO_T_shots = 0;
 (format ["squads %1, skill aim=%2 general=%3", DUO_T_squads apply {count units _x}, leader _a skill "aimingAccuracy", leader _a skill "general"]) call DUO_T_note;
 
 if (DUO_T_phase != "fight") then {
-// Loudness of real weapons, to check the hearing ranges
+// Loudness of every gun the mission can hand out, to check the hearing ranges
+private _ammos = createHashMap;
 {
-	private _l = getNumber (configFile >> "CfgAmmo" >> _x >> "audibleFire");
-	(format ["ammo %1 loud=%2 range=%3", _x, _l, round ((_l * DUO_hearingFactor) max 40 min 1400)]) call DUO_T_note;
-} forEach ["B_9x21_Ball", "B_556x45_Ball", "B_65x39_Caseless", "B_762x51_Ball", "B_408_Ball", "B_9x39_Ball_F", "rhs_ammo_545x39_7N10_Ball", "rhs_ammo_9x39mm_SP5", "rhs_ammo_762x54R_7N1_Ball"];
+	{
+		if (_x isEqualType [] && {(_x param [0, ""]) isEqualType ""} && {isClass (configFile >> "CfgWeapons" >> (_x param [0, ""]) >> "WeaponSlotsInfo")}) then {
+			private _mag = (compatibleMagazines (_x # 0)) param [0, ""];
+			private _a = getText (configFile >> "CfgMagazines" >> _mag >> "ammo");
+			if (_a != "") then { _ammos set [_a, _x # 0] };
+		};
+	} forEach _x;
+} forEach [a3e_arr_PrisonBackpackWeapons, a3e_arr_CivilianCarWeapons, a3e_arr_AmmoDepotBasicWeapons, a3e_arr_AmmoDepotSpecialWeapons, a3e_arr_CrashSiteWeapons];
+private _ranges = [];
+{ _ranges pushBack [getNumber (configFile >> "CfgAmmo" >> _x >> "audibleFire"), _x, _y] } forEach _ammos;
+_ranges sort true;
+for "_i" from 0 to (count _ranges - 1) step 6 do {
+	((_ranges select [_i, 6]) apply {format ["ammo %1 (%2) loud=%3 range=%4", _x # 1, _x # 2, _x # 0, round (((_x # 0) * DUO_hearingFactor) max 40 min 1400)]} joinString "; ") call DUO_T_note;
+};
 (format ["suppressor coef=%1", getNumber (configFile >> "CfgWeapons" >> "muzzle_snds_H" >> "ItemInfo" >> "AmmoCoef" >> "audibleFire")]) call DUO_T_note;
 
 };
@@ -102,10 +129,31 @@ private _near = [DUO_T_squads select {!isNull _x && {count units _x > 0}}, [], {
 private _g = _near # 0;
 private _p = player getPos [140, 90];
 { _x setPosATL (_p getPos [random 8, random 360]); _x setDir (_x getDir player); _x doWatch player } forEach units _g;
+// The squad is already walking to an old search point 500 m the other way: it must drop that and fight
+[_p getPos [500, 90], 60, "SOUND"] call DUO_fnc_report;
+_g setVariable ["DUO_role", "TRACK"];
+_g setVariable ["DUO_contact", (DUO_contacts select (count DUO_contacts - 1)) get "id"];
+_g setVariable ["DUO_orderTime", -1];
+[_g, [_g] call DUO_fnc_fit] call DUO_fnc_hunt;
+private _from = getPosATL leader _g;
+(format ["orders before contact: %1 m away, %2", round ((waypointPosition [_g, 1]) distance2D leader _g), waypointType [_g, 1]]) call DUO_T_note;
 _g reveal [player, 4];
-for "_i" from 1 to 9 do { sleep 5; "fight" call _state };
+DUO_T_fps = [];
+for "_i" from 1 to 9 do { sleep 5; DUO_T_fps pushBack diag_fps; "fight" call _state };
+(format ["held=%1 m from where the fight began, waypoint=%2, resume=%3", round ((leader _g) distance2D _from), waypointType [_g, 1], _g getVariable ["DUO_resume", false]]) call DUO_T_note;
+(format ["fps lowest=%1 average=%2 scripts=%3", round selectMin DUO_T_fps, round ((DUO_T_fps call BIS_fnc_arithmeticMean)), diag_activeScripts]) call DUO_T_note;
 { if (_forEachIndex > 1) then { _x setDamage 1 } } forEach units _g;
 _g setVariable ["DUO_nextTactic", 0];
 for "_i" from 1 to 5 do { sleep 8; "beaten" call _state };
+// 4. Going down with ACE: the mission must wait for help, not end at once
+if (isClass (configFile >> "CfgPatches" >> "ace_medical")) then {
+	{ if (side group _x in DUO_enemySides && {_x distance2D player < 1500}) then { deleteVehicle _x } } forEach allUnits;
+	player allowDamage true;
+	[player, true, 20, true] call ace_medical_fnc_setUnconscious;
+	sleep 6;
+	(format ["down: unconscious=%1 state=%2 alive=%3 ended=%4", player getVariable ["ACE_isUnconscious", false], lifeState player, alive player, missionNamespace getVariable ["a3e_var_Escape_MissionComplete", "?"]]) call DUO_T_note;
+	sleep 18;
+	(format ["later: unconscious=%1 state=%2 alive=%3", player getVariable ["ACE_isUnconscious", false], lifeState player, alive player]) call DUO_T_note;
+};
 "scenario finished" call DUO_T_note;
 call DUO_T_save;
