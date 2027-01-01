@@ -1,69 +1,72 @@
-/* The commander: decides how much effort the players are worth and hands out roles.
+/* The commander decides how much effort the players are worth and hands out roles.
    It only knows what was reported, never where the players really are. */
-private _now = time;
-DUO_contacts = DUO_contacts select {(_now - (_x get "time")) < DUO_contactLifetime};
-DUO_bodies = DUO_bodies select {!isNull (_x # 0) && {(_now - (_x # 1)) < 900}};
-if (_now - DUO_lastReport > DUO_alertHold) then { DUO_alert = (DUO_alert - 10 * DUO_alertDecay) max 0 };
+private _currentTime = time;
 
-private _wanted = {DUO_alert >= _x} count DUO_alertSteps;
-private _groups = call DUO_fnc_groups;
-private _hunters = _groups select {(_x getVariable ["DUO_role", ""]) != ""};
+DUO_contacts = DUO_contacts select {
+	(_currentTime - (_x get "time")) < DUO_contactLifetime
+};
+DUO_bodies = DUO_bodies select {
+	_x params ["_body", "_timeOfDeath"];
+	!isNull _body && {(_currentTime - _timeOfDeath) < 900}
+};
+if ((_currentTime - DUO_lastReport) > DUO_alertHold) then {
+	DUO_alert = (DUO_alert - 10 * DUO_alertDecay) max 0;
+};
 
-// Stand down when the trail is cold
-if (DUO_contacts isEqualTo [] || {_wanted == 0}) exitWith {
-	{ [_x] call DUO_fnc_release } forEach _hunters;
+private _wantedHunterCount = {DUO_alert >= _x} count DUO_alertSteps;
+private _enemyGroups = call DUO_fnc_enemyGroups;
+private _hunters = _enemyGroups select {
+	(_x getVariable ["DUO_role", ""]) != ""
+};
+
+private _isTrailCold = DUO_contacts isEqualTo [] || {_wantedHunterCount == 0};
+if (_isTrailCold) exitWith {
+	{
+		[_x] call DUO_fnc_returnToPatrol;
+	} forEach _hunters;
 };
 
 DUO_contacts = [DUO_contacts, [], {_x get "time"}, "DESCEND"] call BIS_fnc_sortBy;
-private _ids = DUO_contacts apply {_x get "id"};
+private _activeContactIds = DUO_contacts apply {
+	_x get "id"
+};
 {
-	if !((_x getVariable ["DUO_contact", -1]) in _ids) then { [_x] call DUO_fnc_release };
+	private _huntedContactId = _x getVariable ["DUO_contact", -1];
+	if !(_huntedContactId in _activeContactIds) then {
+		[_x] call DUO_fnc_returnToPatrol;
+	};
 } forEach _hunters;
-_hunters = _hunters select {(_x getVariable ["DUO_role", ""]) != ""};
-if (count _hunters >= _wanted) exitWith {};
-
-private _contact = DUO_contacts # 0;
-([_contact] call DUO_fnc_estimate) params ["_centre", "_radius"];
-
-private _free = _groups select {
-	(_x getVariable ["DUO_role", ""]) == ""
-	&& {_now > (_x getVariable ["DUO_fallBackUntil", 0])}
-	&& {count ([_x] call DUO_fnc_fit) >= 2}
-	&& {
-		private _home = _x getVariable ["a3e_homeMarker", "noMarker"];
-		private _gap = (leader _x) distance2D _centre;
-		if (_home == "noMarker") then { _gap < DUO_recruitRange } else {
-			// A garrison helps nearby but never empties its post
-			private _size = selectMax (getMarkerSize _home);
-			((getMarkerPos _home) distance2D _centre) < (_size + DUO_zoneReach)
-			&& {
-				{(_x getVariable ["a3e_homeMarker", ""]) == _home && {(_x getVariable ["DUO_role", ""]) == ""}} count _groups > 1
-			}
-		}
-	}
+_hunters = _hunters select {
+	(_x getVariable ["DUO_role", ""]) != ""
 };
-_free = [_free, [], {(leader _x) distance2D _centre}, "ASCEND"] call BIS_fnc_sortBy;
+if (count _hunters >= _wantedHunterCount) exitWith {};
 
-if (_free isNotEqualTo []) exitWith {
-	// Fill the roles in order of value: follow the trail, cut it off, then sweep the flank
-	private _taken = _hunters apply {_x getVariable ["DUO_role", ""]};
-	private _role = (["TRACK", "CUTOFF", "SWEEP"] - _taken) param [0, "SWEEP"];
-	private _grp = _free # 0;
-	_grp setVariable ["DUO_role", _role];
-	_grp setVariable ["DUO_contact", _contact get "id"];
-	_grp setVariable ["DUO_arrived", 0];
-	_grp setVariable ["DUO_moveUntil", 0];
-	_grp setVariable ["DUO_phase", 0];
-	[_grp, "HUNT"] call A3E_fnc_SetTaskState;
+private _latestContact = DUO_contacts # 0;
+([_latestContact] call DUO_fnc_estimatePlayerPosition) params ["_searchCentre"];
+
+private _candidates = [_enemyGroups, _searchCentre] call DUO_fnc_findHunterCandidates;
+if (_candidates isNotEqualTo []) exitWith {
+	// Roles in order of value: follow the trail, cut it off, then sweep the other side
+	private _takenRoles = _hunters apply {
+		_x getVariable ["DUO_role", ""]
+	};
+	private _nextRole = (["TRACK", "CUTOFF", "SWEEP"] - _takenRoles) param [0, "SWEEP"];
+
+	private _recruit = _candidates # 0;
+	_recruit setVariable ["DUO_role", _nextRole];
+	_recruit setVariable ["DUO_contact", _latestContact get "id"];
+	_recruit setVariable ["DUO_arrived", 0];
+	_recruit setVariable ["DUO_moveUntil", 0];
+	[_recruit, "HUNT"] call A3E_fnc_SetTaskState;
 };
 
-// Nobody left nearby: one fresh squad, but only for a confirmed, recent sighting
-if (_wanted >= 2 && {_now > DUO_nextQRF} && {(_contact get "source") == "SIGHT"} && {_now - (_contact get "time") < 120}) then {
-	DUO_nextQRF = _now + DUO_qrfCooldown;
-	private _pos = [1000, 1400, "ROAD"] call A3E_fnc_GetCircularSpawnPos;
-	if (count _pos == 3) then {
-		private _grp = [_pos, A3E_VAR_Side_Opfor, 4] call A3E_fnc_spawnPatrol;
-		A3E_AmbientAIGroups = (missionNamespace getVariable ["A3E_AmbientAIGroups", []]) + [_grp];
-		[_grp] call A3E_fnc_Patrol;
+private _isConfirmedSighting = (_latestContact get "source") == "SIGHT" && {(_currentTime - (_latestContact get "time")) < 120};
+if (_wantedHunterCount >= 2 && {_isConfirmedSighting} && {_currentTime > DUO_nextReinforcement}) then {
+	DUO_nextReinforcement = _currentTime + DUO_reinforcementCooldown;
+	private _spawnPosition = [1000, 1400, "ROAD"] call A3E_fnc_GetCircularSpawnPos;
+	if (count _spawnPosition == 3) then {
+		private _reinforcements = [_spawnPosition, A3E_VAR_Side_Opfor, 4] call A3E_fnc_spawnPatrol;
+		A3E_AmbientAIGroups = (missionNamespace getVariable ["A3E_AmbientAIGroups", []]) + [_reinforcements];
+		[_reinforcements] call A3E_fnc_Patrol;
 	};
 };

@@ -1,5 +1,6 @@
-/* Undo everything a retreat or flank switched off, so men fight normally again. */
-params ["_grp", "_men"];
+/* Undoes everything a retreat or a flanking run switched off. */
+params ["_group", "_soldiers"];
+
 {
 	_x enableAI "AUTOCOMBAT";
 	_x enableAI "TARGET";
@@ -8,6 +9,6 @@ params ["_grp", "_men"];
 	_x setUnitCombatMode "YELLOW";
 	_x setUnitPos "AUTO";
 	_x doWatch objNull;
-} forEach _men;
-_grp enableAttack true;
-_grp setCombatMode "YELLOW";
+} forEach _soldiers;
+_group enableAttack true;
+_group setCombatMode "YELLOW";

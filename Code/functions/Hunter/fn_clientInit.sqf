@@ -16,7 +16,7 @@ DUO_fnc_reportExplosion = {
 	};
 
 	if (isNull _projectile) then {
-		[_lastPosition, DUO_explosionHearingRange] remoteExecCall ["DUO_fnc_heard", 2];
+		[_lastPosition, DUO_explosionHearingRange] remoteExecCall ["DUO_fnc_reactToNoise", 2];
 	};
 };
 
@@ -34,7 +34,7 @@ DUO_fnc_onFired = {
 
 	private _muzzleDevice = (_shooter weaponAccessories _muzzle) param [0, ""];
 	private _hearingRange = [_weapon, _ammo, _muzzleDevice] call DUO_fnc_hearingRange;
-	[getPosATL _shooter, _hearingRange] remoteExecCall ["DUO_fnc_heard", 2];
+	[getPosATL _shooter, _hearingRange] remoteExecCall ["DUO_fnc_reactToNoise", 2];
 };
 
 player addEventHandler ["FiredMan", {call DUO_fnc_onFired}];

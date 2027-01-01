@@ -21,7 +21,7 @@ DUO_alertSteps = [6, 35, 70];          // alert needed for one, two and three hu
 // --- Hunting --------------------------------------------------------------------------
 DUO_recruitRange = 1300;               // roaming groups answer a call within this distance
 DUO_zoneReach = 350;                   // garrison groups only leave their area by this much
-DUO_qrfCooldown = 600;                 // seconds between reinforcement groups
+DUO_reinforcementCooldown = 600;       // seconds between reinforcement groups
 DUO_ambushTime = [70, 110, 160];       // how long a cut-off group lies in wait
 
 // --- Hearing --------------------------------------------------------------------------

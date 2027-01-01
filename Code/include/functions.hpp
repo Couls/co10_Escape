@@ -273,28 +273,36 @@ class CfgFunctions
 	{
 		class Hunter
 		{
+			class ableSoldiers {};
+			class canSpawnPatrol {};
+			class checkForBodies {};
+			class chooseSearchPosition {};
 			class clientInit {};
-			class command {};
-			class cover {};
-			class estimate {};
+			class countNearbyEnemies {};
+			class enemyGroups {};
+			class estimatePlayerPosition {};
 			class fallBack {};
 			class fight {};
-			class fit {};
-			class groups {};
-			class heard {};
+			class findCover {};
+			class findHunterCandidates {};
+			class findKnownPlayer {};
+			class flank {};
 			class hearingRange {};
 			class hunt {};
 			class init {};
-			class maySpawn {};
-			class nearby {};
-			class rally {};
+			class reactToNoise {};
 			class regroup {};
-			class release {};
-			class report {};
-			class searchCell {};
-			class skill {};
-			class smoke {};
-			class think {};
+			class reportContact {};
+			class restoreNormalBehaviour {};
+			class resumeOrders {};
+			class returnToPatrol {};
+			class setSoldierSkill {};
+			class shoutForHelp {};
+			class splitForFlanking {};
+			class takeFightingPosition {};
+			class throwSmoke {};
+			class updateCommander {};
+			class updateGroup {};
 		};
 	};
 	class drn

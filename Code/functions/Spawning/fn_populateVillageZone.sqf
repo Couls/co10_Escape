@@ -38,9 +38,13 @@ private _patrolCount = ceil(_patrolsPerSqmSqrt * sqrt(_area))+round(_edgeSum2/10
 // at most two squads per village, and a quiet one when enough enemies are already near.
 if (!isNil "DUO_enabled") then {
 	_patrolCount = _patrolCount min 2;
-	private _near = call DUO_fnc_nearby;
-	if (_near > DUO_maxInfantry * 0.6) then { _patrolCount = 1 };
-	if (_near > DUO_maxInfantry) then { _patrolCount = selectRandom [0, 0, 1] };
+	private _nearbyEnemies = call DUO_fnc_countNearbyEnemies;
+	if (_nearbyEnemies > DUO_maxInfantry * 0.6) then {
+		_patrolCount = 1;
+	};
+	if (_nearbyEnemies > DUO_maxInfantry) then {
+		_patrolCount = selectRandom [0, 0, 1];
+	};
 };
 private _groups = [];
 

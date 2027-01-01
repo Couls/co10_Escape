@@ -1,56 +1,83 @@
-/* Movement of a hunting group that has no eyes on the players.
+/* Movement of a hunting group that cannot see the players.
    TRACK follows the trail, CUTOFF gets ahead and waits, SWEEP clears the other side. */
-params ["_grp", "_fit"];
-private _id = _grp getVariable ["DUO_contact", -1];
-private _index = DUO_contacts findIf {(_x get "id") == _id};
-if (_index < 0) exitWith {};
-private _contact = DUO_contacts # _index;
-([_contact] call DUO_fnc_estimate) params ["_centre", "_radius"];
-private _lead = leader _grp;
-private _role = _grp getVariable "DUO_role";
+params ["_group", "_ableSoldiers"];
 
-// A fresh sighting overrides whatever they were doing
-private _fresh = (_contact get "time") > (_grp getVariable ["DUO_orderTime", -1]);
-private _arrived = (_grp getVariable ["DUO_arrived", 0]) > 0;
-if (!_fresh && {!_arrived} && {time < (_grp getVariable ["DUO_moveUntil", 0])}) exitWith {};
+private _contactId = _group getVariable ["DUO_contact", -1];
+private _contactIndex = DUO_contacts findIf {(_x get "id") == _contactId};
+if (_contactIndex < 0) exitWith {};
 
-private _dest = [];
-private _wait = [4, 8, 14];            // short halts to listen between bounds
-private _speed = "NORMAL";
-private _mode = "AWARE";
+private _contact = DUO_contacts # _contactIndex;
+([_contact] call DUO_fnc_estimatePlayerPosition) params ["_searchCentre", "_searchRadius"];
+private _leader = leader _group;
+private _role = _group getVariable "DUO_role";
+
+private _isFreshReport = (_contact get "time") > (_group getVariable ["DUO_orderTime", -1]);
+private _hasArrived = (_group getVariable ["DUO_arrived", 0]) > 0;
+private _isStillMoving = !_hasArrived && {time < (_group getVariable ["DUO_moveUntil", 0])};
+if (_isStillMoving && {!_isFreshReport}) exitWith {};
+
+private _isAmbushOver = _role == "CUTOFF" && {_hasArrived} && {!_isFreshReport};
+if (_isAmbushOver) then {
+	_role = "SWEEP";
+	_group setVariable ["DUO_role", _role];
+};
+
+private _destination = [];
+private _waitAtDestination = [4, 8, 14];
+private _speedMode = "NORMAL";
 private _formation = "WEDGE";
 
 if (_role == "CUTOFF") then {
-	if (_arrived && {!_fresh}) exitWith {
-		_role = "SWEEP";               // the ambush came up empty, so push back along the trail
-		_grp setVariable ["DUO_role", _role];
+	private _velocity = _contact get "velocity";
+	private _playerHeading = _leader getDir _searchCentre;
+	if (vectorMagnitude _velocity > 0.5) then {
+		_playerHeading = (_velocity # 0) atan2 (_velocity # 1);
 	};
-	private _vel = _contact get "vel";
-	private _dir = if (vectorMagnitude _vel > 0.5) then { (_vel # 0) atan2 (_vel # 1) } else { _lead getDir _centre };
-	private _ahead = _centre getPos [(_radius * 0.6 + 250) min 550, _dir + selectRandom [-25, 0, 25]];
-	_dest = [_ahead, 90] call DUO_fnc_cover;
-	_wait = DUO_ambushTime;
-	_speed = "FULL";
-};
-
-if (_role != "CUTOFF") then {
-	_dest = [_contact, _centre, _radius, _role, _lead] call DUO_fnc_searchCell;
-	private _gap = _lead distance2D _centre;
-	if (_gap > (_radius + 350)) then { _speed = "FULL" };
-	if (_gap < (_radius + 60)) then {
-		_speed = "LIMITED";            // careful once they are in the search area
+	private _distanceAhead = (_searchRadius * 0.6 + 250) min 550;
+	private _positionAhead = _searchCentre getPos [_distanceAhead, _playerHeading + selectRandom [-25, 0, 25]];
+	_destination = [_positionAhead, 90] call DUO_fnc_findCover;
+	_waitAtDestination = DUO_ambushTime;
+	_speedMode = "FULL";
+} else {
+	_destination = [_contact, _searchCentre, _searchRadius, _role, _leader] call DUO_fnc_chooseSearchPosition;
+	private _distanceToSearch = _leader distance2D _searchCentre;
+	if (_distanceToSearch > (_searchRadius + 350)) then {
+		_speedMode = "FULL";
+	};
+	if (_distanceToSearch < (_searchRadius + 60)) then {
+		_speedMode = "LIMITED";
 		_formation = selectRandom ["LINE", "WEDGE", "VEE"];
 	};
 };
-if (_dest isEqualTo [] || {surfaceIsWater _dest}) exitWith { _grp setVariable ["DUO_moveUntil", time + 10] };
 
-// At night a sweeping group without night vision has to use its lights, and gives itself away
-if (sunOrMoon < 0.4 && {_speed == "LIMITED"}) then { _grp enableGunLights "ForceOn" } else { _grp enableGunLights "AUTO" };
+private _hasValidDestination = _destination isNotEqualTo [] && {!surfaceIsWater _destination};
+if (!_hasValidDestination) exitWith {
+	_group setVariable ["DUO_moveUntil", time + 10];
+};
 
-{ _x doWatch objNull; _x enableAI "AUTOCOMBAT" } forEach _fit;
-_grp setVariable ["DUO_orderTime", time];
-_grp setVariable ["DUO_arrived", 0];
-_grp setVariable ["DUO_moveUntil", time + 45 + (_lead distance2D _dest) / (switch (_speed) do {case "FULL": {3}; case "NORMAL": {2}; default {1.2}})];
-private _wp = [_grp, _dest, "MOVE", _formation, _speed, _mode,
-	"if (isServer) then {(group this) setVariable ['DUO_arrived', time]};"] call A3E_fnc_move;
-_wp setWaypointTimeout _wait;
+// At night a searching group uses its lights, and gives itself away
+private _isSearchingAtNight = sunOrMoon < 0.4 && {_speedMode == "LIMITED"};
+if (_isSearchingAtNight) then {
+	_group enableGunLights "ForceOn";
+} else {
+	_group enableGunLights "AUTO";
+};
+
+{
+	_x doWatch objNull;
+	_x enableAI "AUTOCOMBAT";
+} forEach _ableSoldiers;
+
+private _metresPerSecond = switch (_speedMode) do {
+	case "FULL": {3};
+	case "NORMAL": {2};
+	default {1.2};
+};
+private _travelTime = (_leader distance2D _destination) / _metresPerSecond;
+_group setVariable ["DUO_orderTime", time];
+_group setVariable ["DUO_arrived", 0];
+_group setVariable ["DUO_moveUntil", time + 45 + _travelTime];
+
+private _onArrival = "if (isServer) then {(group this) setVariable ['DUO_arrived', time]};";
+private _waypoint = [_group, _destination, "MOVE", _formation, _speedMode, "AWARE", _onArrival] call A3E_fnc_move;
+_waypoint setWaypointTimeout _waitAtDestination;

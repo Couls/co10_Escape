@@ -23,7 +23,7 @@ _unit setskill ["aimingaccuracy", _AISkill];
 _unit setskill ["aimingshake", _AISkill]; 
 _unit setskill ["spottime", _AISkill];
 _unit setskill ["commanding", _AISkill];
-[_unit] call DUO_fnc_skill;
+[_unit] call DUO_fnc_setSoldierSkill;
 
 
 _unit removeItem "FirstAidKit";

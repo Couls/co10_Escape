@@ -1,0 +1,72 @@
+/* Sends the flankers round the side that hides them best, and not the side used last time. */
+params ["_group", "_flankers", "_enemyPosition"];
+
+private _leader = leader _group;
+private _enemyDistance = _leader distance2D _enemyPosition;
+private _directionToGroup = _enemyPosition getDir _leader;
+private _flankingDistance = ((_enemyDistance * 0.6) max 45) min 130;
+private _lastSide = _group getVariable ["DUO_side", selectRandom [-1, 1]];
+
+private _routes = [-_lastSide, _lastSide] apply {
+	private _side = _x;
+	private _flankDirection = _directionToGroup + _side * (65 + random 35);
+	private _position = [_enemyPosition getPos [_flankingDistance, _flankDirection], 35, _enemyPosition] call DUO_fnc_findCover;
+	private _isHidden = terrainIntersect [_enemyPosition vectorAdd [0, 0, 1.6], _position vectorAdd [0, 0, 1]];
+	[_isHidden, _position, _side]
+};
+_routes params ["_otherSideRoute", "_lastSideRoute"];
+private _chosenRoute = _otherSideRoute;
+if ((_lastSideRoute # 0) && {!(_otherSideRoute # 0)}) then {
+	_chosenRoute = _lastSideRoute;
+};
+
+_chosenRoute params ["", "_flankPosition", "_chosenSide"];
+if (surfaceIsWater _flankPosition) exitWith {};
+_group setVariable ["DUO_side", _chosenSide];
+
+if (_enemyDistance < 250 && {random 1 < 0.5}) then {
+	[_flankers # 0, _enemyPosition] call DUO_fnc_throwSmoke;
+};
+
+// Arma's soldiers stop to shoot whenever they have a target, so flankers run blind first
+// and fight once they are round the side
+_group enableAttack false;
+{
+	_x disableAI "AUTOCOMBAT";
+	_x disableAI "TARGET";
+	_x disableAI "AUTOTARGET";
+	_x disableAI "SUPPRESSION";
+	_x setCombatBehaviour "AWARE";
+	_x setUnitCombatMode "BLUE";
+	_x setUnitPos "UP";
+	_x forceSpeed -1;
+	_x doWatch objNull;
+	_x doMove (_flankPosition getPos [2 + random 7, random 360]);
+} forEach _flankers;
+
+private _runTime = ((((_flankers # 0) distance2D _flankPosition) / 4) + 10) max 25 min 75;
+_group setVariable ["DUO_nextTactic", time + _runTime + 8];
+_group setVariable ["DUO_flankers", _flankers];
+
+[_group, _flankers, _flankPosition, _enemyPosition, _runTime] spawn {
+	params ["_group", "_flankers", "_flankPosition", "_enemyPosition", "_runTime"];
+	private _giveUpAt = time + _runTime;
+	waitUntil {
+		sleep 1;
+		private _flankerStillRunning = _flankers findIf {
+			alive _x && {(_x distance2D _flankPosition) > 15}
+		};
+		time > _giveUpAt || {_flankerStillRunning < 0}
+	};
+	if (isNull _group || {(_group getVariable ["DUO_fallBackUntil", 0]) > 0}) exitWith {};
+
+	private _survivors = _flankers select {
+		alive _x
+	};
+	[_group, _survivors] call DUO_fnc_restoreNormalBehaviour;
+	{
+		_x setCombatBehaviour "COMBAT";
+		_x doWatch _enemyPosition;
+	} forEach _survivors;
+	_group setCombatMode "RED";
+};
