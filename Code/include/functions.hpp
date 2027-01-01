@@ -157,6 +157,8 @@ class CfgFunctions
 		};
 		class Spawning
 		{
+			class removeDistantGroups {};
+			class maintainRoamingGroups {};
 			//class initPatrolZone {};
 			class initVillages {};
 			//class activatePatrolZone {};
