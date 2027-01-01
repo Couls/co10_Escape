@@ -76,8 +76,13 @@ EOT_fnc_changeGuard = {
 	sleep EOT_handoverTime;
 	if ([_log get "envelopes", count (_jail get "evidence")] call EOT_fnc_isLogWrong) then {
 		_log set ["envelopes", count (_jail get "evidence")];
-		[_jail get "position"] call EOT_fnc_raiseHeat;
-		["LOCAL", _newGuard, "There is an envelope missing in the locker. Who had the last shift?"] call EOT_fnc_transmit;
+		["LOCAL", _newGuard, "There is an envelope missing in the locker. Who had the last shift?", createHashMapFromArray [
+			["position", [_jail get "position"] call EOT_fnc_quantizePosition],
+			["onSent", {
+				params ["_transmission"];
+				["underworld", _transmission] call EOT_fnc_adaptDistrict;
+			}]
+		]] call EOT_fnc_transmit;
 	};
 	{
 		if (alive _x) then {

@@ -19,6 +19,7 @@ EOT_fnc_moveCargo = {
 	{
 		_to addBackpackCargoGlobal [_x, _bagCounts # _forEachIndex];
 	} forEach _bags;
+	[_to, _from getVariable ["EOT_storedChannels", []]] call EOT_fnc_storeChannels;
 	[_from] call EOT_fnc_emptyCargo;
 };
 
@@ -28,6 +29,7 @@ EOT_fnc_emptyCargo = {
 	clearMagazineCargoGlobal _container;
 	clearItemCargoGlobal _container;
 	clearBackpackCargoGlobal _container;
+	_container setVariable ["EOT_storedChannels", nil];
 };
 
 /* Where the things go at the arrest: into the locker if the jailhouse is next door, and into a pile at his
@@ -82,9 +84,10 @@ EOT_fnc_reportLostTransport = {
 	if (alive _guard && {lifeState _guard != "INCAPACITATED"}) then {
 		private _call = ["LOCAL", _guard, format ["Our transport was stopped %1. We need another vehicle and some men.", [_place] call EOT_fnc_describePlace], createHashMapFromArray [
 			["position", _place],
+			["jailPosition", _jailPosition],
 			["onSent", {
 				params ["_transmission"];
-				[_transmission get "position"] call EOT_fnc_raiseHeat;
+				["jailhouse", _transmission, _transmission get "jailPosition"] call EOT_fnc_adaptDistrict;
 				["MISSED", _transmission get "position", 0, 150, 600, createHashMapFromArray [["side", _transmission get "side"]]] call EOT_fnc_raiseAlert;
 			}]
 		]] call EOT_fnc_transmit;

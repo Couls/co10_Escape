@@ -11,8 +11,6 @@ EOT_fnc_createNets = {
 			["id", _x],
 			["name", "Army net"],
 			["channel", _channel],
-			["lastCarrier", -1e6],
-			["lastSpeaker", [0, 0, 0]],
 			["lastShiftAt", -1e6],
 			["shiftAt", -1],
 			["nextChannel", -1],
@@ -131,17 +129,22 @@ EOT_fnc_updateNets = {
 		[_net] call EOT_fnc_sendShiftWarning;
 	};
 	if (time < _shiftAt) exitWith {};
-	private _oldChannel = _net get "channel";
-	private _newChannel = _net get "nextChannel";
-	{
-		_x set ["channel", _newChannel];
-	} forEach (values (EOT_radio get "nets"));
+	[EOT_radio get "nets", values EOT_players, _net get "nextChannel"] call EOT_fnc_changeChannel;
 	_net set ["lastShiftAt", time];
 	_net set ["shiftAt", -1];
 	EOT_radio set ["spoofs", createHashMap];
+};
+
+// The radios of the players stay where they are, and hear nothing there any more
+EOT_fnc_changeChannel = {
+	params ["_nets", "_playerStates", "_newChannel"];
+	private _oldChannel = (_nets get "SECTOR") get "channel";
+	{
+		_x set ["channel", _newChannel];
+	} forEach (values _nets);
 	{
 		_x set ["knownChannels", (_x get "knownChannels") - [_oldChannel]];
-	} forEach (values EOT_players);
+	} forEach _playerStates;
 };
 
 // A warning goes out at once: it has to arrive before the change. Who hears it clearly knows the new channel
@@ -149,7 +152,6 @@ EOT_fnc_sendShiftWarning = {
 	params ["_net"];
 	private _callIndex = (EOT_radio get "callIndex") + 1;
 	EOT_radio set ["callIndex", _callIndex];
-	_net set ["lastCarrier", time];
 	private _warning = createHashMapFromArray [
 		["net", _net get "id"],
 		["speaker", objNull],

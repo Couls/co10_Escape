@@ -1,8 +1,10 @@
 ---
-status: accepted
+status: accepted, amended 2027-01-01
 ---
 
 # Event-Driven Radio & Comms Interception (`Radio` Domain)
+
+> **Amended 2027-01-01.** The three nets with channels of their own, `Scan` and rediscovery by scanning are superseded. See [the amendment](#amendment-2027-01-01-one-channel-no-scan-recovery-by-a-stolen-radio) at the end. It wins wherever the text below says otherwise.
 
 Escape 2.0 consolidates the salvaged `Code/EOT` radio core (formerly 23 micro-files coupled to `fn_act.sqf`/`fn_dispatch.sqf` and an unbounded event log) into **5 cohesive server/client files** under the `Radio` `CfgFunctions` subclass (`Code/EOT/Radio/`). All enemy radio traffic is **event-driven and fact-based**, flowing through the `EOT_memory` seam (ADR-0003) with `lambs_main_radioDisabled = true` so `LAMBS_ESCAPE` cannot bypass transmission delays, uplink checks, or player interception. Scanning never auto-retunes the player's receiver, and frequency changes happen only through warned, earned **Net Shifts**—including when a player's radio is confiscated in custody.
 
@@ -70,3 +72,25 @@ All five files own their bounded loop and RPCs outside `fn_act.sqf`/`fn_dispatch
 - Closes the remaining ADR-0001 follow-up seam between `Radio`, `EOT_memory` (ADR-0003), `SearchLeader`, and `LAMBS_ESCAPE`.
 - Makes custody capture materially dangerous to a whole squad (confiscated radio triggers a warned **Net Shift** unless the captor is interrupted within `~8 s`), directly linking Custody, Radio, and Rescue-Triggered Breakout.
 - Preserves the exact verification gates in ADR-0002: `EOT_receiverClick` volume, `reception_0..5.jpg` readability, live transcript display lifetime, bottom guard captions + shout cue, and `Ctrl+scroll` / shortcut responsiveness must all pass Tier 2 (`HOSTED-HUMAN`) before being claimed verified.
+
+## Amendment 2027-01-01: One Channel, No Scan, Recovery by a Stolen Radio
+
+Ruling of the owner after playtests, specified in issue #65. Three channels hid most of the traffic from the players, and `Scan` made a **Net Shift** nearly free.
+
+### What replaces section 2
+
+- **One channel for the whole army.** Units, posts, patrols, headquarters and support share it, and a **Net Shift** moves all of them together. `LOCAL`, `SECTOR` and `OPS` remain in the code only as names for how a call travels: from man to man for 3.5 km without a mast, or through the relay masts. Blind spots, weak signals near a lost mast and the **DF Bearing** still depend on the masts.
+- **No `Scan`.** The action, its key (`Ctrl+Shift+R`), its button and its request are gone. Nothing tells a player the number of a channel that he does not have, or that there is one.
+- **A radio remembers.** A soldier's handset keeps the channel that was in use when he died. The set of an army vehicle keeps the one from the moment it was first taken. A handset that a player puts down, or that is taken from him at an arrest, keeps the one he had it on. Somebody who is only knocked out still has the channel of today.
+- **After a Net Shift** an old radio hears nothing. The way back is a **Fresh Radio** from a body, a stolen army vehicle or a dealer. The warning on the old channel stays, and whoever hears it clearly still learns the new one: that is earned by listening.
+- **`[NEW CHANNEL]`.** When a player opens the inventory of a body, a pile or a box, the server answers whether the radio in it has the channel in use that he lacks. Then the row is tinted and labelled. A radio from before the last change is not marked, even if the player never had its channel, because it is as dead as his own.
+
+### What the players' machines may know
+
+The channel of a body stays on the server until somebody has the radio in his hand. The answer to an opened inventory is a yes or a no, for a place within 6 m. For a soldier who is on his feet the server answers nothing. Nothing is broadcast.
+
+### Consequences
+
+- Arma's inventory belongs to the engine, which refills its lists. The label is therefore set again on every mouse event of that window, by class name (`lbData`), as CBA does for renamed items. Two radios in one pile share a row, so the mark means that at least one of them is fresh.
+- Sections 1, 3 and 4 stay valid, except for scanning in the list of controls: what is left is tuning, the mode and the log.
+- Clock rotation, warnings, the cooldown and `lambs_main_radioDisabled` are unchanged, and nothing is replayed to somebody who joins late.

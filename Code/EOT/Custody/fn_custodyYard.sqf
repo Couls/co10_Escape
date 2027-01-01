@@ -74,7 +74,7 @@ EOT_fnc_updateStay = {
 		true
 	};
 	private _jail = _custody get "jail";
-	private _mayGoOut = [[] call EOT_fnc_isDaylight, [_jail get "position"] call EOT_fnc_isPostAlert, _custody getOrDefault ["isStrict", false]] call EOT_fnc_mayUseYard;
+	private _mayGoOut = [[] call EOT_fnc_isDaylight, [_jail get "position", "jailhouse"] call EOT_fnc_isPostAlert, _custody getOrDefault ["isStrict", false]] call EOT_fnc_mayUseYard;
 	if (_mayGoOut && {([_jail] call EOT_fnc_yardOf) isNotEqualTo []}) exitWith {
 		[_player, _custody] call EOT_fnc_goToYard;
 		true
@@ -445,7 +445,7 @@ EOT_fnc_updateYard = {
 		[_player, _custody, _isArmed] call EOT_fnc_leaveYard;
 	};
 	[_player, _custody] call EOT_fnc_watchWork;
-	private _isStillAllowed = [[] call EOT_fnc_isDaylight, [_jail get "position"] call EOT_fnc_isPostAlert, _custody getOrDefault ["isStrict", false]] call EOT_fnc_mayUseYard;
+	private _isStillAllowed = [[] call EOT_fnc_isDaylight, [_jail get "position", "jailhouse"] call EOT_fnc_isPostAlert, _custody getOrDefault ["isStrict", false]] call EOT_fnc_mayUseYard;
 	private _hasGuard = [_custody get "guard", _player] call EOT_fnc_isGuardPresent;
 	if (!_isStillAllowed && _hasGuard) then {
 		[_player, _custody] call EOT_fnc_goToCell;
@@ -471,7 +471,6 @@ EOT_fnc_leaveYard = {
 		_state set ["slippedFrom", _jail get "position"];
 		[_player, "Nobody has seen you go. They will miss you when somebody does."] call EOT_fnc_informPlayer;
 	};
-	[_jail get "position"] call EOT_fnc_raiseHeat;
 	[_player, _witnesses # 0] spawn EOT_fnc_startRunner;
 	[_jail get "position", [_player] call EOT_fnc_readLook] call EOT_fnc_reportBreakout;
 };
@@ -826,7 +825,13 @@ EOT_fnc_reportKnockout = {
 		["position", _position],
 		["onSent", {
 			params ["_transmission"];
-			[_transmission get "position"] call EOT_fnc_raiseHeat;
+			// At a jailhouse it makes that one careful, and anywhere else the patrols
+			private _jail = [_transmission get "position"] call EOT_fnc_jailNear;
+			if (count _jail > 0) then {
+				["jailhouse", _transmission, _jail get "position"] call EOT_fnc_adaptDistrict;
+			} else {
+				["covertMil", _transmission] call EOT_fnc_adaptDistrict;
+			};
 			["MISSED", _transmission get "position", 0, 200, 600, createHashMapFromArray [["side", _transmission get "side"]]] call EOT_fnc_raiseAlert;
 		}]
 	]] call EOT_fnc_transmit;

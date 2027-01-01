@@ -15,9 +15,10 @@ EOT_fnc_pushIn = {
 };
 
 // --- Alert ---
+// While prisoners are missed close by, or when the district has learned to look out for this kind of trouble
 EOT_fnc_isPostAlert = {
-	params ["_position"];
-	[_position, time] call EOT_fnc_isNearMissingCheck || {([_position] call EOT_fnc_districtHeat) >= 2}
+	params ["_position", "_category", ["_side", A3E_VAR_Side_Ind]];
+	[_position, time] call EOT_fnc_isNearMissingCheck || {([_category, _position, _side] call EOT_fnc_adaptationLevel) >= 2}
 };
 
 EOT_fnc_isFaceKnown = {
@@ -70,7 +71,7 @@ EOT_fnc_searchSuspect = {
 	if (_custody getOrDefault ["isSearched", false]) exitWith {
 		false
 	};
-	if !([getPosATL _player] call EOT_fnc_isPostAlert) exitWith {
+	if !([getPosATL _player, "loudCiv", side group _guard] call EOT_fnc_isPostAlert) exitWith {
 		_custody set ["isSearched", true];
 		false
 	};
@@ -103,12 +104,13 @@ EOT_fnc_askSerial = {
 	["LOCAL", _guard, _text, createHashMapFromArray [
 		["player", _player],
 		["number", _number],
+		["position", [getPosATL _guard] call EOT_fnc_quantizePosition],
 		["onSent", {
 			params ["_transmission"];
-			[_transmission get "player", _transmission get "number"] spawn {
-				params ["_player", "_number"];
+			[_transmission] spawn {
+				params ["_transmission"];
 				sleep ([8, 14] call EOT_fnc_randomBetween);
-				[_player, _number] call EOT_fnc_answerSerialTruly;
+				[_transmission] call EOT_fnc_answerSerialTruly;
 			};
 		}],
 		["onCancelled", {
@@ -135,13 +137,19 @@ EOT_fnc_answerSerial = {
 
 // The registry itself. When somebody else has answered before, a bad number still makes trouble
 EOT_fnc_answerSerialTruly = {
-	params ["_player", "_number"];
+	params ["_question"];
+	private _player = _question get "player";
+	private _number = _question get "number";
 	private _state = [_player] call EOT_fnc_playerState;
 	private _check = _state get "serialCheck";
 	private _paper = _check getOrDefault ["paper", _state getOrDefault ["clearedPaper", createHashMap]];
 	if (count _paper == 0) exitWith {};
 	private _isGood = [_paper, time] call EOT_fnc_isSerialGood;
-	if ([_player, _number, _isGood, true] call EOT_fnc_answerSerial) exitWith {};
+	if ([_player, _number, _isGood, true] call EOT_fnc_answerSerial) exitWith {
+		if (!_isGood) then {
+			["covertCiv", _question] call EOT_fnc_adaptDistrict;
+		};
+	};
 	if (!_isGood) then {
 		private _position = [getPosATL (_state getOrDefault ["clearedBy", _player])] call EOT_fnc_quantizePosition;
 		["LOCAL", objNull, format ["Number %1 is not in our books. Who cleared that?", _paper get "serial"], createHashMapFromArray [
@@ -149,7 +157,7 @@ EOT_fnc_answerSerialTruly = {
 			["position", _position],
 			["onSent", {
 				params ["_transmission"];
-				[_transmission get "position"] call EOT_fnc_raiseHeat;
+				["covertCiv", _transmission] call EOT_fnc_adaptDistrict;
 				[true] call EOT_fnc_requestShift;
 			}]
 		]] call EOT_fnc_transmit;
@@ -163,7 +171,7 @@ EOT_fnc_checkPapers = {
 	private _guard = _custody get "guard";
 	private _papers = [_player] call EOT_fnc_shownPapers;
 	private _position = getPosATL _player;
-	private _isAlert = [_position] call EOT_fnc_isPostAlert;
+	private _isAlert = [_position, "covertCiv", side group _guard] call EOT_fnc_isPostAlert;
 	([_papers, ["ID"], [_guard, _player] call EOT_fnc_isFaceKnown, _isAlert, time, ""] call EOT_fnc_judgePapers) params ["_verdict", "_reason"];
 	switch (_verdict) do {
 		case "PASS": {

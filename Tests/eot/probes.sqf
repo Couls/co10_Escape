@@ -90,6 +90,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	sleep 3;
 	_guard setDamage 1;
 	sleep 8;
+	private _oldBody = _guard;
 	["disguise_challenge_runner", "killing_the_speaker_stops_the_report", (_report get "status") == "CANCELLED", _report get "status"] call _assert;
 	["disguise_challenge_runner", "nobody_acts_on_a_stopped_report", count (EOT_memory get "alerts") == _alertCount] call _assert;
 	_guard = [_ground getPos [30, 90]] call _spawnGuard;
@@ -97,6 +98,10 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _oldChannel = ((EOT_radio get "nets") get "OPS") get "channel";
 	["disguise_challenge_runner", "everybody_is_on_one_channel", count (((values (EOT_radio get "nets")) apply {_x get "channel"}) arrayIntersect [_oldChannel]) == 1] call _assert;
 	["disguise_challenge_runner", "captured_radio_shifts_the_net", [{(((EOT_radio get "nets") get "OPS") get "channel") != _oldChannel}, 40] call _waitFor] call _assert;
+	private _armyChannel = call EOT_fnc_armyChannel;
+	["disguise_challenge_runner", "nobody_can_look_for_the_new_channel", isNil "EOT_fnc_requestScan" && {count ([_oldChannel] call EOT_fnc_netOnChannel) == 0}] call _assert;
+	["disguise_challenge_runner", "living_soldier_gives_no_channel_away", ([_guard] call EOT_fnc_channelsIn) isEqualTo []] call _assert;
+	["disguise_challenge_runner", "radio_of_an_old_body_is_dead", [_oldBody] call EOT_fnc_holdsRadio && {!([[_oldBody] call EOT_fnc_channelsIn, [], _armyChannel] call EOT_fnc_isFreshRadio)}, [_oldBody] call EOT_fnc_channelsIn] call _assert;
 	[group _guard, _ground getPos [60, 180], _ground] call EOT_fnc_callOutFlank;
 	private _calls = (EOT_radio get "transmitting") select {_x getOrDefault ["isShout", false]};
 	["disguise_challenge_runner", "squad_calls_out_its_flank", _calls findIf {"south" in (_x get "text")} >= 0, _calls apply {_x get "text"}] call _assert;
@@ -104,12 +109,42 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["disguise_challenge_runner", "witness_remembers_a_face", _witness isNotEqualTo createHashMap && {count (EOT_memory get "witnesses") > 0}] call _assert;
 	_guard setDamage 1;
 	["disguise_challenge_runner", "memory_dies_with_the_witness", [{(_guard getVariable ["EOT_witnessId", ""]) != "" && {!((_guard getVariable "EOT_witnessId") in (EOT_memory get "witnesses"))}}, 5] call _waitFor] call _assert;
+	["disguise_challenge_runner", "radio_of_a_new_body_is_fresh", [_guard] call EOT_fnc_holdsRadio && {[[_guard] call EOT_fnc_channelsIn, [_oldChannel], _armyChannel] call EOT_fnc_isFreshRadio}, [_guard] call EOT_fnc_channelsIn] call _assert;
+	private _radioPile = createVehicle ["GroundWeaponHolder", _ground getPos [3, 90], [], 0, "CAN_COLLIDE"];
+	_radioPile addItemCargoGlobal ["ItemRadio", 1];
+	[_radioPile, [_armyChannel]] call EOT_fnc_storeChannels;
+	["disguise_challenge_runner", "dropped_radio_keeps_its_channel", [_radioPile] call EOT_fnc_holdsRadio && {([_radioPile] call EOT_fnc_channelsIn) isEqualTo [_armyChannel]}] call _assert;
+	deleteVehicle _radioPile;
 	[0, "AB-123", "a car", "stolen", [0, 0, 0], 0, 60, time] call EOT_fnc_rememberVehicle;
 	["disguise_challenge_runner", "wanted_vehicle_is_forgotten_in_time", [0, "AB-123", time] call EOT_fnc_isVehicleWanted && {!([0, "AB-123", time + 61] call EOT_fnc_isVehicleWanted)}] call _assert;
 	for "_number" from 1 to 20 do {
 		["SIGHTING", [_number * 500, 0, 0], 0, 50, 60] call EOT_fnc_raiseAlert;
 	};
 	["disguise_challenge_runner", "alerts_have_a_limit", count (EOT_memory get "alerts") == EOT_maxAlerts] call _assert;
+
+	// --- What a district learns. Nobody lives in this corner of the map ---
+	private _levelsAt = {
+		params ["_place"];
+		EOT_adaptationCategories apply {
+			[_x, _place] call EOT_fnc_adaptationLevel
+		}
+	};
+	private _reportAll = {
+		params ["_isBase", "_categories"];
+		{
+			["LOCAL", objNull, "Test.", createHashMapFromArray [["isBase", _isBase], ["duration", 1], ["position", [200, 200, 0]], ["category", _x], ["onSent", {params ["_transmission"]; [_transmission get "category", _transmission] call EOT_fnc_adaptDistrict}]]] call EOT_fnc_transmit;
+		} forEach _categories;
+		sleep 4;
+	};
+	// Without a speaker and a base station the report breaks off
+	[false, EOT_adaptationCategories] call _reportAll;
+	["district_adaptation", "report_that_fails_teaches_nothing", ([[200, 200, 0]] call _levelsAt) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0], [[200, 200, 0]] call _levelsAt] call _assert;
+	[true, ["fuel"]] call _reportAll;
+	["district_adaptation", "report_moves_one_category", ([[200, 200, 0]] call _levelsAt) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0], [[200, 200, 0]] call _levelsAt] call _assert;
+	[true, EOT_adaptationCategories] call _reportAll;
+	["district_adaptation", "every_category_can_be_reported", ([[200, 200, 0]] call _levelsAt) isEqualTo [1, 1, 1, 1, 1, 1, 1, 1], [[200, 200, 0]] call _levelsAt] call _assert;
+	["district_adaptation", "next_district_learns_nothing", ([[200 + EOT_districtSize, 200, 0]] call _levelsAt) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0]] call _assert;
+	EOT_memory set ["districtAdaptation", createHashMap];
 
 	_guard = [_ground getPos [20, 0]] call _spawnGuard;
 	_player addWeaponGlobal "arifle_MX_F";
