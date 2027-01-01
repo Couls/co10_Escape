@@ -61,10 +61,9 @@ EOT_fnc_startIdCheck = {
 		["isWorking", false]
 	]];
 	_player setVariable ["EOT_custody", "CHECK", true];
-	if (!isNull objectParent _player) then {
-		[_player] remoteExec ["moveOut", _player];
-	};
-	[_player, _guard, "What are you doing here? Who are you?"] call EOT_fnc_sayToPlayer;
+	private _question = ["What are you doing here? Who are you?", "Out of the vehicle! Who are you, and where are you going?"] select (!isNull objectParent _player);
+	[_player, _guard] call EOT_fnc_pullOut;
+	[_player, _guard, _question] call EOT_fnc_sayToPlayer;
 };
 
 /* The answer only counts while the guard sees who gives it. Shouting through a wall does not help. The

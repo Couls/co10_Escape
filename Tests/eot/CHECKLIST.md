@@ -7,7 +7,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 **Menu and keys**
 - [ ] Every entry appears in the ordinary action menu, without holding Ctrl, and shows its key.
 - [ ] Raise hands: menu, Ctrl+H, and Ctrl+E during a challenge. Answers: [1] and [2].
-      Neither works in a vehicle. Stopped while driving, there is enough time to get out and raise them.
+      In a vehicle that stands still it works too: the guard walks to your door, without stopping and starting, and pulls you
+      out. Try a car, a truck and the seat on the far side, and a car parked against a wall.
 - [ ] Hold actions show their icon and key, fill up while you hold it, and break off when you let go: changing clothes,
       working on the cuffs, the terminal, and a call for pickup by radio. The last one also from a driver's seat.
 

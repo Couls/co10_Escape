@@ -74,9 +74,7 @@ EOT_fnc_arrest = {
 	_state set ["isSurrendering", false];
 	_state set ["isSlipping", false];
 	_player setVariable ["EOT_custody", "ESCORT", true];
-	if (!isNull objectParent _player) then {
-		[_player] remoteExec ["moveOut", _player];
-	};
+	[_player, _guard] call EOT_fnc_pullOut;
 	[_player, _guard, format ["You are under arrest. This one %1.", _reason], true] call EOT_fnc_sayToPlayer;
 	[_guard, _player, "arrested you"] call EOT_fnc_promoteWitness;
 	([_player, _custody, _jail] call EOT_fnc_startManifest) params ["_container", "_envelopes"];

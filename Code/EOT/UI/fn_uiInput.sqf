@@ -16,11 +16,17 @@ EOT_fnc_initInput = {
 		(findDisplay 46) displayAddEventHandler ["KeyDown", {call EOT_fnc_onKeyDown}];
 	};
 	player addEventHandler ["GetOutMan", {
-		[] spawn EOT_fnc_recoverPose;
+		// Who gets out with his hands up keeps them up
+		if (call EOT_fnc_areHandsUp && {(player getVariable ["EOT_custody", ""]) == ""}) then {
+			player action ["SwitchWeapon", player, player, 100];
+			player playActionNow "Surrender";
+		} else {
+			[] spawn EOT_fnc_recoverPose;
+		};
 	}];
 	player addEventHandler ["GetInMan", {
 		params ["", "", "_vehicle"];
-		// Nobody sits in a vehicle with raised hands
+		// Getting in takes both hands
 		if (call EOT_fnc_areHandsUp) then {
 			EOT_hasHandsUp = false;
 			[player, false] remoteExecCall ["EOT_fnc_requestHands", 2];
@@ -111,6 +117,15 @@ EOT_fnc_areHandsUp = {
 EOT_fnc_toggleHands = {
 	EOT_hasHandsUp = !(call EOT_fnc_areHandsUp);
 	[player, EOT_hasHandsUp] remoteExecCall ["EOT_fnc_requestHands", 2];
+	private _vehicle = objectParent player;
+	if (!isNull _vehicle) exitWith {
+		// There is no pose for it in a seat. The engine is off, and the guard comes to the door
+		if (EOT_hasHandsUp && {driver _vehicle == player}) then {
+			_vehicle engineOn false;
+		};
+		private _note = ["Hands down.", "Your hands are up. Stay in the seat and wait for the guard."] select EOT_hasHandsUp;
+		[_note] call EOT_fnc_inform;
+	};
 	if (EOT_hasHandsUp) then {
 		player action ["SwitchWeapon", player, player, 100];
 		player playActionNow "Surrender";
