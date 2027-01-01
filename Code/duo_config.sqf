@@ -7,7 +7,8 @@ DUO_scalingRange = [2, 10];
 DUO_scaledSettings = [
 	// Name                          2 players  10 players
 	["A3E_MaxAmbientAIGroups",       6,         12],     // roaming squads
-	["A3E_MaxMilitaryTrafficGroups", 2,         4],      // military vehicles on the roads
+	["A3E_MaxMilitaryTrafficGroups", 3,         5],      // military vehicles on the roads
+	["A3E_MaxCivilianCommutersGroups", 9,       14],     // civilian cars on the roads
 	["DUO_maxInfantry",              36,        90],     // no roaming squad spawns above this many enemies within 2 km
 	["DUO_quietAfterFight",          240,       60],     // seconds without new roaming squads after a fight
 	["DUO_armorGrace",               1200,      600],    // seconds before armour may roam if nobody carries a launcher
