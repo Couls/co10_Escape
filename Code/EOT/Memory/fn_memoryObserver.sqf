@@ -38,6 +38,9 @@ EOT_fnc_observePlayers = {
 		private _isFree = (_x getVariable ["EOT_custody", ""]) == "" && {!([_x] call EOT_fnc_isDown)};
 		if (_isFree) then {
 			[_x] call EOT_fnc_observePlayer;
+		} else {
+			// What guards or a respawn do to his clothes is no disguise
+			([_x] call EOT_fnc_playerState) set ["look", [_x] call EOT_fnc_readLook];
 		};
 	} forEach (call A3E_fnc_GetPlayers);
 };
@@ -54,11 +57,14 @@ EOT_fnc_observePlayer = {
 	{
 		[_x, _player, _state, _look] call EOT_fnc_linkOutfits;
 	} forEach _witnesses;
+	[_player, _state, _look, _witnesses] call EOT_fnc_watchClothes;
 
 	private _vehicle = objectParent _player;
 	private _isInMilitaryVehicle = !isNull _vehicle && {(getNumber (configOf _vehicle >> "side")) in [0, 1, 2]};
 	private _looksHarmless = [_player] call EOT_fnc_isDisguised && {!_isInMilitaryVehicle};
-	private _isHostile = !_looksHarmless || {time < (_state get "hostileUntil")};
+	private _isHostile = !_looksHarmless
+		|| {time < (_state get "hostileUntil")}
+		|| {[_player, _state get "id", _witnesses] call EOT_fnc_isMissedInPrison};
 	// Somebody who has slipped out of a cell is missed once a guard sees him
 	if (_state getOrDefault ["isSlipping", false]) then {
 		if (_witnesses isEqualTo []) then {

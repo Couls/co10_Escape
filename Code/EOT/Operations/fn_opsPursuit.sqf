@@ -205,7 +205,7 @@ EOT_fnc_sendRammer = {
 	private _giveUpAt = time + 420;
 	while {alive _driver && {canMove _vehicle} && {time < _giveUpAt} && {time < _lastSeenAt + 180}} do {
 		sleep 2;
-		private _target = [_vehicle] call EOT_fnc_findFugitive;
+		private _target = [_vehicle, _headquarters get "id"] call EOT_fnc_findFugitive;
 		if (!isNull _target) then {
 			// He follows what he sees, and calls it in now and then
 			_lastSeenAt = time;
@@ -223,12 +223,14 @@ EOT_fnc_sendRammer = {
 	[[_vehicle] + units _group, 120] spawn EOT_fnc_cleanUpLater;
 };
 
-// A player in a vehicle whom the crew can really see
+// A player in a vehicle whom the crew can really see. Who looks harmless is only chased in a wanted vehicle
 EOT_fnc_findFugitive = {
-	params ["_vehicle"];
+	params ["_vehicle", "_headquarters"];
 	private _players = (call A3E_fnc_GetPlayers) select {
 		private _ride = objectParent _x;
-		!isNull _ride && {driver _ride == _x} && {(_ride distance _vehicle) < 400} && {[driver _vehicle, _x] call EOT_fnc_hasSightline}
+		!isNull _ride && {driver _ride == _x} && {(_ride distance _vehicle) < 400}
+		&& {!captive _x || {[_headquarters, [_ride] call EOT_fnc_vehicleKey, time] call EOT_fnc_isVehicleWanted}}
+		&& {[driver _vehicle, _x] call EOT_fnc_hasSightline}
 	};
 	_players param [0, objNull]
 };

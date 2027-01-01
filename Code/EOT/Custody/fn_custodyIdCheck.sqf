@@ -25,8 +25,8 @@ EOT_fnc_judgeCheck = {
 EOT_fnc_collectEvidence = {
 	params ["_player", "_guard", "_state"];
 	private _evidence = [];
-	if !([uniform _player] call EOT_fnc_isCivilianUniform) then {
-		_evidence pushBack "wears a uniform";
+	if (([_player] call EOT_fnc_readArmour) isNotEqualTo ["", ""]) then {
+		_evidence pushBack "wears armour";
 	};
 	if (weapons _player isNotEqualTo []) then {
 		_evidence pushBack "carries a weapon";
@@ -35,7 +35,8 @@ EOT_fnc_collectEvidence = {
 	if ([_headquarters, [_player] call EOT_fnc_readLook, getPosATL _player, time] call EOT_fnc_isLookWanted) then {
 		_evidence pushBack "fits a description";
 	};
-	if ([_guard, _state get "id"] call EOT_fnc_doesWitnessKnow) then {
+	private _isRecognised = [_guard, _state get "id"] call EOT_fnc_doesWitnessKnow || {[_guard, _state get "id"] call EOT_fnc_knowsPrisoner};
+	if (_isRecognised) then {
 		_evidence pushBack "was recognised";
 	};
 	private _vehicleKey = _state get "vehicleKey";

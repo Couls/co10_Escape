@@ -20,7 +20,8 @@ if(A3E_Param_RevealMarkers == 0 || A3E_Debug) then {
 			_trigger = createTrigger["EmptyDetector", _markerPosition, false];
 			_trigger setTriggerInterval 5;
 			_trigger setTriggerArea[200, 200, 0, false];
-			_trigger setTriggerActivation[A3E_VAR_Side_Blufor_Str, "PRESENT", false];
+			// Escape Duo: players who look harmless are captive, and Arma counts captives as civilians
+			_trigger setTriggerActivation["ANYPLAYER", "PRESENT", false];
 			_activation = format["[%1,true] spawn A3E_fnc_UpdateLocationMarker;",str _marker];
 			_trigger setTriggerStatements["this",_activation ,""];
 		};

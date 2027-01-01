@@ -53,6 +53,8 @@ for "_guardNumber" from 1 to _guardCount do {
 	private _group = _guardGroups # (count _guardGroups - 1);
 	private _guard = _group createUnit [selectRandom a3e_arr_Escape_StartPositionGuardTypes, _position, [], 0, "FORM"];
 	_guard setUnitRank "CAPTAIN";
+	// Escape Duo: these guards know the faces of the prisoners, who wear no uniform to tell them by
+	_guard setVariable ["EOT_postId", "PRISON"];
 	[_guard] call _takeEquipment;
 };
 {

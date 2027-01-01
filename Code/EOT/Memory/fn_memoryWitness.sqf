@@ -78,6 +78,23 @@ EOT_fnc_doesWitnessKnow = {
 	_playerId in (_witness getOrDefault ["knownPlayers", []])
 };
 
+// The guards around the cell of the start have seen everybody in it
+EOT_fnc_knowsPrisoner = {
+	params ["_guard", "_playerId"];
+	private _postId = [_guard] call EOT_fnc_postOf;
+	_postId == "PRISON" && {!([_postId, _playerId, time] call EOT_fnc_isClearedAtPost)}
+};
+
+// Who walks about inside may pass as harmless. Outside, they see that one of their prisoners is leaving
+EOT_fnc_isMissedInPrison = {
+	params ["_player", "_playerId", "_witnesses"];
+	(_player distance A3E_StartPos) > EOT_prisonRadius && {
+		_witnesses findIf {
+			(_x distance _player) < EOT_challengeDistance && {[_x, _playerId] call EOT_fnc_knowsPrisoner}
+		} >= 0
+	}
+};
+
 EOT_fnc_guardName = {
 	params ["_guard"];
 	private _witness = (EOT_memory get "witnesses") getOrDefault [_guard getVariable ["EOT_witnessId", ""], createHashMap];

@@ -313,6 +313,8 @@ EOT_fnc_reportStop = {
    on him, keeps it quiet. Without a look he cannot say who it was. */
 EOT_fnc_phoneIn = {
 	params ["_caller", "_position", "_text", "_look", ["_details", createHashMap]];
+	// His car is not removed before he has told what he saw
+	(group _caller) setVariable ["EOT_callsUntil", time + (EOT_driverCallDelay # 1) + 60];
 	sleep (EOT_driverCallDelay call EOT_fnc_randomBetween);
 	private _canCall = alive _caller && {lifeState _caller != "INCAPACITATED"} && {!([_caller] call EOT_fnc_isUnderControl)};
 	if (!_canCall) exitWith {};

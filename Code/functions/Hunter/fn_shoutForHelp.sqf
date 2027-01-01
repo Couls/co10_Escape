@@ -11,8 +11,11 @@ private _squadsInEarshot = ([_friendlySides] call DUO_fnc_enemyGroups) select {
 {
 	[_x, _enemy] spawn {
 		params ["_squad", "_enemy"];
+		private _shoutedAt = time;
 		sleep (3 + random 4);
-		if (isNull _squad || {!alive _enemy}) exitWith {};
+		// Escape Duo: nobody can point at somebody who has shaken them off by changing clothes since
+		private _isLost = captive _enemy || {(_enemy getVariable ["EOT_changedAt", -1]) > _shoutedAt};
+		if (isNull _squad || {!alive _enemy} || {_isLost}) exitWith {};
 
 		if ((behaviour leader _squad) in ["CARELESS", "SAFE"]) then {
 			_squad setBehaviour "AWARE";

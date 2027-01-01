@@ -41,7 +41,7 @@ _Avoid_: Countdown timer, mission clock
 ### Disguise & Pressure
 
 **Disguise**:
-Civilian clothing acquired in the world that lowers a player's profile without making them invisible to scrutiny, checks, or recognition.
+An appearance without body armour, a helmet, or a visible weapon that lowers a player's profile, whatever the uniform, without making them invisible to scrutiny, checks, or recognition. Changing it unseen makes pursuers lose the player, while headquarters keeps looking for the old outfit.
 _Avoid_: Stealth cloak, safe outfit
 
 **Missing-Prisoner Check**:

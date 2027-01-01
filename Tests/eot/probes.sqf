@@ -42,7 +42,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// --- Start-up ---
 	["core_boot", "escape_systems_ready", _isReady] call _assert;
 	["core_boot", "roaming_systems_registered", (A3E_CronProcesses apply {_x # 0}) arrayIntersect ["A3E_fnc_RoadBlocks", "A3E_fnc_AmbientPatrols", "A3E_fnc_MilitaryTraffic"] isEqualTo ["A3E_fnc_RoadBlocks", "A3E_fnc_AmbientPatrols", "A3E_fnc_MilitaryTraffic"]] call _assert;
-	["core_boot", "no_civilian_clothes_in_prison", (nearestObjects [A3E_StartPos, ["ReammoBox_F", "WeaponHolder"], 12]) findIf {([_x, _player] call EOT_fnc_civilianUniformIn) != ""} < 0] call _assert;
+	["core_boot", "no_civilian_clothes_in_prison", (nearestObjects [A3E_StartPos, ["ReammoBox_F", "WeaponHolder"], 12]) findIf {([_x, _player] call EOT_fnc_uniformIn) != ""} < 0] call _assert;
 	["core_boot", "deleted_payload_as_object", (_player call EOT_fnc_payloadEntity) isEqualTo _player] call _assert;
 	["core_boot", "deleted_payload_as_array", ([_player] call EOT_fnc_payloadEntity) isEqualTo _player] call _assert;
 	["core_boot", "lambs_radio_disabled", lambs_main_radioDisabled] call _assert;
@@ -79,6 +79,39 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["clothing_swap", "other_items_stay", (getItemCargo _pile) isEqualTo [["FirstAidKit"], [2]], getItemCargo _pile] call _assert;
 	_player forceAddUniform "U_C_Poloshirt_blue";
 	["clothing_swap", "west_soldier_wears_them", uniform _player == "U_C_Poloshirt_blue"] call _assert;
+	private _protections = ["V_PlateCarrier1_rgr", "V_TacVest_oli", "V_Chestrig_oli", "H_HelmetB", "H_Cap_blu"] apply {[_x] call EOT_fnc_protectionOf};
+	private _isArmoured = (_protections # 0) >= EOT_vestArmour && {(_protections # 1) >= EOT_vestArmour} && {(_protections # 3) >= EOT_helmetArmour};
+	["clothing_swap", "protection_comes_from_the_config", _isArmoured && {(_protections # 2) < EOT_vestArmour} && {(_protections # 4) < EOT_helmetArmour}, _protections] call _assert;
+	_pile addItemCargoGlobal ["U_I_CombatUniform", 1];
+	["clothing_swap", "army_uniform_is_found_as_well", ([_pile, _player] call EOT_fnc_uniformIn) == "U_I_CombatUniform"] call _assert;
+	removeVest _player;
+	removeHeadgear _player;
+	removeAllWeapons _player;
+	_player forceAddUniform "U_I_CombatUniform";
+	["clothing_swap", "uniform_without_armour_is_harmless", [_player] call EOT_fnc_isDisguised] call _assert;
+
+	// --- Shaking them off ---
+	private _changer = [_player] call EOT_fnc_playerState;
+	private _oldLook = ["U_C_Poloshirt_blue", "V_PlateCarrier1_rgr", ""];
+	["SIGHTING", getPosATL _player, 0, 50, 600, createHashMapFromArray [["look", _oldLook]]] call EOT_fnc_raiseAlert;
+	private _districtKey = [getPosATL _player, A3E_VAR_Side_Ind] call EOT_fnc_adaptationKey;
+	private _district = call EOT_fnc_createAdaptation;
+	[_district, "loudMil", time] call EOT_fnc_raiseCategory;
+	[_district, "fuel", time] call EOT_fnc_raiseCategory;
+	(EOT_memory get "districtAdaptation") set [_districtKey, _district];
+	_changer set ["look", _oldLook];
+	_changer set ["hostileUntil", time + 60];
+	[_player, _changer, [_player] call EOT_fnc_readLook, [_player]] call EOT_fnc_watchClothes;
+	["clothing_swap", "change_in_view_changes_nothing", (_changer get "hostileUntil") > time] call _assert;
+	_changer set ["look", _oldLook];
+	_changer deleteAt "watchedAt";
+	_changer deleteAt "usedLooks";
+	[_player, _changer, [_player] call EOT_fnc_readLook, []] call EOT_fnc_watchClothes;
+	["clothing_swap", "unseen_change_shakes_them_off", (_changer get "hostileUntil") < time] call _assert;
+	["clothing_swap", "headquarters_keeps_the_old_look", ([0, _oldLook, time] call EOT_fnc_alertsAbout) isNotEqualTo []] call _assert;
+	["clothing_swap", "district_calms_down_by_one", ((_district get "loudMil") get "level") == 0 && {((_district get "fuel") get "level") == 1}] call _assert;
+	EOT_memory set ["alerts", []];
+	EOT_memory set ["districtAdaptation", createHashMap];
 
 	// --- Radio reports and memory ---
 	private _guard = [_ground getPos [30, 0]] call _spawnGuard;
@@ -405,6 +438,53 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["rides", "beaten_civilian_lives", alive _civilian && {lifeState _civilian == "INCAPACITATED"} && {(missionNamespace getVariable ["A3E_Warcrime_Score", 0]) == _crimes}, lifeState _civilian] call _assert;
 	["rides", "beaten_civilian_wakes_up", [{lifeState _civilian != "INCAPACITATED"}, 40] call _waitFor, lifeState _civilian] call _assert;
 	deleteVehicle _civilian;
+
+	// --- Traffic on a side road ---
+	// Somebody waits beside a side road, and every car that comes past him is counted
+	private _sideRoads = [];
+	{
+		_sideRoads append ((_x nearRoads 400) select {
+			((getRoadInfo _x) # 0) in ["TRACK", "ROAD"] && {[_x] call EOT_fnc_isDrivable} && {count (roadsConnectedTo _x) == 2}
+		});
+	} forEach ([0, 60, 120, 180, 240, 300] apply {A3E_StartPos getPos [2000, _x]});
+	_sideRoads = _sideRoads call BIS_fnc_arrayShuffle;
+	private _plan = [];
+	private _sideRoad = objNull;
+	{
+		_player setPosATL (_x getPos [7, (_x getDir ((roadsConnectedTo _x) # 0)) + 90]);
+		_plan = [_x, 0, [_player]] call EOT_fnc_planPass;
+		if (_plan isNotEqualTo [] && {([getPosATL _player] call EOT_fnc_roadOf) == _x}) exitWith {
+			_sideRoad = _x;
+		};
+	} forEach (_sideRoads select [0, 60]);
+	["traffic", "side_road_has_a_route", !isNull _sideRoad, [count _sideRoads, count _plan]] call _assert;
+	diag_log format ["EOT_MEASURE|side road|%1|%2", getPosATL _player, _plan apply {[_x get "kind", _x get "width", round (_x get "travelled")]}];
+	private _planStart = diag_tickTime;
+	[_sideRoad, 0, [_player]] call EOT_fnc_planPass;
+	diag_log format ["EOT_MEASURE|seconds to plan one route|%1", diag_tickTime - _planStart];
+	_player setCaptive true;
+	_player setVariable ["EOT_custody", nil];
+	_player setVariable ["EOT_nextCarAt", 0];
+	private _knownCars = +EOT_passers;
+	["traffic", "car_is_sent", [{(EOT_passers - _knownCars) isNotEqualTo []}, 60] call _waitFor, count EOT_passers] call _assert;
+	private _newGroup = (EOT_passers - _knownCars) param [0, grpNull];
+	["traffic", "car_starts_far_away", !isNull _newGroup && {(leader _newGroup distance2D _player) > EOT_passStart # 0 - 50}, leader _newGroup distance2D _player] call _assert;
+	private _passedCars = [];
+	private _passedAt = [];
+	private _watchUntil = time + 300;
+	while {time < _watchUntil} do {
+		{
+			if (side group driver _x == civilian && {_passedCars pushBackUnique _x >= 0}) then {
+				_passedAt pushBack round (time - (_watchUntil - 300));
+			};
+		} forEach (_player nearEntities ["Car", 30]);
+		sleep 0.5;
+	};
+	diag_log format ["EOT_MEASURE|cars within 30 m of a side road in 300 s|%1|%2", _passedAt, _passedCars apply {typeOf _x}];
+	["traffic", "cars_pass_within_30_metres", count _passedCars >= 1, _passedAt] call _assert;
+	private _carCount = {!isNull objectParent leader _x} count (A3E_CivilianCommuterGroups + EOT_passers);
+	["traffic", "traffic_keeps_to_its_limit", _carCount <= A3E_MaxCivilianCommutersGroups, _carCount] call _assert;
+	_player setCaptive false;
 
 	// --- Guards who are knocked out, and things that travel with a prisoner ---
 	_player setPosATL _ground;

@@ -19,6 +19,12 @@
   "small_talk_is_dropped_when_busy",
   "polo_is_civilian",
   "combat_uniform_is_not_civilian",
+  "uniform_alone_alarms_nobody",
+  "armour_helmet_or_weapon_does",
+  "changing_unseen_shakes_them_off",
+  "changing_in_view_gains_nothing",
+  "changing_into_a_wanted_look_gains_nothing",
+  "nobody_hunted_has_nothing_to_gain",
   "plate_is_the_same_everywhere",
   "plate_differs_between_vehicles",
   "place_is_rounded",
@@ -159,6 +165,7 @@
   "suspect_in_a_car_is_described",
   "passenger_is_not_the_driver",
   "what_he_carries_is_mentioned",
+  "armour_and_helmet_are_mentioned",
   "patrol_car_comes_first",
   "nothing_else_comes_while_it_answers",
   "silence_brings_the_rest",
@@ -183,7 +190,9 @@
   "each_category_fades_by_itself",
   "everything_is_forgotten_in_the_end",
   "no_category_leaks_into_another",
-  "clothes_tell_the_loud_ones_apart",
+  "change_of_clothes_lowers_by_one_step",
+  "level_never_falls_below_nothing",
+  "armour_tells_the_loud_ones_apart",
   "attacker_nobody_saw_has_no_category",
   "station_is_about_fuel_and_a_shop_is_not",
   "cut_power_is_about_fuel_where_there_are_pumps",
@@ -246,7 +255,23 @@
   "calls_do_not_lock_out_a_report",
   "calls_go_on_when_no_report_waits",
   "own_radio_answers_first_and_always",
-  "empty_queue_shows_nothing"
+  "empty_queue_shows_nothing",
+  "a_third_of_the_cars_passes_players",
+  "cars_come_less_often_in_the_wild",
+  "no_car_without_a_road",
+  "who_waited_longest_gets_the_next_car",
+  "car_never_appears_in_sight",
+  "car_never_appears_close_by",
+  "car_goes_straight_on_at_a_crossing",
+  "track_goes_on_as_a_track",
+  "nobody_turns_round_at_a_dead_end",
+  "trucks_stay_on_wide_roads",
+  "route_keeps_its_end",
+  "driver_slows_down_for_people",
+  "driver_takes_a_track_slowly",
+  "way_is_measured_along_its_bends",
+  "car_that_has_passed_vanishes_unseen",
+  "car_on_its_way_to_players_stays"
  ],
  "probes": {
   "core_boot": [
@@ -275,7 +300,14 @@
   "clothing_swap": [
    "clothes_are_found",
    "other_items_stay",
-   "west_soldier_wears_them"
+   "west_soldier_wears_them",
+   "protection_comes_from_the_config",
+   "army_uniform_is_found_as_well",
+   "uniform_without_armour_is_harmless",
+   "change_in_view_changes_nothing",
+   "unseen_change_shakes_them_off",
+   "headquarters_keeps_the_old_look",
+   "district_calms_down_by_one"
   ],
   "disguise_challenge_runner": [
    "nobody_throws_while_he_speaks",
@@ -382,6 +414,13 @@
    "taxi_gets_there",
    "beaten_civilian_lives",
    "beaten_civilian_wakes_up"
+  ],
+  "traffic": [
+   "side_road_has_a_route",
+   "car_is_sent",
+   "car_starts_far_away",
+   "cars_pass_within_30_metres",
+   "traffic_keeps_to_its_limit"
   ],
   "contacts_custody": [
    "knocked_out_guard_lives",

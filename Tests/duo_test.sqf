@@ -54,6 +54,11 @@ private _script = switch (DUO_test_phase) do {
 	case "battles": {"Tests\battles.sqf"};
 	default {"Tests\scenario.sqf"};
 };
+// Players start in civilian clothes, in which nobody shoots at them. The scenarios are about fighting
+[] spawn {
+	waitUntil {sleep 0.5; player getVariable ["A3E_PlayerInitializedLocal", false]};
+	player addVest "V_PlateCarrier1_rgr";
+};
 [_script] spawn {
 	params ["_script"];
 	waitUntil {!isNil "DUO_enabled"};

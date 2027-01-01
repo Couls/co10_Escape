@@ -22,6 +22,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_economyRides,
 	EOT_fnc_economyBuses,
 	EOT_fnc_economyBrawls,
+	EOT_fnc_economyTraffic,
 	EOT_fnc_economyUnderworld,
 	EOT_fnc_papersPouch,
 	EOT_fnc_papersInspection,
