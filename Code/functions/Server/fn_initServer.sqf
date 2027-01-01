@@ -88,9 +88,8 @@ waitUntil {
 	call A3E_fnc_createMortarSites;
 	call A3E_fnc_createCrashSites;
 };
-call A3E_fnc_SearchLeaderInit;
-call A3E_fnc_PlayerDetection;
 call DUO_fnc_init;
+call A3E_fnc_SearchLeaderInit;
 [] spawn A3E_fnc_initVillages;
 call A3E_fnc_initTraps;
 

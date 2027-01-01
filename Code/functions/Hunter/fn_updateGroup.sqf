@@ -1,5 +1,5 @@
-/* One group's turn to think. It fights if it sees players, hunts if it was given a role,
-   and otherwise carries on with its patrol. */
+/* One group's turn to think. It fights the closest enemy it sees, hunts if it was given a role, and
+   otherwise carries on with its patrol. */
 params ["_group"];
 
 private _ableSoldiers = [_group] call DUO_fnc_ableSoldiers;
@@ -19,10 +19,21 @@ if (_isFallingBack) exitWith {
 	[_group, _ableSoldiers] call DUO_fnc_regroup;
 };
 
-([_group, _leader, _ableSoldiers] call DUO_fnc_findKnownPlayer) params ["_player", "_playerPosition"];
-if (!isNull _player) exitWith {
+([_group, _leader, _ableSoldiers] call DUO_fnc_findKnownPlayer) params ["_enemy", "_enemyPosition"];
+if (!isNull _enemy) then {
 	DUO_lastFight = time;
-	[_group, _ableSoldiers, _player, _playerPosition] call DUO_fnc_fight;
+};
+([_group, _leader] call DUO_fnc_findKnownRival) params ["_rival", "_rivalPosition"];
+if (!isNull _rival) then {
+	[getPosATL _leader] call DUO_fnc_noteBattle;
+	private _isRivalCloser = isNull _enemy || {(_leader distance2D _rivalPosition) < (_leader distance2D _enemyPosition)};
+	if (_isRivalCloser) then {
+		_enemy = _rival;
+		_enemyPosition = _rivalPosition;
+	};
+};
+if (!isNull _enemy) exitWith {
+	[_group, _ableSoldiers, _enemy, _enemyPosition] call DUO_fnc_fight;
 };
 
 [_group, _leader] call DUO_fnc_checkForBodies;

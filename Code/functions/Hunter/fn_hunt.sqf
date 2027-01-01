@@ -3,10 +3,11 @@
 params ["_group", "_ableSoldiers"];
 
 private _contactId = _group getVariable ["DUO_contact", -1];
-private _contactIndex = DUO_contacts findIf {(_x get "id") == _contactId};
+private _contacts = ([side _group] call DUO_fnc_findHeadquarters) get "contacts";
+private _contactIndex = _contacts findIf {(_x get "id") == _contactId};
 if (_contactIndex < 0) exitWith {};
 
-private _contact = DUO_contacts # _contactIndex;
+private _contact = _contacts # _contactIndex;
 ([_contact] call DUO_fnc_estimatePlayerPosition) params ["_searchCentre", "_searchRadius"];
 private _leader = leader _group;
 private _role = _group getVariable "DUO_role";

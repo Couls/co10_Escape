@@ -1,8 +1,7 @@
 /* Flies a squad to a place ahead of the players and drops it there by parachute. */
-params ["_contact"];
+params ["_headquarters", "_aircraftType", "_contact"];
 
-private _aircraftType = selectRandom (a3e_arr_O_transport_heli + a3e_arr_I_transport_heli);
-([_aircraftType] call DUO_fnc_createAircraft) params ["_aircraft", "_group"];
+([_aircraftType, _headquarters get "sides"] call DUO_fnc_createAircraft) params ["_aircraft", "_group"];
 private _soldierTypes = a3e_arr_recon_InfantryTypes;
 if (side _group == A3E_VAR_Side_Ind) then {
 	_soldierTypes = a3e_arr_recon_I_InfantryTypes;

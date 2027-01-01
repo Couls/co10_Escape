@@ -8,7 +8,8 @@ private _otherSupport = DUO_support select {
 private _takenContactIds = _otherSupport apply {
 	_x get "contactId"
 };
-private _contactsByTime = [DUO_contacts, [], {_x get "time"}, "DESCEND"] call BIS_fnc_sortBy;
+private _contacts = (_support get "headquarters") get "contacts";
+private _contactsByTime = [_contacts, [], {_x get "time"}, "DESCEND"] call BIS_fnc_sortBy;
 private _openContacts = _contactsByTime select {
 	!((_x get "id") in _takenContactIds)
 };

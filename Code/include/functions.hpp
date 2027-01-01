@@ -259,6 +259,7 @@ class CfgFunctions
 			class isSearchOver {};
 			class isSupportPossible {};
 			class lookForPlayers {};
+			class ownVehicleTypes {};
 			class releaseToCommander {};
 			class removeWhenFar {};
 			class searchArea {};
@@ -270,6 +271,7 @@ class CfgFunctions
 			class sendSearchAircraft {};
 			class sendSquadOnFoot {};
 			class sendTruck {};
+			class soldierTypes {};
 			class unload {};
 			class updateAircraft {};
 			class updateAirdrop {};
@@ -293,29 +295,42 @@ class CfgFunctions
 		class Hunter
 		{
 			class ableSoldiers {};
+			class advanceOnRivals {};
 			class assignRole {};
+			class attackRivals {};
 			class canSpawnPatrol {};
 			class checkForBodies {};
 			class chooseContact {};
 			class chooseSearchPosition {};
+			class chooseSide {};
 			class clientInit {};
+			class collectAmmunition {};
 			class countNearbyEnemies {};
 			class countPlayers {};
+			class createHeadquarters {};
 			class enemyGroups {};
 			class estimatePlayerPosition {};
 			class fallBack {};
 			class fight {};
+			class findClosestSeen {};
 			class findCover {};
+			class findHeadquarters {};
 			class findHunterCandidates {};
 			class findKnownPlayer {};
+			class findKnownRival {};
 			class findPositionAhead {};
 			class flank {};
+			class forgetOldEvents {};
 			class hearingRange {};
 			class hunt {};
 			class init {};
+			class isBattleNearby {};
+			class noteBattle {};
 			class reactToNoise {};
 			class regroup {};
+			class rememberBody {};
 			class reportContact {};
+			class reportNoise {};
 			class restoreNormalBehaviour {};
 			class resumeOrders {};
 			class returnToPatrol {};

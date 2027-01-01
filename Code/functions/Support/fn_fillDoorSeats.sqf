@@ -2,10 +2,7 @@
 params ["_aircraft", "_group"];
 
 if (unitIsUAV _aircraft) exitWith {};
-private _soldierTypes = a3e_arr_Escape_InfantryTypes;
-if (side _group == A3E_VAR_Side_Ind) then {
-	_soldierTypes = a3e_arr_Escape_InfantryTypes_Ind;
-};
+private _soldierTypes = [side _group] call DUO_fnc_soldierTypes;
 {
 	_x params ["_occupant", "_seatType", "_cargoIndex", "_turretPath", "_isPersonTurret"];
 	if (isNull _occupant && {_isPersonTurret} && {!(_aircraft lockedTurret _turretPath)}) then {

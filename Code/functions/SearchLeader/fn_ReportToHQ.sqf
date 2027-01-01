@@ -1,9 +1,11 @@
 /* A side has detected players: one group that knows about them tries to report it. The triggers from
-   A3E_fnc_PlayerDetection start this, and only one report runs at a time. */
+   A3E_fnc_PlayerDetection start this, and a headquarters takes only one report at a time. */
 params ["_sideName"];
 
-A3E_var_PlayerCanBeDetected = false;
 private _side = [A3E_VAR_Side_Opfor, A3E_VAR_Side_Ind] select (_sideName == str A3E_VAR_Side_Ind);
+private _headquarters = [_side] call DUO_fnc_findHeadquarters;
+if (_headquarters get "isReporting") exitWith {};
+_headquarters set ["isReporting", true];
 private _knowledgeThreshold = missionNamespace getVariable ["A3E_var_DetectionKnowledgeThreshold", 2.5];
 
 // Players who are down count as captive, and nobody reports them
@@ -27,10 +29,10 @@ private _result = "NOBODY";
 switch (_result) do {
 	case "NOBODY": {
 		sleep 5;
-		call A3E_fnc_PlayerDetection;
+		[_headquarters] call A3E_fnc_PlayerDetection;
 	};
 	case "STOPPED": {
 		sleep 2;
-		call A3E_fnc_PlayerDetection;
+		[_headquarters] call A3E_fnc_PlayerDetection;
 	};
 };

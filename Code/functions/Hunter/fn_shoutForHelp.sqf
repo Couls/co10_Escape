@@ -2,7 +2,8 @@
 params ["_group", "_enemy"];
 
 private _leader = leader _group;
-private _squadsInEarshot = (call DUO_fnc_enemyGroups) select {
+private _friendlySides = ([side _group] call DUO_fnc_findHeadquarters) get "sides";
+private _squadsInEarshot = ([_friendlySides] call DUO_fnc_enemyGroups) select {
 	private _isAlreadyFighting = (time - (_x getVariable ["DUO_tacticTime", -1e6])) < 60;
 	_x != _group && {!_isAlreadyFighting} && {((leader _x) distance2D _leader) < DUO_shoutRange}
 };

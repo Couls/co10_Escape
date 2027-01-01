@@ -10,6 +10,13 @@ private _sides = [A3E_VAR_Side_Ind, A3E_VAR_Side_Ind, A3E_VAR_Side_Ind];
 if (_area > 5000) then {
 	_sides pushBack A3E_VAR_Side_Opfor;
 };
+if (DUO_isWarTorn) then {
+	// One army holds the village, or both are fighting over it
+	_sides = [[[] call DUO_fnc_enemyGroups] call DUO_fnc_chooseSide];
+	if (random 1 < DUO_contestedVillageChance) then {
+		_sides append (DUO_enemySides - _sides);
+	};
+};
 
 private _squadDensities = [0.01, 0.018, 0.029];
 private _spawnCountSetting = missionNamespace getVariable ["A3E_Param_VillageSpawnCount", 1];
@@ -31,7 +38,11 @@ if (_nearbyEnemies > DUO_maxInfantry) then {
 private _groups = [];
 for "_squadNumber" from 1 to _squadCount do {
 	private _position = [_marker] call BIS_fnc_randomPosTrigger;
-	private _squad = [_position, selectRandom _sides, [] call A3E_fnc_getDynamicSquadSize] call A3E_fnc_spawnPatrol;
+	private _side = selectRandom _sides;
+	if (DUO_isWarTorn) then {
+		_side = _sides # (_squadNumber mod count _sides);
+	};
+	private _squad = [_position, _side, [] call A3E_fnc_getDynamicSquadSize] call A3E_fnc_spawnPatrol;
 	_groups pushBack _squad;
 	[_squad, _marker] call A3E_fnc_Patrol;
 };

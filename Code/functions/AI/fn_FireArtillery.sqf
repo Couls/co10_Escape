@@ -1,9 +1,13 @@
-/* The first mortar in range fires at a position. Returns whether one could. */
-params ["_position"];
+/* The first mortar of a headquarters that is in range fires at a position. Returns whether one could. */
+params ["_headquarters", "_position"];
 
+private _sides = _headquarters get "sides";
 private _mortarIndex = a3e_var_artillery_units findIf {
 	private _shells = getArtilleryAmmo [_x];
-	_shells isNotEqualTo [] && {alive gunner _x} && {_position inRangeOfArtillery [[_x], _shells # 0]}
+	_shells isNotEqualTo []
+	&& {alive gunner _x}
+	&& {(side group gunner _x) in _sides}
+	&& {_position inRangeOfArtillery [[_x], _shells # 0]}
 };
 if (_mortarIndex < 0) exitWith {
 	false
@@ -20,5 +24,5 @@ if (_mortarIndex < 0) exitWith {
 		sleep 3;
 	};
 };
-[_position] call A3E_fnc_fleeFromStrike;
+[_position, _sides] call A3E_fnc_fleeFromStrike;
 true

@@ -24,15 +24,15 @@ private _serializedGroups = [];
 	private _soldiers = (units _group) select {
 		alive _x
 	};
-	private _isHunting = (_group getVariable ["DUO_role", ""]) != "";
+	private _hasLeftHome = (_group getVariable ["DUO_role", ""]) != "" || {([_group] call A3E_fnc_GetTaskState) == "ATTACK"};
 
 	switch (true) do {
 		case (isNull _group): {};
 		case (_soldiers isEqualTo []): {
 			_group deleteGroupWhenEmpty true;
 		};
-		case (_isHunting): {
-			// On the players' trail: it leaves home for good and becomes a roaming squad
+		case (_hasLeftHome): {
+			// On the players' trail or attacking the other army: it becomes a roaming squad for good
 			_group setVariable ["a3e_homeMarker", "noMarker"];
 			A3E_AmbientAIGroups pushBack _group;
 		};

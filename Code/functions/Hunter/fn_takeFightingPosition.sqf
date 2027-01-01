@@ -1,10 +1,13 @@
 /* Drops the old orders, or the leader would walk off to his last waypoint in the middle of the fight.
-   Roaming squads that are far away close in first. fn_resumeOrders gives the orders back later. */
+   Roaming squads that are far away close in first, and squads that attack the other army go closer
+   still. fn_resumeOrders gives the orders back later. */
 params ["_group", "_enemyPosition"];
 
 private _leader = leader _group;
 private _isRoaming = (_group getVariable ["a3e_homeMarker", "noMarker"]) == "noMarker";
-private _isClosingIn = _isRoaming && {(_leader distance2D _enemyPosition) > 300};
+private _isAttacking = ([_group] call A3E_fnc_GetTaskState) == "ATTACK";
+private _fightingDistance = [220, 120] select _isAttacking;
+private _isClosingIn = (_isRoaming || _isAttacking) && {(_leader distance2D _enemyPosition) > (_fightingDistance + 80)};
 private _isAlreadyHolding = _group getVariable ["DUO_holding", false];
 
 if (_isClosingIn || {!_isAlreadyHolding}) then {
@@ -17,7 +20,7 @@ if (_isClosingIn || {!_isAlreadyHolding}) then {
 	private _fightingPosition = getPosATL _leader;
 	private _waypointType = "HOLD";
 	if (_isClosingIn) then {
-		private _closerPosition = _enemyPosition getPos [220, _enemyPosition getDir _leader];
+		private _closerPosition = _enemyPosition getPos [_fightingDistance, _enemyPosition getDir _leader];
 		_fightingPosition = [_closerPosition, 60, _enemyPosition] call DUO_fnc_findCover;
 		_waypointType = "MOVE";
 	};

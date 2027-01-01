@@ -102,11 +102,24 @@ def assemble_mission(mission, base_config, mods, islands, duo_config, is_test):
     return mission_folder
 
 
+def set_lobby_default(mission_folder, parameter, value):
+    """Tests start without a lobby, so the settings they need become the defaults."""
+    params_file = mission_folder / "include" / "params.hpp"
+    content = params_file.read_bytes().decode()
+    start = content.index(f"class {parameter}")
+    default_start = content.index("default", start)
+    default_end = content.index(";", default_start)
+    content = content[:default_start] + f"default = {value}" + content[default_end:]
+    params_file.write_bytes(content.encode())
+
+
 def add_test_scenario(mission_folder, phase):
     shutil.copytree(REPOSITORY / "Tests", mission_folder / "Tests")
     with open(mission_folder / "init.sqf", "a") as init_file:
         init_file.write(f'\nDUO_test_phase = "{phase}";\n')
         init_file.write('call compile preprocessFileLineNumbers "Tests\\duo_test.sqf";\n')
+    if phase in ("war", "clash", "battles"):
+        set_lobby_default(mission_folder, "A3E_Param_War_Torn", 1)
     if phase == "host":
         with open(mission_folder / "description.ext", "a") as description_file:
             description_file.write("\nskipLobby = 1;\n")
@@ -151,7 +164,7 @@ def parse_arguments():
     parser.add_argument("--only", default="")
     parser.add_argument("--install", action="store_true")
     parser.add_argument("--dir", action="store_true")
-    parser.add_argument("--test", nargs="?", const="all", choices=["all", "fight", "down", "scale", "support", "vehicles", "routine", "zones", "civilians", "extraction", "world", "health", "host"])
+    parser.add_argument("--test", nargs="?", const="all", choices=["all", "fight", "down", "scale", "support", "vehicles", "routine", "zones", "civilians", "extraction", "world", "health", "war", "clash", "battles", "host"])
     return parser.parse_args()
 
 

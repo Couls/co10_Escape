@@ -1,4 +1,4 @@
-/* Decides who pins the players and who goes round: [base of fire, flankers]. */
+/* Decides who pins the enemy and who goes round: [base of fire, flankers]. */
 params ["_group", "_ableSoldiers", "_enemyPosition"];
 
 private _leader = leader _group;
@@ -9,7 +9,8 @@ if (!_isInFlankingRange) exitWith {
 };
 
 if (count _ableSoldiers < 4) exitWith {
-	private _groupPinningThem = (call DUO_fnc_enemyGroups) findIf {
+	private _friendlySides = ([side _group] call DUO_fnc_findHeadquarters) get "sides";
+	private _groupPinningThem = ([_friendlySides] call DUO_fnc_enemyGroups) findIf {
 		_x != _group
 		&& {(_x getVariable ["DUO_tactic", ""]) == "FIX"}
 		&& {(time - (_x getVariable ["DUO_tacticTime", -1e6])) < 45}

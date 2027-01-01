@@ -1,5 +1,6 @@
-/* Groups that are free to join the hunt, nearest first. */
-params ["_enemyGroups", "_searchCentre"];
+/* Groups that are free to go somewhere, nearest first. _garrisonReach is how far, in metres, a garrison
+   may leave its area. */
+params ["_enemyGroups", "_searchCentre", ["_garrisonReach", DUO_zoneReach]];
 
 private _candidates = _enemyGroups select {
 	private _group = _x;
@@ -14,7 +15,7 @@ private _candidates = _enemyGroups select {
 	} else {
 		// A garrison helps nearby but never empties its post
 		private _homeRadius = selectMax (getMarkerSize _homeMarker);
-		private _isNearHome = ((getMarkerPos _homeMarker) distance2D _searchCentre) < (_homeRadius + DUO_zoneReach);
+		private _isNearHome = ((getMarkerPos _homeMarker) distance2D _searchCentre) < (_homeRadius + _garrisonReach);
 		private _groupsAtHome = {
 			(_x getVariable ["a3e_homeMarker", ""]) == _homeMarker && {(_x getVariable ["DUO_role", ""]) == ""}
 		} count _enemyGroups;

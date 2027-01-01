@@ -17,14 +17,14 @@ setAccTime 4;
 private _report = {
 	params ["_position", "_count"];
 	for "_index" from 1 to _count do {
-		[_position, 30, "SIGHT"] call DUO_fnc_reportContact;
+		[DUO_test_headquarters, _position, 30, "SIGHT"] call DUO_fnc_reportContact;
 	};
 };
 private _forgetEverything = {
-	DUO_contacts = [];
-	DUO_alert = 0;
-	DUO_nextSupport = 0;
-	DUO_supportAvailableAt = createHashMap;
+	DUO_test_headquarters set ["contacts", []];
+	DUO_test_headquarters set ["alert", 0];
+	DUO_test_headquarters set ["nextSupport", 0];
+	DUO_test_headquarters set ["supportAvailableAt", createHashMap];
 };
 private _waitForSupport = {
 	params ["_seconds"];
@@ -45,7 +45,7 @@ private _noteSearch = {
 	private _vehicle = _support get "vehicle";
 	private _destination = _support getOrDefault ["destination", [0, 0, 0]];
 	(format ["%1: %2 flies %3 m from the report and %4 m from the player, heading for %5 m from the report, height %6 m", _moment, _support get "type", round (_vehicle distance2D _reportPosition), round (_vehicle distance2D player), round (_destination distance2D _reportPosition), round ((getPosATL _vehicle) # 2)]) call DUO_test_note;
-	private _contactNotes = DUO_contacts apply {
+	private _contactNotes = (DUO_test_headquarters get "contacts") apply {
 		format ["%1 %2 s ago, %3 m from the report, %4 m from the player", _x get "source", round (time - (_x get "time")), round ((_x get "position") distance2D _reportPosition), round ((_x get "position") distance2D player)]
 	};
 	(format ["   contacts: %1", _contactNotes joinString "; "]) call DUO_test_note;
@@ -63,11 +63,11 @@ sleep 30;
 // --- One sighting ---
 [_reportedPosition, 1] call _report;
 [40] call _waitForSupport;
-(format ["one sighting, alert %1: %2", round DUO_alert, call _listSupport]) call DUO_test_note;
+(format ["one sighting, alert %1: %2", round (DUO_test_headquarters get "alert"), call _listSupport]) call DUO_test_note;
 sleep 90;
 ["drone after 90 s", _reportedPosition] call _noteSearch;
-DUO_contacts = [];
-DUO_alert = 0;
+DUO_test_headquarters set ["contacts", []];
+DUO_test_headquarters set ["alert", 0];
 private _leftAt = time;
 waitUntil {sleep 1; DUO_support isEqualTo [] || {time - _leftAt > 240}};
 (format ["trail cold: support left=%1 after %2 s", DUO_support isEqualTo [], round (time - _leftAt)]) call DUO_test_note;
@@ -76,7 +76,7 @@ waitUntil {sleep 1; DUO_support isEqualTo [] || {time - _leftAt > 240}};
 call _forgetEverything;
 [_reportedPosition, 2] call _report;
 [40] call _waitForSupport;
-(format ["two sightings, alert %1: %2", round DUO_alert, call _listSupport]) call DUO_test_note;
+(format ["two sightings, alert %1: %2", round (DUO_test_headquarters get "alert"), call _listSupport]) call DUO_test_note;
 sleep 110;
 ["helicopter", _reportedPosition] call _noteSearch;
 
@@ -137,7 +137,7 @@ A3E_fnc_recordSighting = _recordSighting;
 if (!isNull _helicopter) then {
 	_helicopter setDamage 1;
 	sleep 12;
-	private _availableAt = DUO_supportAvailableAt getOrDefault ["SEARCH_HELICOPTER", 0];
+	private _availableAt = (DUO_test_headquarters get "supportAvailableAt") getOrDefault ["SEARCH_HELICOPTER", 0];
 	(format ["shot down: support=%1, next helicopter in %2 min", count DUO_support, round ((_availableAt - time) / 60)]) call DUO_test_note;
 };
 "scenario finished" call DUO_test_note;

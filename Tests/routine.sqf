@@ -13,7 +13,7 @@ _playerPosition = [_playerPosition # 0, _playerPosition # 1, 0];
 player setPosATL _playerPosition;
 setAccTime 4;
 
-DUO_contacts = [];
+DUO_test_headquarters set ["contacts", []];
 DUO_nextFlyover = 0;
 DUO_nextCivilianCar = 0;
 sleep 8;

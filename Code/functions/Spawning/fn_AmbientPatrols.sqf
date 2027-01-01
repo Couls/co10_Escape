@@ -2,7 +2,7 @@
 private _maximum = missionNamespace getVariable ["A3E_MaxAmbientAIGroups", 15];
 private _spawnSquad = {
 	params ["_position"];
-	private _side = selectRandom [A3E_VAR_Side_Opfor, A3E_VAR_Side_Ind, A3E_VAR_Side_Ind, A3E_VAR_Side_Ind];
+	private _side = [A3E_AmbientAIGroups] call DUO_fnc_chooseSide;
 	private _squad = [_position, _side, [] call A3E_fnc_getDynamicSquadSize] call A3E_fnc_SpawnPatrol;
 	[_squad] spawn A3E_fnc_Patrol;
 	_squad

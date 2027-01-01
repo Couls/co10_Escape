@@ -23,8 +23,9 @@ if (!_hasArrived && {time < (_support get "nextOrderAt")}) exitWith {};
 // Towards the last report if there is one, otherwise anywhere along the local roads
 private _areaCentre = getPosATL _car;
 private _areaRadius = 1500;
-if (DUO_contacts isNotEqualTo []) then {
-	([DUO_contacts # 0] call DUO_fnc_estimatePlayerPosition) params ["_searchCentre", "_searchRadius"];
+private _contacts = (_support get "headquarters") get "contacts";
+if (_contacts isNotEqualTo []) then {
+	([_contacts # 0] call DUO_fnc_estimatePlayerPosition) params ["_searchCentre", "_searchRadius"];
 	_areaCentre = _searchCentre;
 	_areaRadius = _searchRadius max 200;
 };

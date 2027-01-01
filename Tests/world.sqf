@@ -15,7 +15,8 @@ waitUntil {uiSleep 0.05; !isNil "a3e_var_Escape_AmmoDepotPositions"};
 call compile preprocessFileLineNumbers "Tests\prepare_player.sqf";
 sleep 8;
 
-private _mortarSites = (A3E_Zones select {(_x get "type") == "MORTAR"}) apply {
+// The mission may still be filling the list
+private _mortarSites = (A3E_Zones select {!isNil "_x" && {(_x get "type") == "MORTAR"}}) apply {
 	getMarkerPos (_x get "marker")
 };
 private _places = A3E_Var_ClearedPositions;

@@ -8,11 +8,12 @@ Work happens on the `duo` branch. `upstream` is co10 Escape.
 
 Check every change against these:
 
-1. **The enemy only knows what it has seen, heard or been told.** Never give a group, aircraft or vehicle a player's real position. Go through `DUO_contacts` and `DUO_fnc_estimatePlayerPosition`. Real positions are fine for spawning out of sight and for deleting things nobody can see.
+1. **The enemy only knows what it has seen, heard or been told.** Never give a group, aircraft or vehicle a player's real position. Go through the contacts of its headquarters (`DUO_fnc_findHeadquarters`) and `DUO_fnc_estimatePlayerPosition`. Real positions are fine for spawning out of sight and for deleting things nobody can see.
 2. **Every group has one boss.** The commander (`fn_updateCommander.sqf`) hands out roles. Don't start a second script that moves the same group. Set `DUO_exempt` on a group while something else controls it.
 3. **Tuned for two players, scaled to ten.** A limit that should grow with the team belongs in `DUO_scaledSettings`, and its two-player value matters most.
 4. **Clever, not deadly.** Tactics and aim are set separately. Don't make the enemy harder by improving its aim.
 5. **Players who are down are left alone.** They are captive, cannot be hurt, and are not reported.
+6. **A headquarters only knows what its own sides know.** Normally both enemy sides share one. In the war-torn mode (`DUO_isWarTorn`) each has its own, and the two are at war. Never loop over all enemy groups to share information: pass the sides of the headquarters to `DUO_fnc_enemyGroups`.
 
 ## Where things are
 
@@ -20,7 +21,7 @@ Check every change against these:
 |---|---|
 | `Code/` | The mission itself, shared by every version |
 | `Code/duo_config.sqf` | Every number that shapes the enemy |
-| `Code/functions/Hunter/` | Commander, squads, hearing, fighting |
+| `Code/functions/Hunter/` | Headquarters, commander, squads, hearing, fighting, and the war between the enemy sides |
 | `Code/functions/Support/` | Helicopters, drones, trucks, airdrops, routine traffic |
 | `Code/functions/Down/` | Going down and being revived with ACE |
 | `Code/functions/Server/` | Start-up (`fn_initServer.sqf` is the overview), places on the map, extraction |
@@ -64,6 +65,9 @@ Tests/run.sh rhs fight "-mod=@cba;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
 | `extraction` | Endings, and being picked up by helicopter, boat and car |
 | `world` | Start-up time, how camps are spread out, what the crates hold |
 | `health` | Whether scripts, triggers or groups pile up over ten minutes of play |
+| `war` | War-torn mode: which army knows what, bodies and noise, gun crews, support and strikes of each army |
+| `clash` | War-torn mode: squads that meet, an ordered attack, a player between both armies |
+| `battles` | War-torn mode over twelve minutes: how often and how near the armies meet, and that nobody blames the players |
 | `host` | A hosted game. Somebody has to pick the "TEST Escape Duo" mission by hand |
 
 - Only one game can run at a time. Run phases one after the other, and wait until the game has closed.
@@ -95,6 +99,12 @@ Tests/run.sh rhs fight "-mod=@cba;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
 - **Units made with `createUnit` have Arma's default skill,** which is far deadlier than the lobby setting. Always call `DUO_fnc_setSoldierSkill`.
 - **With ACE and without it, being down uses the same flag,** `AT_Revive_isUnconscious`. Check that one and not ACE's own.
 - **Starting the escape makes everybody visible.** co10 clears the captive flag half a second after `A3E_EscapeHasStarted` is set. A test that hides the player has to wait until after that, or the enemy spots them fairly and it looks like cheating.
+- **Copying an array of hash maps copies the hash maps too.** `+DUO_headquarters`, or a function that shuffles it, would return headquarters whose changes are lost. Loop over the original.
+- **The gunners of a place have to be on its side.** In the war-torn mode they would shoot their own guards. Templates get the side as their last argument.
+- **`moveInCargo` without a seat number can pick a door seat.** In the Mohawk, two soldiers then got out at the airfield. Use the seat numbers from `fullCrew`.
+- **A waypoint that needs an exact position can be impossible to reach.** The spot may be inside a wall. Give it a generous completion radius.
+- **Test squads need the right ground.** Two squads that ignored each other had a hangar between them, and one that crept along was swimming. Check `checkVisibility` and `surfaceIsWater` before blaming the AI.
+- **Without a lobby, Arma fills the empty slots with soldiers** who fight on the players' side. Delete them in tests that count deaths or reports.
 - **The Mac version writes no `.rpt` log.** Test results travel through the player profile, which `Tests/run.sh` restores.
 - **Frame rates from tests are rough.** They depend on the display and on whatever else is running.
 

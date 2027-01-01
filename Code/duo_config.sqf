@@ -92,6 +92,18 @@ DUO_explosionHearingRange = 900;
 DUO_shoutRange = 300;                  // squads this close to a fight join it without needing the radio
 DUO_hearingError = 0.22;               // metres of error per metre of distance to a shot
 
+// --- War-torn mode: the two enemy sides also fight each other --------------------------
+DUO_hunterShareAtWar = 0.67;           // each army sends this share of the usual hunting squads after the players
+DUO_contestedVillageChance = 0.35;     // chance that both armies are fighting over a village
+DUO_attackInterval = 300;              // seconds between two attacks of one army on the other, on average
+DUO_attackRange = 1500;                // metres to the players and between the squads for such an attack
+DUO_attackLegs = 8;                    // legs of 300 m that an attacking squad marches before it gives up
+DUO_restAfterAttack = 600;             // seconds until the same squad can be sent again
+DUO_garrisonAttackReach = 800;         // metres a squad may leave its village or camp for an attack
+DUO_rivalFightDistance = 600;          // metres at which a squad turns to fight the other army
+DUO_battleRadius = 300;                // metres around a battle in which shots and bodies do not stand out...
+DUO_battleMemory = 90;                 // ...for this many seconds after the last shot
+
 // --- Going down ------------------------------------------------------------------------
 DUO_reviveTime = 6;                    // seconds to hold the action, the same as co10's own revive
 publicVariable "DUO_reviveTime";

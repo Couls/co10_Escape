@@ -28,6 +28,14 @@ A fork of [co10 Escape](https://github.com/CaptainPStar/co10_Escape) on Altis, b
 
 **Going down works as in co10, with ACE as well.** Anything that would kill you puts you on the ground instead. You cannot be hurt there, the enemy ignores you, and you stay down until your teammate revives you, which takes 6 seconds next to you. If everybody is down, the mission is over. The lobby setting "View when you are down" picks first person only (the default), first and third person, or co10's free camera.
 
+**War-torn mode is a three-way war.** Switch it on in the lobby, and the two enemy armies fight each other as well as you.
+
+- Each army has its own commander, alert level, mortars and reinforcements. What one of them sees or hears, the other never learns.
+- They send squads to attack each other near you, hold different villages and fight over some of them.
+- A squad that sees both you and its rivals goes for whoever is closer. Hunters from both armies can run into each other on your trail.
+- In and around a battle your shots and the bodies you leave don't stand out. That makes it a good moment to slip past.
+- Together they send one more hunting squad than in the normal mode (three more with ten players), and never more helicopters and trucks at the same time.
+
 **Old bugs are fixed.** These came with co10's version:
 
 - Enemies were four to five times as accurate when you came back to a place. Their aim now always follows the lobby setting.

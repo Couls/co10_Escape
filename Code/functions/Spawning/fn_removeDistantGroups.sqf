@@ -16,7 +16,8 @@ for "_index" from (count _groups - 1) to 0 step -1 do {
 		deleteGroup _group;
 		_groups deleteAt _index;
 	} else {
-		if ([_soldiers # 0] call _isFarFromPlayers) then {
+		private _isSomebodyNear = (_soldiers findIf {!([_x] call _isFarFromPlayers)}) >= 0;
+		if (!_isSomebodyNear) then {
 			private _vehicles = [_group getVariable ["A3E_groupVehicle", objNull]];
 			{
 				_vehicles pushBackUnique objectParent _x;

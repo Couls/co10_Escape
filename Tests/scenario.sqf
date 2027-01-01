@@ -67,7 +67,7 @@ private _noteState = {
 	} forEach DUO_test_squads;
 
 	private _enemyCount = {_x call _isEnemy} count allUnits;
-	(format ["%1 alert=%2 contacts=%3 enemies=%4 fps=%5 shots=%6 :: %7", _stage, round DUO_alert, count DUO_contacts, _enemyCount, round diag_fps, DUO_test_shots, _squadStates joinString "  "]) call DUO_test_note;
+	(format ["%1 alert=%2 contacts=%3 enemies=%4 fps=%5 shots=%6 :: %7", _stage, round (DUO_test_headquarters get "alert"), count (DUO_test_headquarters get "contacts"), _enemyCount, round diag_fps, DUO_test_shots, _squadStates joinString "  "]) call DUO_test_note;
 };
 
 DUO_test_recordSighting = A3E_fnc_recordSighting;
@@ -118,8 +118,8 @@ private _fightStart = player getPos [140, 90];
 [_supportingSquad] call A3E_fnc_Patrol;
 
 // The squad is already walking to an old search point 500 m the other way: it must drop that and fight
-[_fightStart getPos [500, 90], 60, "SOUND"] call DUO_fnc_reportContact;
-private _oldContact = DUO_contacts select ((count DUO_contacts) - 1);
+[DUO_test_headquarters, _fightStart getPos [500, 90], 60, "SOUND"] call DUO_fnc_reportContact;
+private _oldContact = (DUO_test_headquarters get "contacts") select ((count (DUO_test_headquarters get "contacts")) - 1);
 _fightingSquad setVariable ["DUO_role", "TRACK"];
 _fightingSquad setVariable ["DUO_contact", _oldContact get "id"];
 _fightingSquad setVariable ["DUO_orderTime", -1];

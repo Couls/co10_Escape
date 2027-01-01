@@ -24,8 +24,9 @@ private _templates = missionNamespace getVariable ["A3E_MotorPoolTemplates", ["A
 private _armour = a3e_arr_ComCenDefence_lightArmorClasses + a3e_arr_ComCenDefence_heavyArmorClasses;
 {
 	_x params ["_position", "_direction"];
-	[[_position, _direction - 180, a3e_arr_ComCenStaticWeapons, a3e_arr_ComCenParkedVehicles, _armour], _templates] call A3E_fnc_callRandomFunction;
-	[_position, 70, selectRandom [A3E_VAR_Side_Opfor, A3E_VAR_Side_Ind], "MOTORPOOL"] call A3E_fnc_initLocationZone;
+	private _side = selectRandom [A3E_VAR_Side_Opfor, A3E_VAR_Side_Ind];
+	[[_position, _direction - 180, a3e_arr_ComCenStaticWeapons, a3e_arr_ComCenParkedVehicles, _armour, [], _side], _templates] call A3E_fnc_callRandomFunction;
+	[_position, 70, _side, "MOTORPOOL"] call A3E_fnc_initLocationZone;
 } forEach _sites;
 
 missionNamespace setVariable ["a3e_var_Escape_MotorPoolPositions", _sites apply {_x # 0}, true];

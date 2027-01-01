@@ -2,7 +2,8 @@
 params ["_support"];
 
 private _vehicle = _support get "vehicle";
-DUO_contacts isEqualTo []
+private _contacts = (_support get "headquarters") get "contacts";
+_contacts isEqualTo []
 || {time > (_support get "searchUntil")}
 || {damage _vehicle > 0.5}
 || {fuel _vehicle < 0.1}

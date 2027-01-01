@@ -1,7 +1,8 @@
 /* A vehicle was lost. That buys the players a long time without that kind of support. */
 params ["_support"];
 
-DUO_supportAvailableAt set [_support get "type", time + DUO_supportLossCooldown];
+private _supportAvailableAt = (_support get "headquarters") get "supportAvailableAt";
+_supportAvailableAt set [_support get "type", time + DUO_supportLossCooldown];
 _support set ["isFinished", true];
 
 private _passengers = _support get "passengers";

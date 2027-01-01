@@ -1,6 +1,9 @@
 /* Things that happen without the players' doing: now and then an aircraft passes, or enemies drive
    around in a civilian car. Nothing new comes while the enemy is already busy with the players. */
-private _isQuiet = DUO_contacts isEqualTo [] && {(call A3E_fnc_GetPlayers) isNotEqualTo []};
+private _busyHeadquarters = DUO_headquarters findIf {
+	(_x get "contacts") isNotEqualTo []
+};
+private _isQuiet = _busyHeadquarters < 0 && {(call A3E_fnc_GetPlayers) isNotEqualTo []};
 if (!_isQuiet) exitWith {};
 
 if (time > DUO_nextFlyover) then {

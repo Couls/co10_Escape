@@ -20,8 +20,9 @@ for "_index" from 1 to _soldierCount do {
 	private _soldier = _squad createUnit [selectRandom _soldierTypes, [0, 0, 0], [], 0, "NONE"];
 	(_freeSeats # (_index - 1)) params ["_occupant", "_seatType", "_cargoIndex", "_turretPath"];
 	if (_seatType == "cargo") then {
-		_soldier moveInCargo _vehicle;
-		_soldier assignAsCargo _vehicle;
+		// Without the seat number, Arma uses the door seats of a Mohawk, and it lands to let them out
+		_soldier assignAsCargoIndex [_vehicle, _cargoIndex];
+		_soldier moveInCargo [_vehicle, _cargoIndex];
 	} else {
 		_soldier moveInTurret [_vehicle, _turretPath];
 		_soldier assignAsTurret [_vehicle, _turretPath];

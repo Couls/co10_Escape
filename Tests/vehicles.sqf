@@ -12,7 +12,7 @@ private _playerPosition = [[11000, 13000, 0], 0, 800, 5, 0, 0.3] call BIS_fnc_fi
 _playerPosition = [_playerPosition # 0, _playerPosition # 1, 0];
 player setPosATL _playerPosition;
 private _reportedPosition = _playerPosition getPos [600, 90];
-DUO_nextSupport = time + 10000;
+DUO_test_headquarters set ["nextSupport", time + 10000];
 DUO_nextFlyover = time + 10000;
 DUO_nextCivilianCar = time + 10000;
 
@@ -50,15 +50,15 @@ private _seatedCounts = _transportTypes apply {
 
 setAccTime 4;
 // Seen twice, moving east, so that there is a heading to get ahead of
-DUO_contacts = [];
-[_reportedPosition, 30, "SIGHT"] call DUO_fnc_reportContact;
-(DUO_contacts # 0) set ["velocity", [1.5, 0, 0]];
+DUO_test_headquarters set ["contacts", []];
+[DUO_test_headquarters, _reportedPosition, 30, "SIGHT"] call DUO_fnc_reportContact;
+((DUO_test_headquarters get "contacts") # 0) set ["velocity", [1.5, 0, 0]];
 private _sendAndNote = {
 	params ["_type"];
-	DUO_alert = 100;
+	DUO_test_headquarters set ["alert", 100];
 	private _countBefore = count DUO_support;
-	[_type] call DUO_fnc_callSupport;
-	DUO_nextSupport = time + 10000;
+	[DUO_test_headquarters, _type] call DUO_fnc_callSupport;
+	DUO_test_headquarters set ["nextSupport", time + 10000];
 	private _sent = DUO_support select [_countBefore, 10];
 	(format ["%1 sent: %2", _type, _sent apply {format ["%1 with %2 passengers, %3 m away", typeOf (_x get "vehicle"), count units (_x get "passengers"), round ((_x get "vehicle") distance2D _reportedPosition)]}]) call DUO_test_note;
 	_sent param [0, createHashMap]
@@ -90,8 +90,8 @@ private _armourSquad = _armour getOrDefault ["passengers", grpNull];
 [_armour, _armourSquad, 200] call _followSquad;
 
 // --- The trail goes cold: everything leaves ---
-DUO_contacts = [];
-DUO_alert = 0;
+DUO_test_headquarters set ["contacts", []];
+DUO_test_headquarters set ["alert", 0];
 private _coldAt = time;
 waitUntil {sleep 1; DUO_support isEqualTo [] || {time - _coldAt > 200}};
 (format ["trail cold: still there after %1 s: %2", round (time - _coldAt), DUO_support apply {format ["%1 %2", _x get "type", _x get "state"]}]) call DUO_test_note;

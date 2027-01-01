@@ -1,34 +1,35 @@
-/* The commander decides how much effort the players are worth and hands out roles.
-   It only knows what was reported, never where the players really are. */
-private _currentTime = time;
+/* The commander of a headquarters decides how much effort the players are worth and hands out roles.
+   He only knows what was reported, never where the players really are. */
+params ["_headquarters"];
 
-DUO_contacts = DUO_contacts select {
+private _currentTime = time;
+private _contacts = (_headquarters get "contacts") select {
 	(_currentTime - (_x get "time")) < DUO_contactLifetime
 };
-DUO_bodies = DUO_bodies select {
-	_x params ["_body", "_timeOfDeath"];
-	!isNull _body && {(_currentTime - _timeOfDeath) < 900}
-};
-if ((_currentTime - DUO_lastReport) > DUO_alertHold) then {
-	DUO_alert = (DUO_alert - 10 * DUO_alertDecay) max 0;
+_contacts = [_contacts, [], {_x get "time"}, "DESCEND"] call BIS_fnc_sortBy;
+_headquarters set ["contacts", _contacts];
+if ((_currentTime - (_headquarters get "lastReport")) > DUO_alertHold) then {
+	_headquarters set ["alert", ((_headquarters get "alert") - 10 * DUO_alertDecay) max 0];
 };
 
-private _usedAlertSteps = DUO_alertSteps select [0, DUO_maxHunterGroups];
-private _wantedHunterCount = {DUO_alert >= _x} count _usedAlertSteps;
-private _enemyGroups = call DUO_fnc_enemyGroups;
+// Two headquarters share the work of one, or the players would face twice as many hunters
+private _maximumHunters = round (DUO_maxHunterGroups * ([1, DUO_hunterShareAtWar] select DUO_isWarTorn));
+private _usedAlertSteps = DUO_alertSteps select [0, _maximumHunters];
+private _alert = _headquarters get "alert";
+private _wantedHunterCount = {_alert >= _x} count _usedAlertSteps;
+private _enemyGroups = [_headquarters get "sides"] call DUO_fnc_enemyGroups;
 private _hunters = _enemyGroups select {
 	(_x getVariable ["DUO_role", ""]) != ""
 };
 
-private _isTrailCold = DUO_contacts isEqualTo [] || {_wantedHunterCount == 0};
+private _isTrailCold = _contacts isEqualTo [] || {_wantedHunterCount == 0};
 if (_isTrailCold) exitWith {
 	{
 		[_x] call DUO_fnc_returnToPatrol;
 	} forEach _hunters;
 };
 
-DUO_contacts = [DUO_contacts, [], {_x get "time"}, "DESCEND"] call BIS_fnc_sortBy;
-private _activeContactIds = DUO_contacts apply {
+private _activeContactIds = _contacts apply {
 	_x get "id"
 };
 {
@@ -42,7 +43,7 @@ _hunters = _hunters select {
 };
 if (count _hunters >= _wantedHunterCount) exitWith {};
 
-private _contact = [_hunters] call DUO_fnc_chooseContact;
+private _contact = [_contacts, _hunters] call DUO_fnc_chooseContact;
 private _contactId = _contact get "id";
 ([_contact] call DUO_fnc_estimatePlayerPosition) params ["_searchCentre"];
 

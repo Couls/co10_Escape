@@ -24,10 +24,10 @@ player addWeapon _rifle;
 player selectWeapon _rifle;
 sleep 3;
 
-private _contactsBefore = count DUO_contacts;
+private _contactsBefore = count (DUO_test_headquarters get "contacts");
 player forceWeaponFire [currentMuzzle player, currentWeaponMode player];
 sleep 18;
-(format ["shot with %1: contacts %2 -> %3, alert=%4, squad role=%5", primaryWeapon player, _contactsBefore, count DUO_contacts, round DUO_alert, _squad getVariable ["DUO_role", ""]]) call DUO_test_note;
+(format ["shot with %1: contacts %2 -> %3, alert=%4, squad role=%5", primaryWeapon player, _contactsBefore, count (DUO_test_headquarters get "contacts"), round (DUO_test_headquarters get "alert"), _squad getVariable ["DUO_role", ""]]) call DUO_test_note;
 {
 	deleteVehicle _x;
 } forEach units _squad;

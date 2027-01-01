@@ -1,18 +1,19 @@
-/* A report has reached the commander. Updates the matching contact or opens a new one.
-   [position, error in metres, "SIGHT" | "SOUND" | "BODY"] call DUO_fnc_reportContact */
-params ["_position", "_error", "_source"];
-if (isNil "DUO_contacts") exitWith {};
+/* A report has reached a headquarters. Updates the matching contact or opens a new one.
+   [headquarters, position, error in metres, "SIGHT" | "SOUND" | "BODY"] call DUO_fnc_reportContact */
+params ["_headquarters", "_position", "_error", "_source"];
 
 _position = [_position # 0, _position # 1, 0];
 private _currentTime = time;
-DUO_lastReport = _currentTime;
-DUO_alert = (DUO_alert + (DUO_alertPerReport getOrDefault [_source, 10])) min 100;
+private _alertGain = DUO_alertPerReport getOrDefault [_source, 10];
+_headquarters set ["lastReport", _currentTime];
+_headquarters set ["alert", ((_headquarters get "alert") + _alertGain) min 100];
 
 private _sightedAt = -1e6;
 if (_source == "SIGHT") then {
 	_sightedAt = _currentTime;
 };
 
+private _contacts = _headquarters get "contacts";
 private _matchingContact = createHashMap;
 private _closestDistance = 1e9;
 {
@@ -23,15 +24,16 @@ private _closestDistance = 1e9;
 		_closestDistance = _distance;
 		_matchingContact = _x;
 	};
-} forEach DUO_contacts;
+} forEach _contacts;
 
 if (count _matchingContact == 0) exitWith {
-	if (count DUO_contacts >= DUO_maxContacts) then {
-		DUO_contacts = [DUO_contacts, [], {_x get "time"}, "ASCEND"] call BIS_fnc_sortBy;
-		DUO_contacts deleteAt 0;
+	if (count _contacts >= DUO_maxContacts) then {
+		_contacts = [_contacts, [], {_x get "time"}, "ASCEND"] call BIS_fnc_sortBy;
+		_contacts deleteAt 0;
+		_headquarters set ["contacts", _contacts];
 	};
 	DUO_contactId = DUO_contactId + 1;
-	DUO_contacts pushBack createHashMapFromArray [
+	_contacts pushBack createHashMapFromArray [
 		["id", DUO_contactId],
 		["position", _position],
 		["error", _error],

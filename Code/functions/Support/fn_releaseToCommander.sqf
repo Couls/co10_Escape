@@ -11,12 +11,13 @@ _squad setVariable ["DUO_exempt", false];
 _squad setVariable ["DUO_strength", count _survivors];
 A3E_AmbientAIGroups pushBack _squad;
 
-private _contactIndex = DUO_contacts findIf {(_x get "id") == _contactId};
-if (_contactIndex < 0 && {DUO_contacts isNotEqualTo []}) then {
+private _contacts = ([side _squad] call DUO_fnc_findHeadquarters) get "contacts";
+private _contactIndex = _contacts findIf {(_x get "id") == _contactId};
+if (_contactIndex < 0 && {_contacts isNotEqualTo []}) then {
 	_contactIndex = 0;
 };
 if (_contactIndex >= 0) then {
-	[_squad, _role, (DUO_contacts # _contactIndex) get "id"] call DUO_fnc_assignRole;
+	[_squad, _role, (_contacts # _contactIndex) get "id"] call DUO_fnc_assignRole;
 } else {
 	[_squad] call A3E_fnc_Patrol;
 };

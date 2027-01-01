@@ -6,7 +6,8 @@ private _searchedPlaces = (_contact get "searched") select {
 	_x params ["", "_searchedAt"];
 	(time - _searchedAt) < 240
 };
-private _otherHunters = (call DUO_fnc_enemyGroups) select {
+private _friendlySides = ([side group _leader] call DUO_fnc_findHeadquarters) get "sides";
+private _otherHunters = ([_friendlySides] call DUO_fnc_enemyGroups) select {
 	(_x getVariable ["DUO_role", ""]) != "" && {leader _x != _leader}
 };
 private _otherDestinations = _otherHunters apply {

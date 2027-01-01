@@ -60,27 +60,27 @@ private _releaseEverybody = {
 	{
 		_x setVariable ["DUO_role", ""];
 		_x setVariable ["DUO_contact", -1];
-	} forEach (call DUO_fnc_enemyGroups);
+	} forEach ([] call DUO_fnc_enemyGroups);
 };
 {
 	[_x] call _setTeamSize;
 	call _releaseEverybody;
-	DUO_contacts = [];
-	DUO_nextSupport = time + 1000;
-	[_openGround getPos [450, 90], 40, "SOUND"] call DUO_fnc_reportContact;
-	[_openGround getPos [450, 270], 40, "SOUND"] call DUO_fnc_reportContact;
-	[_openGround getPos [450, 0], 40, "SOUND"] call DUO_fnc_reportContact;
+	DUO_test_headquarters set ["contacts", []];
+	DUO_test_headquarters set ["nextSupport", time + 1000];
+	[DUO_test_headquarters, _openGround getPos [450, 90], 40, "SOUND"] call DUO_fnc_reportContact;
+	[DUO_test_headquarters, _openGround getPos [450, 270], 40, "SOUND"] call DUO_fnc_reportContact;
+	[DUO_test_headquarters, _openGround getPos [450, 0], 40, "SOUND"] call DUO_fnc_reportContact;
 	{
 		_x set ["time", time - 20 * _forEachIndex];
-	} forEach DUO_contacts;
-	DUO_alert = 100;
+	} forEach (DUO_test_headquarters get "contacts");
+	DUO_test_headquarters set ["alert", 100];
 	for "_step" from 1 to 10 do {
-		call DUO_fnc_updateCommander;
+		[DUO_test_headquarters] call DUO_fnc_updateCommander;
 	};
 
-	private _trails = DUO_contacts apply {
+	private _trails = (DUO_test_headquarters get "contacts") apply {
 		private _contactId = _x get "id";
-		private _hunters = (call DUO_fnc_enemyGroups) select {
+		private _hunters = ([] call DUO_fnc_enemyGroups) select {
 			(_x getVariable ["DUO_contact", -1]) == _contactId && {(_x getVariable ["DUO_role", ""]) != ""}
 		};
 		(_hunters apply {_x getVariable "DUO_role"}) joinString "+"
@@ -90,8 +90,8 @@ private _releaseEverybody = {
 
 // --- What a full team meets, and how the game runs with it ---
 call _releaseEverybody;
-DUO_contacts = [];
-DUO_alert = 0;
+DUO_test_headquarters set ["contacts", []];
+DUO_test_headquarters set ["alert", 0];
 private _frameRates = [];
 for "_step" from 1 to 8 do {
 	sleep 6;

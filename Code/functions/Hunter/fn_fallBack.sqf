@@ -2,13 +2,12 @@
 params ["_group", "_ableSoldiers", "_enemyPosition"];
 
 private _leader = leader _group;
-private _friendlyGroups = (call DUO_fnc_enemyGroups) select {
+private _friendlyGroups = ([[side _group]] call DUO_fnc_enemyGroups) select {
 	private _friendlyLeader = leader _x;
 	// Above 0 means the friends are in the same direction as the enemy
 	private _isTowardsEnemy = cos ((_leader getDir _friendlyLeader) - (_leader getDir _enemyPosition));
 
 	_x != _group
-	&& {side _x == side _group}
 	&& {(_friendlyLeader distance2D _leader) < 900}
 	&& {(_friendlyLeader distance2D _enemyPosition) > 150}
 	&& {_isTowardsEnemy < 0.3}

@@ -18,7 +18,7 @@ if (_hasArrived || {_hasSeenPlayers} || {_isStopped} || {_isTooLate}) exitWith {
 	[_vehicle, _passengers] call DUO_fnc_unload;
 };
 
-if (DUO_contacts isEqualTo []) exitWith {};
+if (((_support get "headquarters") get "contacts") isEqualTo []) exitWith {};
 private _contact = [_support] call DUO_fnc_chooseSupportContact;
 private _hasNewReport = (_contact get "time") > (_support get "orderedAt");
 if (!_hasNewReport) exitWith {};

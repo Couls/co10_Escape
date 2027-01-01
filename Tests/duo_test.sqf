@@ -49,6 +49,15 @@ private _script = switch (DUO_test_phase) do {
 	case "extraction": {"Tests\extraction.sqf"};
 	case "world": {"Tests\world.sqf"};
 	case "health": {"Tests\health.sqf"};
+	case "war": {"Tests\war.sqf"};
+	case "clash": {"Tests\clash.sqf"};
+	case "battles": {"Tests\battles.sqf"};
 	default {"Tests\scenario.sqf"};
 };
-[] spawn compile preprocessFileLineNumbers _script;
+[_script] spawn {
+	params ["_script"];
+	waitUntil {!isNil "DUO_enabled"};
+	// The only one there is, except in the war-torn mode
+	DUO_test_headquarters = DUO_headquarters # 0;
+	[] call compile preprocessFileLineNumbers _script;
+};

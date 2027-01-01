@@ -173,7 +173,7 @@ class Params
 	};
 	class A3E_Param_War_Torn
 	{
-		title="War-Torn mode (CSAT and AAF are fighting each other)";
+		title="War-Torn mode (the two enemy armies also fight each other)";
 		values[]={0,1};
 		texts[]={"Disabled","Enabled"};
 		default = 0;

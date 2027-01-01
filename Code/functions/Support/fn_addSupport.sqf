@@ -6,6 +6,7 @@ private _support = createHashMapFromArray [
 	["vehicle", _vehicle],
 	["group", _group],
 	["update", _update],
+	["headquarters", [side _group] call DUO_fnc_findHeadquarters],
 	["home", getPosATL _vehicle],
 	["passengers", grpNull],
 	["contactId", -1],

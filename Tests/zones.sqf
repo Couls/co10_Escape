@@ -147,8 +147,8 @@ private _squadIndex = ((A3E_Zones # _visitIndex) get "groups") findIf {(side _x)
 private _hunters = grpNull;
 if (_squadIndex >= 0) then {
 	_hunters = ((A3E_Zones # _visitIndex) get "groups") # _squadIndex;
-	[_visitPosition, 30, "SIGHT"] call DUO_fnc_reportContact;
-	[_hunters, "TRACK", (DUO_contacts # 0) get "id"] call DUO_fnc_assignRole;
+	[DUO_test_headquarters, _visitPosition, 30, "SIGHT"] call DUO_fnc_reportContact;
+	[_hunters, "TRACK", ((DUO_test_headquarters get "contacts") # 0) get "id"] call DUO_fnc_assignRole;
 };
 private _farPosition = [_visitPosition getPos [1800, 90], 0, 400, 5, 0, 0.4] call BIS_fnc_findSafePos;
 player setPosATL [_farPosition # 0, _farPosition # 1, 0];
