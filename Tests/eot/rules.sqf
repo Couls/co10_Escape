@@ -242,14 +242,23 @@ private _sideLength = {
 private _nets = call EOT_fnc_createNets;
 private _oldChannel = (_nets get "LOCAL") get "channel";
 ["every_net_has_the_same_channel", (values _nets) findIf {(_x get "channel") != _oldChannel} < 0] call _check;
-private _listener = createHashMapFromArray [["channel", _oldChannel], ["knownChannels", [_oldChannel, 95]]];
+private _listener = createHashMapFromArray [["channel", _oldChannel], ["knownChannels", [_oldChannel, 95, 99]]];
 [_nets, [_listener], 99] call EOT_fnc_changeChannel;
 ["the_whole_army_changes_together", (values _nets) findIf {(_x get "channel") != 99} < 0] call _check;
-["old_radio_stays_on_the_dead_channel", (_listener get "channel") == _oldChannel && {(_listener get "knownChannels") isEqualTo [95]}] call _check;
+["old_radio_stays_on_the_dead_channel", (_listener get "channel") == _oldChannel && {!(_oldChannel in (_listener get "knownChannels"))}] call _check;
+["warning_never_unlocks_the_replacement_channel", (_listener get "knownChannels") isEqualTo [95]] call _check;
+private _retiredChannels = [];
+for "_number" from 10 to 89 do {
+	_retiredChannels pushBack _number;
+};
+["later_shift_never_reactivates_old_sets", ([_retiredChannels] call EOT_fnc_nextArmyChannel) >= 90] call _check;
 ["fresh_radio_is_news", [[47], [], 47] call EOT_fnc_isFreshRadio && {[[12, 47], [12], 47] call EOT_fnc_isFreshRadio}] call _check;
 ["known_channel_is_no_news", !([[47], [47], 47] call EOT_fnc_isFreshRadio)] call _check;
 ["radio_from_before_the_change_is_no_news", !([[12], [47], 47] call EOT_fnc_isFreshRadio) && {!([[12], [], 47] call EOT_fnc_isFreshRadio)}] call _check;
 ["body_without_a_radio_is_no_news", !([[], [], 47] call EOT_fnc_isFreshRadio)] call _check;
+["mixed_pile_tunes_to_the_active_set", ([12, [13, 47], 47] call EOT_fnc_tuneLootedRadio) == 47] call _check;
+["dead_set_cannot_retune_a_working_radio", ([47, [13], 47] call EOT_fnc_tuneLootedRadio) == 47] call _check;
+["empty_box_does_not_restore_reception", ([-1, [], 47] call EOT_fnc_tuneLootedRadio) == -1] call _check;
 
 // --- What a district has learned. One step lasts 1200 seconds, and reports within 120 seconds are about one incident ---
 private _levels = {
