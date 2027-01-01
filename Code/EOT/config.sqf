@@ -209,7 +209,8 @@ EOT_driverCallDelay = [20, 50];        // seconds until he gets to a phone
 // --- Rides -----------------------------------------------------------------------------------
 EOT_taxiTypes = ["C_Hatchback_01_F"];
 EOT_taxiColour = "#(rgb,8,8,3)color(0.85,0.62,0.03,1)";
-EOT_busTypes = ["C_Van_02_transport_F"];
+EOT_busTypes = ["C_Van_01_transport_F"];
+EOT_busTypesLaws = ["C_Van_02_transport_F"];
 EOT_busStopTypes = ["Land_BusStop_02_shelter_F"];
 EOT_ridePrices = createHashMapFromArray [["HITCH", [3, 3]], ["TAXI", [10, 8]], ["BUS", [4, 1]]]; // euros, and euros a kilometre
 EOT_destinationCounts = createHashMapFromArray [["HITCH", 4], ["TAXI", 12]];
