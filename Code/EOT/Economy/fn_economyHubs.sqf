@@ -221,8 +221,10 @@ EOT_fnc_planHub = {
 		_plan
 	};
 	private _centre = _hub get "position";
-	private _road = [_centre, 120] call EOT_fnc_findRoad;
-	// People look for a shop along the street
+	// People look for a shop along the street, in front of a house
+	private _house = [_centre, 120] call A3E_fnc_findBuildingNearby;
+	private _streetCentre = [getPosATL _house, _centre] select (isNull _house);
+	private _road = [_streetCentre, 120] call EOT_fnc_findRoad;
 	private _anchor = _road param [0, _centre];
 	if (_hub get "isStation" || {(_hub get "pumps") isNotEqualTo []}) then {
 		_anchor = getPosATL ((_hub get "pumps") # 0);
@@ -278,7 +280,10 @@ EOT_fnc_wakeHub = {
 	if (time > (_hub get "leftAt") + EOT_restockTime) then {
 		[_hub] call EOT_fnc_restockHub;
 	};
-	_hub set ["sign", [_hub, "SIGN", ["Land_Noticeboard_F", "Land_InfoStand_V1_F"]] call EOT_fnc_placeProp];
+	private _sign = [_hub, "SIGN", ["Land_Noticeboard_F", "Land_InfoStand_V1_F"]] call EOT_fnc_placeProp;
+	// Its face is for the street, or for who stands at the pumps
+	_sign setDir (_sign getDir ((_hub get "plan") get "anchor"));
+	_hub set ["sign", _sign];
 	private _crates = [_hub, "CRATES", ["Land_CratesWooden_F", "Land_Pallets_stack_F"]] call EOT_fnc_placeProp;
 	if (!isNull _crates) then {
 		// Also there when nobody is, for those who help themselves
@@ -578,7 +583,7 @@ EOT_fnc_hideHub = {
 	[_position, "AUTO"] call EOT_fnc_switchLamps;
 };
 
-// Street lamps, a lamp on the generator that tells its state, and a light over the sign
+// Street lamps, a light over the sign, and a generator whose lamp, hum and exhaust tell its state
 EOT_fnc_showHub = {
 	params ["_id", "_position", "_hasPower", "_powerState", "_generator", "_sign"];
 	[_id, _position] call EOT_fnc_hideHub;
@@ -604,6 +609,9 @@ EOT_fnc_showHub = {
 	};
 	if (_colour isNotEqualTo []) then {
 		[_generator, 1, _colour, 0.03] call _addLamp;
+	};
+	if (_hasPower && {!isNull _generator}) then {
+		_lamps append ([_generator] call EOT_fnc_showEngine);
 	};
 	if (_hasPower) then {
 		[_sign, 2.4, [1, 0.85, 0.6], 0.25] call _addLamp;

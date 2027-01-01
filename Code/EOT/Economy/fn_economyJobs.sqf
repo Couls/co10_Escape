@@ -96,7 +96,7 @@ EOT_fnc_hasJobGoods = {
 	params ["_player", "_job"];
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	if ((_job get "kind") == "SUPPLY") exitWith {
-		(_pocket get "can") >= 15
+		([_player, 15, EOT_canLitres] call EOT_fnc_findCan) isNotEqualTo []
 	};
 	(_pocket get "cargo") findIf {(_x get "job") == (_job get "id")} >= 0
 };
@@ -117,8 +117,8 @@ EOT_fnc_takeJob = {
 			(_pocket get "cargo") pushBack createHashMapFromArray [["job", _id], ["label", format ["a parcel for the shop %1", _target get "place"]]];
 		};
 		case "SUPPLY": {
-			if ((_pocket get "can") < 0) then {
-				_pocket set ["can", 0];
+			if (([_player, 0, EOT_canLitres] call EOT_fnc_findCan) isEqualTo []) then {
+				[_player, _hub] call EOT_fnc_handOutCan;
 			};
 		};
 		case "REPAIR": {
@@ -141,9 +141,9 @@ EOT_fnc_handOver = {
 	private _job = EOT_jobs getOrDefault [_id, createHashMap];
 	private _isDue = count _job > 0 && {(_job get "state") == "TAKEN"} && {(_job get "target") == (_hub get "id")} && {[_player, _job] call EOT_fnc_hasJobGoods};
 	if (!_isDue) exitWith {};
-	private _pocket = [_player] call EOT_fnc_pocketOf;
 	if ((_job get "kind") == "SUPPLY") then {
-		_pocket set ["can", (_pocket get "can") - 15];
+		private _can = [_player, 15, EOT_canLitres] call EOT_fnc_findCan;
+		[_player, _can, -15] call EOT_fnc_changeCan;
 		_hub set ["tank", (_hub get "tank") + 15];
 	};
 	[_player, _job] call EOT_fnc_finishJob;

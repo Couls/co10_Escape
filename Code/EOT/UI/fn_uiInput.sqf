@@ -57,11 +57,17 @@ EOT_fnc_initInput = {
 			// Another one in the same place may be old news by now
 			[missionNamespace getVariable ["EOT_openHolders", []]] call EOT_fnc_askAboutRadios;
 		};
+		if (_item == EOT_canItem) then {
+			call EOT_fnc_explainCan;
+		};
 	}];
 	player addEventHandler ["Put", {
 		params ["", "_container", "_item"];
 		if (_item == "ItemRadio") then {
 			[player, _container] remoteExecCall ["EOT_fnc_requestStoreRadio", 2];
+		};
+		if (_item == EOT_canItem && {[_container] call EOT_fnc_isPile}) then {
+			[_container] spawn EOT_fnc_reportPile;
 		};
 	}];
 	player addEventHandler ["InventoryOpened", {

@@ -1,4 +1,4 @@
-/* Generators, pumps and fuel cans. Each place has its own generator: lamps and pumps go out with it at
+/* Generators and pumps. Each place has its own generator: lamps and pumps go out with it at
    once, phones last a little longer on a battery. Fuel is finite, and only what has flowed is paid for.
    Server only, except for the part marked as working on every machine. */
 
@@ -52,6 +52,15 @@ EOT_fnc_pumpMode = {
 	}
 };
 
+// Litres that fit into a generator
+EOT_fnc_generatorRoom = {
+	params ["_state", "_fuel"];
+	if (_state in ["FAULTY", "DESTROYED"]) exitWith {
+		0
+	};
+	EOT_generatorLitres * (1 - _fuel / (EOT_generatorFuel # 1))
+};
+
 // --- Power of a place ---
 EOT_fnc_createPower = {
 	params ["_hub"];
@@ -85,6 +94,13 @@ EOT_fnc_updatePower = {
 	_hub set ["generatorFuel", _fuel];
 	_hub set ["battery", _battery];
 	_hub set ["powerAt", time];
+};
+
+// The lamps of the place change at once, and not with the next regular check
+EOT_fnc_setPower = {
+	params ["_hub", "_state"];
+	_hub set ["powerState", _state];
+	[call A3E_fnc_GetPlayers] call EOT_fnc_shareHubLights;
 };
 
 EOT_fnc_hasMainPower = {
@@ -124,12 +140,19 @@ EOT_fnc_viewGenerator = {
 	private _hasTools = [_player] call EOT_fnc_hasToolKit;
 	private _mayRepair = [_player] call EOT_fnc_mayRepair;
 	private _hasPart = (_pocket get "spares") > 0;
+	([_player, 1, EOT_canLitres] call EOT_fnc_findCan) params ["", ["_litres", 0]];
+	private _hasRoom = ([_state, _hub get "generatorFuel"] call EOT_fnc_generatorRoom) >= 1;
+	private _fuelText = switch (true) do {
+		case (_litres < 1): {"no fuel"};
+		case (!_hasRoom): {"its tank is full"};
+		default {format ["%1 l", _litres]};
+	};
 	private _rows = ([_state] call EOT_fnc_generatorVerbs) apply {
 		switch (_x) do {
 			case "INSPECT": {["INSPECT", "Take a closer look", "", true]};
 			case "STOP": {["STOP", "Shut it off", "", true]};
 			case "START": {["START", "Start it", "", (_hub get "generatorFuel") > 0]};
-			case "REFUEL": {["REFUEL", "Pour in your fuel can", ["no fuel", format ["%1 l", _pocket get "can"]] select ((_pocket get "can") > 0), (_pocket get "can") > 0]};
+			case "REFUEL": {["REFUEL", "Pour in your fuel can", _fuelText, _litres >= 1 && _hasRoom]};
 			case "SABOTAGE": {["SABOTAGE", "Break it quietly", ["needs a toolkit", "6 s"] select _hasTools, _hasTools]};
 			default {["REPAIR", "Repair it", ["needs tools and a spare part", "10 s"] select (_mayRepair && _hasPart), _mayRepair && _hasPart]};
 		}
@@ -151,31 +174,33 @@ EOT_fnc_useGenerator = {
 			[_player, format ["%1 The housing is %2. It feeds the lamps, the pumps and the phone of this place.", _mark, [damage _generator] call EOT_fnc_damageName]] call EOT_fnc_informPlayer;
 		};
 		case "STOP": {
-			_hub set ["powerState", "OFF"];
+			[_hub, "OFF"] call EOT_fnc_setPower;
 			[_hub, _player, "somebody who cut the power", true] call EOT_fnc_reportCrime;
 		};
 		case "START": {
-			_hub set ["powerState", "RUNNING"];
+			[_hub, "RUNNING"] call EOT_fnc_setPower;
 		};
 		case "REFUEL": {
-			[_player, "Pour in the fuel", "loadDevice", 6, _generator, {
-				params ["_player", "_task", "_share"];
+			[_player, _generator, {
+				params ["_task"];
 				private _hub = _task get "hub";
-				private _pocket = [_player] call EOT_fnc_pocketOf;
-				private _litres = (_pocket get "can") * _share;
-				_pocket set ["can", (_pocket get "can") - _litres];
+				[_hub] call EOT_fnc_updatePower;
+				[_hub get "powerState", _hub get "generatorFuel"] call EOT_fnc_generatorRoom
+			}, {
+				params ["_task", "_litres"];
+				private _hub = _task get "hub";
 				_hub set ["generatorFuel", ((_hub get "generatorFuel") + _litres / EOT_generatorLitres * (EOT_generatorFuel # 1)) min (EOT_generatorFuel # 1)];
-				if (_litres > 0 && {(_hub get "powerState") == "NOFUEL"}) then {
-					_hub set ["powerState", "RUNNING"];
+				if ((_hub get "powerState") == "NOFUEL") then {
+					[_hub, "RUNNING"] call EOT_fnc_setPower;
 				};
-			}, _details] call EOT_fnc_offerTask;
+			}, _details] call EOT_fnc_offerPouring;
 		};
 		case "SABOTAGE": {
 			[_player, "Break the generator", "hack", 6, _generator, {
 				params ["_player", "_task", "_share"];
 				if (_share < 1) exitWith {};
 				private _hub = _task get "hub";
-				_hub set ["powerState", "FAULTY"];
+				[_hub, "FAULTY"] call EOT_fnc_setPower;
 				[_hub, _player, "sabotage", true] call EOT_fnc_reportCrime;
 			}, _details] call EOT_fnc_offerTask;
 		};
@@ -187,7 +212,7 @@ EOT_fnc_useGenerator = {
 				private _hub = _task get "hub";
 				_pocket set ["spares", (_pocket get "spares") - 1];
 				(_task get "anchor") setDamage 0;
-				_hub set ["powerState", ["NOFUEL", "RUNNING"] select ((_hub get "generatorFuel") > 0)];
+				[_hub, ["NOFUEL", "RUNNING"] select ((_hub get "generatorFuel") > 0)] call EOT_fnc_setPower;
 				[_hub get "position", 1] call EOT_fnc_changeReputation;
 			}, _details] call EOT_fnc_offerTask;
 		};
@@ -203,6 +228,22 @@ EOT_fnc_tankSize = {
 		_size = getNumber (configOf _vehicle >> "fuelCapacity");
 	};
 	(_size max 30) min 2000
+};
+
+EOT_fnc_tankLitres = {
+	params ["_vehicle"];
+	if (!alive _vehicle) exitWith {
+		0
+	};
+	(fuel _vehicle) * ([_vehicle] call EOT_fnc_tankSize)
+};
+
+EOT_fnc_tankRoom = {
+	params ["_vehicle"];
+	if (!alive _vehicle) exitWith {
+		0
+	};
+	(1 - fuel _vehicle) * ([_vehicle] call EOT_fnc_tankSize)
 };
 
 EOT_fnc_addFuel = {
@@ -268,7 +309,7 @@ EOT_fnc_viewPump = {
 	};
 	private _rows = [];
 	if (!isNull _vehicle) then {
-		private _space = (1 - fuel _vehicle) * ([_vehicle] call EOT_fnc_tankSize);
+		private _space = [_vehicle] call EOT_fnc_tankRoom;
 		private _name = getText (configOf _vehicle >> "displayName");
 		_lines pushBack format ["%1: %2%% full.", _name, round (100 * fuel _vehicle)];
 		{
@@ -277,9 +318,9 @@ EOT_fnc_viewPump = {
 			_rows pushBack [_row, format ["%1 (%2 l)", _label, _litres], ["", format ["%1 euros", _litres * _price]] select (_price > 0), _canPump && {_litres > 0}];
 		} forEach [["VEHICLE20", "Some fuel", 20], ["VEHICLE", "Fill it up", 1e4]];
 	};
-	private _can = _pocket get "can";
-	if (_can >= 0 && {_can < EOT_canLitres}) then {
-		private _litres = [EOT_canLitres - _can, _hub get "tank", _pocket get "cash", _price] call EOT_fnc_litresForSale;
+	private _can = [_player, 0, EOT_canLitres - 1] call EOT_fnc_findCan;
+	if (_can isNotEqualTo []) then {
+		private _litres = [EOT_canLitres - (_can # 1), _hub get "tank", _pocket get "cash", _price] call EOT_fnc_litresForSale;
 		_rows pushBack ["CAN", format ["Fill your can (%1 l)", _litres], ["", format ["%1 euros", _litres * _price]] select (_price > 0), _canPump && {_litres > 0}];
 	};
 	if (_mode == "LOCKED" && {[_hub] call EOT_fnc_hasMainPower}) then {
@@ -296,6 +337,7 @@ EOT_fnc_usePump = {
 		[_player, "Force the lock of the pump", "hack", 10, _pump, {
 			params ["_player", "_task", "_share"];
 			if (_share <= 0) exitWith {};
+			[getPosATL _player, EOT_lockNoise] call DUO_fnc_reactToNoise;
 			private _hub = _task get "hub";
 			[_hub, _player, "somebody breaking into the pumps", true] call EOT_fnc_reportCrime;
 			if (_share >= 1) then {
@@ -307,9 +349,14 @@ EOT_fnc_usePump = {
 	([_player, _hub, _pump] call EOT_fnc_readPump) params ["_mode", "_price"];
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	private _vehicle = [_player, EOT_pumpVehicleReach] call EOT_fnc_findVehicleNear;
-	private _space = EOT_canLitres - (_pocket get "can");
-	if (_row != "CAN") then {
-		_space = (1 - fuel _vehicle) * ([_vehicle] call EOT_fnc_tankSize);
+	private _can = [];
+	private _space = 0;
+	if (_row == "CAN") then {
+		_can = [_player, 0, EOT_canLitres - 1] call EOT_fnc_findCan;
+		_space = EOT_canLitres - (_can # 1);
+		_vehicle = objNull;
+	} else {
+		_space = [_vehicle] call EOT_fnc_tankRoom;
 	};
 	if (_row == "VEHICLE20") then {
 		_space = _space min 20;
@@ -320,7 +367,8 @@ EOT_fnc_usePump = {
 		["hub", _hub],
 		["litres", _litres],
 		["price", _price],
-		["vehicle", [_vehicle, objNull] select (_row == "CAN")],
+		["vehicle", _vehicle],
+		["can", _can],
 		["isHonest", _mode == "PAID"]
 	]] call EOT_fnc_offerTask;
 };
@@ -333,15 +381,22 @@ EOT_fnc_endPumping = {
 	private _price = _task get "price";
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	private _vehicle = _task get "vehicle";
-	private _litres = [(_task get "litres") * _share, _hub get "tank", _pocket get "cash", _price] call EOT_fnc_litresForSale;
-	private _isPumpWorking = damage _pump < 0.9 && {isNull _vehicle || {alive _vehicle && {(_vehicle distance _player) < EOT_pumpVehicleReach + 3}}};
-	if (_litres < 1 || {!_isPumpWorking}) exitWith {};
-	_hub set ["tank", (_hub get "tank") - _litres];
-	if (isNull _vehicle) then {
-		_pocket set ["can", ((_pocket get "can") + _litres) min EOT_canLitres];
+	private _can = _task get "can";
+	private _isForCan = _can isNotEqualTo [];
+	// Somebody else may have filled it in the meantime
+	private _room = if (_isForCan) then {
+		EOT_canLitres - (_can call EOT_fnc_readCan)
 	} else {
+		[_vehicle] call EOT_fnc_tankRoom
+	};
+	private _litres = [((_task get "litres") * _share) min _room, _hub get "tank", _pocket get "cash", _price] call EOT_fnc_litresForSale;
+	private _isPumpWorking = damage _pump < 0.9 && {_isForCan || {(_vehicle distance _player) < EOT_pumpVehicleReach + 3}};
+	if (_litres < 1 || {!_isPumpWorking}) exitWith {};
+	if (_isForCan && {!([_player, _can, _litres] call EOT_fnc_changeCan)}) exitWith {};
+	if (!_isForCan) then {
 		[_vehicle, _litres] call EOT_fnc_addFuel;
 	};
+	_hub set ["tank", (_hub get "tank") - _litres];
 	if (_price > 0) then {
 		_hub set ["till", (_hub get "till") + _litres * _price];
 		[_player, -_litres * _price] call EOT_fnc_changeCash;
@@ -354,9 +409,8 @@ EOT_fnc_endPumping = {
 EOT_fnc_viewCarry = {
 	params ["_player"];
 	private _pocket = [_player] call EOT_fnc_pocketOf;
-	private _can = _pocket get "can";
-	private _canText = [format ["A fuel can with %1 litres", round _can], "No fuel can"] select (_can < 0);
-	private _lines = [format ["%1 euros. %2. Spare parts: %3.", _pocket get "cash", _canText, _pocket get "spares"]];
+	private _lines = [format ["%1 euros. Spare parts: %2.", _pocket get "cash", _pocket get "spares"]];
+	_lines append ([_player] call EOT_fnc_describeCans);
 	{
 		_lines pushBack format ["Goods: %1.", _x get "label"];
 	} forEach (_pocket get "cargo");
@@ -366,18 +420,11 @@ EOT_fnc_viewCarry = {
 	if ((_player getVariable ["EOT_custody", ""]) != "") exitWith {
 		["What you carry", _lines, _paperRows]
 	};
-	private _vehicle = [_player, 6] call EOT_fnc_findVehicleNear;
-	private _rows = [];
-	if (!isNull _vehicle && {_can >= 0}) then {
-		private _name = getText (configOf _vehicle >> "displayName");
-		_rows pushBack ["POUR", format ["Pour the can into: %1", _name], "", _can >= 1 && {fuel _vehicle < 1}];
-		private _isLocked = locked _vehicle > 1;
-		_rows pushBack ["SIPHON", format ["Siphon fuel from: %1", _name], ["", "locked"] select _isLocked, !_isLocked && {_can < EOT_canLitres} && {fuel _vehicle > 0}];
-	};
+	private _rows = [_player] call EOT_fnc_listCanRows;
 	private _teammate = [_player] call EOT_fnc_findTeammate;
 	if (!isNull _teammate) then {
 		_rows pushBack ["GIVECASH", format ["Give %1 half of your money", name _teammate], "", (_pocket get "cash") > 1];
-		_rows pushBack ["GIVECAN", format ["Give %1 the fuel can", name _teammate], "", _can >= 0 && {(([_teammate] call EOT_fnc_pocketOf) get "can") < 0}];
+		_rows pushBack ["GIVECAN", format ["Give %1 the fuel can", name _teammate], "", ([_player] call EOT_fnc_carriedCans) findIf {_x >= 1} >= 0];
 		_rows pushBack ["GIVESPARE", format ["Give %1 a spare part", name _teammate], "", (_pocket get "spares") > 0];
 	};
 	["What you carry", _lines, _paperRows + _rows]
@@ -391,31 +438,13 @@ EOT_fnc_findTeammate = {
 EOT_fnc_useCarry = {
 	params ["_player", "", "_row"];
 	private _pocket = [_player] call EOT_fnc_pocketOf;
-	private _vehicle = [_player, 6] call EOT_fnc_findVehicleNear;
 	private _teammate = [_player] call EOT_fnc_findTeammate;
-	private _details = createHashMapFromArray [["reach", 7]];
 	switch (_row) do {
-		case "POUR": {
-			[_player, "Pour in the fuel", "loadDevice", 7, _vehicle, {
-				params ["_player", "_task", "_share"];
-				private _pocket = [_player] call EOT_fnc_pocketOf;
-				private _vehicle = _task get "anchor";
-				private _litres = ((_pocket get "can") * _share) min ((1 - fuel _vehicle) * ([_vehicle] call EOT_fnc_tankSize));
-				_pocket set ["can", (_pocket get "can") - _litres];
-				[_vehicle, _litres] call EOT_fnc_addFuel;
-			}, _details] call EOT_fnc_offerTask;
-		};
-		case "SIPHON": {
-			private _litres = (EOT_canLitres - (_pocket get "can")) min (fuel _vehicle * ([_vehicle] call EOT_fnc_tankSize));
-			_details set ["litres", _litres];
-			[_player, "Siphon fuel", "unloadDevice", (_litres * EOT_pumpTime * EOT_handPumpFactor) max 2, _vehicle, {
-				params ["_player", "_task", "_share"];
-				private _pocket = [_player] call EOT_fnc_pocketOf;
-				private _vehicle = _task get "anchor";
-				private _litres = ((_task get "litres") * _share) min (fuel _vehicle * ([_vehicle] call EOT_fnc_tankSize));
-				_pocket set ["can", ((_pocket get "can") + _litres) min EOT_canLitres];
-				[_vehicle, -_litres] call EOT_fnc_addFuel;
-			}, _details] call EOT_fnc_offerTask;
+		case "POUR";
+		case "SIPHON";
+		case "TAKECAN";
+		case "PUTCAN": {
+			_this call EOT_fnc_useCan;
 		};
 		case "GIVECASH": {
 			private _half = floor ((_pocket get "cash") / 2);
@@ -423,8 +452,10 @@ EOT_fnc_useCarry = {
 			[_teammate, _half] call EOT_fnc_changeCash;
 		};
 		case "GIVECAN": {
-			([_teammate] call EOT_fnc_pocketOf) set ["can", _pocket get "can"];
-			_pocket set ["can", -1];
+			private _litres = [_player] call EOT_fnc_takeCarriedCan;
+			if (_litres >= 1) then {
+				[_teammate, "EOT_fnc_receiveCan", [_litres]] call EOT_fnc_sendToPlayer;
+			};
 		};
 		case "GIVESPARE": {
 			private _otherPocket = [_teammate] call EOT_fnc_pocketOf;

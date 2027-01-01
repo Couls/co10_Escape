@@ -257,16 +257,55 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	_hub set ["powerState", "OFF"];
 	["power_fuel_placement", "pump_stops_with_the_power", ([damage ((_hub get "pumps") # 0) >= 0.9, [_hub] call EOT_fnc_hasMainPower, true, false] call EOT_fnc_pumpMode) == "HAND"] call _assert;
 	_hub set ["powerState", "RUNNING"];
+	private _generator = _hub getOrDefault ["generator", objNull];
+	private _pumpDamage = selectMax ((_hub get "pumps") apply {damage _x});
+	_generator setDamage 1;
+	sleep 3;
+	["power_fuel_placement", "generator_blows_up_alone", selectMax ((_hub get "pumps") apply {damage _x}) <= _pumpDamage && {alive (_hub get "clerk") || {!(_hub get "hasClerk")}}, [isNull _generator, _pumpDamage, selectMax ((_hub get "pumps") apply {damage _x})]] call _assert;
+
+	// --- Fuel cans. The count decides how finely a can keeps its litres, so it is logged for both versions ---
+	_hub set ["powerState", "RUNNING"];
+	private _canRounds = call EOT_fnc_canRounds;
+	["power_fuel_placement", "can_has_a_round_for_each_litre", _canRounds >= EOT_canLitres, [EOT_canItem, _canRounds, getText (configFile >> "CfgMagazines" >> EOT_canItem >> "displayName"), isClass (configFile >> "CfgPatches" >> "ace_main")]] call _assert;
+	_player addBackpack "B_AssaultPack_khk";
+	[_player, [7]] call EOT_fnc_setCarriedCans;
+	sleep 3;
+	["power_fuel_placement", "can_keeps_its_litres_in_the_inventory", ([_player] call EOT_fnc_carriedCans) isEqualTo [7], magazinesAmmo [_player, true]] call _assert;
+	private _canPile = createVehicle ["GroundWeaponHolder", getPosATL _player, [], 0, "CAN_COLLIDE"];
+	private _countCans = {
+		params ["_cargo"];
+		(_cargo select {(_x # 0) == EOT_canItem}) apply {_x # 1}
+	};
+	_player action ["DropMagazine", _canPile, EOT_canItem];
+	private _isDropped = [{([magazinesAmmoCargo _canPile] call _countCans) isEqualTo [[7, _canRounds] call EOT_fnc_roundsOfLitres]}, 10] call _waitFor;
+	["power_fuel_placement", "can_survives_being_dropped", _isDropped, [magazinesAmmoCargo _canPile, magazinesAmmo [_player, true]]] call _assert;
+	_player action ["TakeMagazine", _canPile, EOT_canItem];
+	["power_fuel_placement", "can_survives_being_picked_up", [{([_player] call EOT_fnc_carriedCans) isEqualTo [7]}, 10] call _waitFor, magazinesAmmo [_player, true]] call _assert;
+	_canPile = createVehicle ["GroundWeaponHolder", getPosATL _player, [], 0, "CAN_COLLIDE"];
+	_canPile addMagazineAmmoCargo [EOT_canItem, 1, [13, _canRounds] call EOT_fnc_roundsOfLitres];
+	[_canPile] call EOT_fnc_unpackCans;
+	sleep 1;
+	private _canObject = EOT_cans param [count EOT_cans - 1, objNull];
+	["power_fuel_placement", "dropped_can_is_a_fuel_can", typeOf _canObject == EOT_canObject && {(_canObject getVariable ["EOT_litres", -1]) == 13} && {([magazinesAmmoCargo _canPile] call _countCans) isEqualTo []}, [typeOf _canObject, magazinesAmmoCargo _canPile]] call _assert;
+	// Only a measurement: an empty can does not depend on it
+	_player addMagazine [EOT_canItem, 0];
+	sleep 1;
+	diag_log format ["EOT_MEASURE|can without rounds|%1", magazinesAmmo [_player, true]];
+	[_player, []] call EOT_fnc_setCarriedCans;
+	{
+		[_x] call EOT_fnc_removeService;
+		deleteVehicle _x;
+	} forEach EOT_cans;
 
 	// --- Shops, contacts and dealers ---
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	_pocket set ["cash", 100];
 	_hub set ["tank", 500];
 	private _tank = _hub get "tank";
-	private _pumping = createHashMapFromArray [["hub", _hub], ["litres", 20], ["price", 2], ["vehicle", objNull], ["anchor", (_hub get "pumps") # 0]];
-	_pocket set ["can", 0];
+	private _emptyCan = [getPosATL _player, 0] call EOT_fnc_placeCan;
+	private _pumping = createHashMapFromArray [["hub", _hub], ["litres", 20], ["price", 2], ["vehicle", objNull], ["can", [_emptyCan, 0]], ["anchor", (_hub get "pumps") # 0]];
 	[_player, _pumping, 0.5] call EOT_fnc_endPumping;
-	["hubs_economy_underworld", "half_a_can_costs_half", (_pocket get "cash") == 80 && {(_pocket get "can") == 10} && {(_hub get "tank") == _tank - 10}, [_pocket get "cash", _pocket get "can"]] call _assert;
+	["hubs_economy_underworld", "half_a_can_costs_half", (_pocket get "cash") == 80 && {(_emptyCan getVariable "EOT_litres") == 10} && {(_hub get "tank") == _tank - 10}, [_pocket get "cash", _emptyCan getVariable "EOT_litres"]] call _assert;
 	["hubs_economy_underworld", "shop_sells_things_that_exist", count (_hub get "stock") > 6, keys (_hub get "stock")] call _assert;
 	["hubs_economy_underworld", "every_kind_of_contact", ["SMUGGLER", "RESISTANCE", "FENCE"] findIf {private _kind = _x; (values EOT_contacts) findIf {(_x get "kind") == _kind} < 0} < 0] call _assert;
 	private _fence = ((values EOT_contacts) select {(_x get "kind") == "FENCE"}) # 0;
