@@ -1,0 +1,217 @@
+/* The three radio nets, where they reach, and how they change their channels. Server only.
+   LOCAL is short range and needs no mast. SECTOR and OPS go through the masts of the communications centres. */
+
+EOT_fnc_createNets = {
+	private _channels = [];
+	while {count _channels < 3} do {
+		_channels pushBackUnique (10 + floor random 80);
+	};
+	private _nets = createHashMap;
+	{
+		_x params ["_id", "_name"];
+		_nets set [_id, createHashMapFromArray [
+			["id", _id],
+			["name", _name],
+			["channel", _channels # _forEachIndex],
+			["lastCarrier", -1e6],
+			["lastSpeaker", [0, 0, 0]],
+			["lastShiftAt", -1e6],
+			["shiftAt", -1],
+			["nextChannel", -1],
+			["warnings", 0]
+		]];
+	} forEach [["LOCAL", "Local Watch"], ["SECTOR", "Sector Command"], ["OPS", "Ops / Transit"]];
+	_nets
+};
+
+// The mast closest to a position, intact or not, or an empty map before there are any
+EOT_fnc_findMast = {
+	params ["_position"];
+	private _closestMast = createHashMap;
+	private _closestDistance = 1e9;
+	{
+		private _distance = (_x get "position") distance2D _position;
+		if (_distance < _closestDistance) then {
+			_closestDistance = _distance;
+			_closestMast = _x;
+		};
+	} forEach (EOT_radio get "masts");
+	_closestMast
+};
+
+EOT_fnc_isSectorDegraded = {
+	params ["_position"];
+	private _mast = [_position] call EOT_fnc_findMast;
+	!(_mast getOrDefault ["isIntact", true])
+};
+
+EOT_fnc_hasUplink = {
+	params ["_netId", "_position"];
+	if (_netId == "LOCAL") exitWith {
+		true
+	};
+	private _mast = [_position] call EOT_fnc_findMast;
+	(_mast getOrDefault ["isIntact", true]) || {((_mast get "position") distance2D _position) > EOT_blindRadius}
+};
+
+// Somebody blew up a mast. Its sector goes weak at once, and the nets that used it change channel later
+EOT_fnc_loseMast = {
+	params ["_mast"];
+	if !(_mast get "isIntact") exitWith {};
+	_mast set ["isIntact", false];
+	[] spawn {
+		sleep ([240, 360] call EOT_fnc_randomBetween);
+		["SECTOR", false] call EOT_fnc_requestShift;
+		["OPS", false] call EOT_fnc_requestShift;
+	};
+};
+
+// "in Kavala", "north of Kavala", or a grid where there is no name near
+EOT_fnc_describePlace = {
+	params ["_position"];
+	private _types = ["NameCityCapital", "NameCity", "NameVillage", "NameLocal", "Airport", "NameMarine"];
+	private _named = (nearestLocations [_position, _types, 2000]) select {
+		text _x != ""
+	};
+	if (_named isEqualTo []) exitWith {
+		"at grid " + mapGridPosition _position
+	};
+	private _location = _named # 0;
+	private _distance = (locationPosition _location) distance2D _position;
+	if (_distance < 300) exitWith {
+		"in " + text _location
+	};
+	private _direction = [(locationPosition _location) getDir _position] call EOT_fnc_compassName;
+	format ["%1 of %2", _direction, text _location]
+};
+
+EOT_fnc_requestShift = {
+	params ["_netId", "_isCompromised"];
+	private _net = (EOT_radio get "nets") get _netId;
+	private _isShifting = (_net get "shiftAt") > 0;
+	if (_isShifting || {!([time, _net get "lastShiftAt", _isCompromised] call EOT_fnc_mayShift)}) exitWith {
+		false
+	};
+	private _usedChannels = (values (EOT_radio get "nets")) apply {
+		_x get "channel"
+	};
+	private _nextChannel = _usedChannels # 0;
+	while {_nextChannel in _usedChannels} do {
+		_nextChannel = 10 + floor random 80;
+	};
+	_net set ["nextChannel", _nextChannel];
+	_net set ["warnings", 0];
+	_net set ["shiftAt", time + EOT_shiftWarning];
+	true
+};
+
+// Warns twice on the old channel, and then changes it
+EOT_fnc_updateNets = {
+	{
+		private _net = _x;
+		private _shiftAt = _net get "shiftAt";
+		if (_shiftAt > 0) then {
+			private _warningsDue = [1, 2] select (time >= _shiftAt - EOT_shiftWarning / 2);
+			if ((_net get "warnings") < _warningsDue) then {
+				_net set ["warnings", _warningsDue];
+				[_net] call EOT_fnc_sendShiftWarning;
+			};
+			if (time >= _shiftAt) then {
+				private _oldChannel = _net get "channel";
+				_net set ["channel", _net get "nextChannel"];
+				_net set ["lastShiftAt", time];
+				_net set ["shiftAt", -1];
+				{
+					_x set ["knownChannels", (_x get "knownChannels") - [_oldChannel]];
+				} forEach (values EOT_players);
+			};
+		};
+	} forEach (values (EOT_radio get "nets"));
+};
+
+// A warning goes out at once: it has to arrive before the change. Who hears it clearly knows the new channel
+EOT_fnc_sendShiftWarning = {
+	params ["_net"];
+	private _callIndex = (EOT_radio get "callIndex") + 1;
+	EOT_radio set ["callIndex", _callIndex];
+	_net set ["lastCarrier", time];
+	private _warning = createHashMapFromArray [
+		["net", _net get "id"],
+		["speaker", objNull],
+		["text", format ["All stations, this channel is compromised. Change to channel %1.", _net get "nextChannel"]],
+		["newChannel", _net get "nextChannel"]
+	];
+	[_warning, _callIndex] call EOT_fnc_deliverIntercept;
+};
+
+/* Gives a message to everybody who can hear it. The bearing is worked out here and sent as a word,
+   so that no client ever learns where the speaker stands. */
+EOT_fnc_deliverIntercept = {
+	params ["_transmission", "_callIndex"];
+	private _netId = _transmission get "net";
+	private _net = (EOT_radio get "nets") get _netId;
+	private _speakerPosition = [_transmission] call EOT_fnc_speakerPosition;
+	private _players = call A3E_fnc_GetPlayers;
+	private _reached = [];
+	{
+		private _listener = _x;
+		private _isListening = false;
+		private _state = createHashMap;
+		if ([_listener] call EOT_fnc_hasRadio) then {
+			_state = [_listener] call EOT_fnc_prepareReceiver;
+			_isListening = (_state get "channel") == (_net get "channel") && {(_state get "radioMode") != "OFF"};
+		};
+		if (_isListening) then {
+			private _bars = [_listener, _netId, _speakerPosition] call EOT_fnc_measureSignal;
+			private _hasFinder = "ItemGPS" in assignedItems _listener || {[_listener] call EOT_fnc_hasVehicleRadio};
+			private _message = [_transmission get "text", _callIndex, _bars, _listener getDir _speakerPosition, _hasFinder] call EOT_fnc_projectMessage;
+			_message params ["_text", "_origin", "_readability"];
+			if (_readability != "NONE") then {
+				private _packet = [_callIndex, _net get "name", _net get "channel", _text, _bars, _origin, _state get "radioMode", _transmission getOrDefault ["isShout", false]];
+				[_listener, "EOT_fnc_receiveIntercept", _packet] call EOT_fnc_sendToPlayer;
+				_reached pushBack _listener;
+				if (_readability == "CLEAR" && {"newChannel" in _transmission}) then {
+					(_state get "knownChannels") pushBackUnique (_transmission get "newChannel");
+				};
+				if (_readability == "CLEAR" && {"lead" in _transmission}) then {
+					(_transmission get "lead") call EOT_fnc_addLead;
+				};
+				if ((_state get "radioMode") == "SPEAKER") then {
+					[_listener, _packet, _players, _reached] call EOT_fnc_playOnSpeaker;
+				};
+			};
+		};
+	} forEach _players;
+};
+
+// A speaker reaches teammates without a radio, each of them once, and guards who are close enough
+EOT_fnc_playOnSpeaker = {
+	params ["_listener", "_packet", "_players", "_reached"];
+	private _sharedPacket = +_packet;
+	_sharedPacket set [6, "OVERHEARD"];
+	{
+		private _canOverhear = !(_x in _reached) && {(_x distance _listener) <= EOT_speakerTeamRange} && {!([_x] call EOT_fnc_hasRadio)};
+		if (_canOverhear) then {
+			_reached pushBack _x;
+			[_x, "EOT_fnc_receiveIntercept", _sharedPacket] call EOT_fnc_sendToPlayer;
+		};
+	} forEach _players;
+	private _guards = [_listener, EOT_speakerGuardRange] call EOT_fnc_findGuards;
+	if (_guards isNotEqualTo []) then {
+		[_listener, EOT_suspicionLimit] call EOT_fnc_addSuspicion;
+	};
+};
+
+EOT_fnc_measureSignal = {
+	params ["_listener", "_netId", "_speakerPosition"];
+	private _distance = _listener distance2D _speakerPosition;
+	if (_netId == "LOCAL") exitWith {
+		[_distance, EOT_localRange] call EOT_fnc_signalBars
+	};
+	{
+		if (_x get "isIntact") then {
+			_distance = _distance min (_listener distance2D (_x get "position"));
+		};
+	} forEach (EOT_radio get "masts");
+	[_distance, EOT_uplinkRange, [getPosATL _listener] call EOT_fnc_isSectorDegraded] call EOT_fnc_signalBars
+};
