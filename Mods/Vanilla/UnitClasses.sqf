@@ -992,7 +992,7 @@ a3e_arr_Escape_ReinforcementTruck_vehicleClasses = [
 	,"O_Truck_03_covered_F"];
 a3e_arr_Escape_ReinforcementTruck_vehicleClasses_Ind = [
 	"I_Truck_02_transport_F"
-	,"I_Truck_02_covered"];
+	,"I_Truck_02_covered_F"];
 
 
 // Random array. Motorized search groups are sometimes sent to look for you. This array contains possible class definitions for the vehicles.
