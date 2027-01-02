@@ -38,6 +38,9 @@ private _check = {
 ["squad_does_not_repeat_itself", ([5, 100, 4, 1] call EOT_fnc_mayCallOut) == "NEVER"] call _check;
 ["flank_call_waits_behind_contact", ([1000, 0, 3, 3] call EOT_fnc_mayCallOut) == "WAIT"] call _check;
 ["retreat_interrupts_lesser_calls", ([1000, 2.5, 4, 1] call EOT_fnc_mayCallOut) == "NOW"] call _check;
+["combat_pause_between_routine_calls", ([100, 4, 1, 1] call EOT_fnc_mayCallOut) == "NEVER"] call _check;
+["combat_observation_needs_visible_target", ([false, true, true, [5, 0, 0], 180] call EOT_fnc_observedDeed) isEqualTo ["", ""]] call _check;
+["combat_movement_follows_travel_not_aim", ([true, false, false, [-5, 0, 0], 180] call EOT_fnc_observedDeed) isEqualTo ["RUNNING", "west"]] call _check;
 ["small_talk_is_dropped_when_busy", ([1000, 1, 1, 3] call EOT_fnc_mayCallOut) == "NEVER"] call _check;
 ["polo_is_civilian", ["U_C_Poloshirt_blue"] call EOT_fnc_isCivilianUniform] call _check;
 ["combat_uniform_is_not_civilian", !(["U_B_CombatUniform_mcam"] call EOT_fnc_isCivilianUniform)] call _check;
@@ -253,14 +256,23 @@ private _sideLength = {
 private _nets = call EOT_fnc_createNets;
 private _oldChannel = (_nets get "LOCAL") get "channel";
 ["every_net_has_the_same_channel", (values _nets) findIf {(_x get "channel") != _oldChannel} < 0] call _check;
-private _listener = createHashMapFromArray [["channel", _oldChannel], ["knownChannels", [_oldChannel, 95]]];
+private _listener = createHashMapFromArray [["channel", _oldChannel], ["knownChannels", [_oldChannel, 95, 99]]];
 [_nets, [_listener], 99] call EOT_fnc_changeChannel;
 ["the_whole_army_changes_together", (values _nets) findIf {(_x get "channel") != 99} < 0] call _check;
-["old_radio_stays_on_the_dead_channel", (_listener get "channel") == _oldChannel && {(_listener get "knownChannels") isEqualTo [95]}] call _check;
+["old_radio_stays_on_the_dead_channel", (_listener get "channel") == _oldChannel && {!(_oldChannel in (_listener get "knownChannels"))}] call _check;
+["warning_never_unlocks_the_replacement_channel", (_listener get "knownChannels") isEqualTo [95]] call _check;
+private _retiredChannels = [];
+for "_number" from 10 to 89 do {
+	_retiredChannels pushBack _number;
+};
+["later_shift_never_reactivates_old_sets", ([_retiredChannels] call EOT_fnc_nextArmyChannel) >= 90] call _check;
 ["fresh_radio_is_news", [[47], [], 47] call EOT_fnc_isFreshRadio && {[[12, 47], [12], 47] call EOT_fnc_isFreshRadio}] call _check;
 ["known_channel_is_no_news", !([[47], [47], 47] call EOT_fnc_isFreshRadio)] call _check;
 ["radio_from_before_the_change_is_no_news", !([[12], [47], 47] call EOT_fnc_isFreshRadio) && {!([[12], [], 47] call EOT_fnc_isFreshRadio)}] call _check;
 ["body_without_a_radio_is_no_news", !([[], [], 47] call EOT_fnc_isFreshRadio)] call _check;
+["mixed_pile_tunes_to_the_active_set", ([12, [13, 47], 47] call EOT_fnc_tuneLootedRadio) == 47] call _check;
+["dead_set_cannot_retune_a_working_radio", ([47, [13], 47] call EOT_fnc_tuneLootedRadio) == 47] call _check;
+["empty_box_does_not_restore_reception", ([-1, [], 47] call EOT_fnc_tuneLootedRadio) == -1] call _check;
 
 // --- What a district has learned. One step lasts 1200 seconds, and reports within 120 seconds are about one incident ---
 private _levels = {
@@ -363,6 +375,8 @@ private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHa
 ["check_comes_before_arriving", (["DRIVING", true, true, false] call EOT_fnc_nextRidePhase) == "HALTED"] call _check;
 ["passenger_can_ask_to_get_out", (["DRIVING", false, false, true] call EOT_fnc_nextRidePhase) == "ARRIVED"] call _check;
 ["waiting_bus_stays_where_it_is", (["WAITING", false, true, false] call EOT_fnc_nextRidePhase) == "WAITING"] call _check;
+["bus_fleet_without_laws_of_war", ([0] call EOT_fnc_busFleet) isEqualTo ["C_Van_01_transport_F"]] call _check;
+["bus_fleet_with_laws_of_war", ([1] call EOT_fnc_busFleet) isEqualTo ["C_Van_02_transport_F"]] call _check;
 ["bus_comes_by_the_clock", ([1000, 420, 97] call EOT_fnc_nextDeparture) == 1357] call _check;
 ["bus_line_goes_round", ([["A", "B", "C", "D"], "C", 2] call EOT_fnc_followLine) isEqualTo ["D", "A"] && {([["A", "B"], "A", 6] call EOT_fnc_followLine) isEqualTo ["B"]}] call _check;
 ["punch_from_behind_always_works", [true, false, 0] call EOT_fnc_judgePunch && {[false, true, 0] call EOT_fnc_judgePunch} && {!([false, false, 0] call EOT_fnc_judgePunch)}] call _check;

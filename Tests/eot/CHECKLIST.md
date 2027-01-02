@@ -14,7 +14,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 
 **Radio window**
 - [ ] "Radio >" and Ctrl+Shift+O open it, Esc and the key close it. It fits on the screen at every interface size.
-- [ ] Search a soldier who has just died: his channel is in the list. Let the enemy change it without listening to the warning:
+- [ ] Search a soldier who has just died: his channel is in the list. Listen to both warnings. Neither should reveal the replacement channel. After the change,
       your radio hears nothing any more, and neither does one from a soldier who died before. One from a soldier who dies now
       does. So does a stolen army vehicle. There is no scan: no button, no Ctrl+Shift+R.
 - [ ] After that change, open the inventory of a soldier who has died since: the row of his radio is yellow and ends with

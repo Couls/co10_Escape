@@ -45,6 +45,15 @@ EOT_fnc_isFreshRadio = {
 	_armyChannel in _radioChannels && {!(_armyChannel in _knownChannels)}
 };
 
+// A box or evidence locker may hold both working and obsolete sets.
+EOT_fnc_tuneLootedRadio = {
+	params ["_tunedChannel", "_foundChannels", "_armyChannel"];
+	if (_tunedChannel == _armyChannel || {_armyChannel in _foundChannels}) exitWith {
+		_armyChannel
+	};
+	_foundChannels param [0, _tunedChannel]
+};
+
 EOT_fnc_compassName = {
 	params ["_direction"];
 	["N", "NE", "E", "SE", "S", "SW", "W", "NW"] select ((round (_direction / 45)) mod 8)
