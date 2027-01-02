@@ -43,6 +43,12 @@ EOT_fnc_passagePrice = {
 	_price
 };
 
+EOT_fnc_helpedCell = {
+	params ["_id", "_contact"];
+	// An AI stand-in has an empty UID. An absent rescue record cannot identify its rescuer.
+	_id in (_contact get "favours") || {"freedBy" in _contact && {_id != ""} && {_id == (_contact get "freedBy")}}
+};
+
 EOT_fnc_mayHandOver = {
 	params ["_trust", "_hasHelped", "_pickupState", "_cooldownUntil", "_now"];
 	_trust >= 3 && {_hasHelped} && {_pickupState == "IDLE"} && {_now >= _cooldownUntil}
@@ -365,7 +371,7 @@ EOT_fnc_listResistance = {
 		_rows pushBack ["RUMOUR", "What do you hear?", "", true];
 	};
 	private _id = ([_player] call EOT_fnc_playerState) get "id";
-	private _helped = _id in (_contact get "favours") || {_id == (_contact getOrDefault ["freedBy", ""])};
+	private _helped = [_id, _contact] call EOT_fnc_helpedCell;
 	private _pickup = EOT_ops get "pickup";
 	private _ready = [_trust, _helped, _pickup get "state", _pickup get "cooldownUntil", time] call EOT_fnc_mayHandOver;
 	private _hint = switch (true) do {

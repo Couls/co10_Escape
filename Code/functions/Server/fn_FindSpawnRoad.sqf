@@ -1,10 +1,12 @@
-private _referenceGroup = call A3E_fnc_getPlayerGroup;
+// Escape Duo: split groups and a server-local probe soldier count for road clearance too.
+private _players = call A3E_fnc_GetPlayers;
+if (_players isEqualTo []) exitWith {objNull};
 private _minSpawnDistance = missionNamespace getvariable ["MinSpawnDistance",1500];
 private _maxSpawnDistance =  missionNamespace getvariable ["MaxSpawnDistance",2000];
 
 private _spawnDistanceDiff = _maxSpawnDistance - _minSpawnDistance;
 private _roadSegment = objNull;
-private _refUnit = vehicle (call A3E_fnc_getRandomPlayer);
+private _refUnit = vehicle (selectRandom _players);
 
 private _isOk = false;
 private _tries = 0;
@@ -38,7 +40,7 @@ while {!_isOk && _tries < 25} do {
 				_tooFarAwayFromAll = false;
 			};
 			
-		} foreach units _referenceGroup;
+		} forEach _players;
 		
 		_isOk = true;
 		if (_tooClose || _tooFarAwayFromAll) then {

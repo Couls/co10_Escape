@@ -419,16 +419,37 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	[_player, [7]] call EOT_fnc_setCarriedCans;
 	sleep 3;
 	["power_fuel_placement", "can_keeps_its_litres_in_the_inventory", ([_player] call EOT_fnc_carriedCans) isEqualTo [7], magazinesAmmo [_player, true]] call _assert;
-	private _canPile = createVehicle ["GroundWeaponHolder", getPosATL _player, [], 0, "CAN_COLLIDE"];
+	// DropMagazine on self creates a real holder. An empty one can disappear during the animation.
+	private _nearbyPiles = {
+		nearestObjects [_player, ["WeaponHolder", "WeaponHolderSimulated"], 5]
+	};
+	private _oldPiles = call _nearbyPiles;
+	private _canPile = objNull;
 	private _countCans = {
 		params ["_cargo"];
 		(_cargo select {(_x # 0) == EOT_canItem}) apply {_x # 1}
 	};
-	_player action ["DropMagazine", _canPile, EOT_canItem];
-	private _isDropped = [{([magazinesAmmoCargo _canPile] call _countCans) isEqualTo [[7, _canRounds] call EOT_fnc_roundsOfLitres]}, 10] call _waitFor;
-	["power_fuel_placement", "can_survives_being_dropped", _isDropped, [magazinesAmmoCargo _canPile, magazinesAmmo [_player, true]]] call _assert;
-	_player action ["TakeMagazine", _canPile, EOT_canItem];
-	["power_fuel_placement", "can_survives_being_picked_up", [{([_player] call EOT_fnc_carriedCans) isEqualTo [7]}, 10] call _waitFor, magazinesAmmo [_player, true]] call _assert;
+	_player action ["DropMagazine", _player, EOT_canItem];
+	private _isDropped = [{
+		private _dropped = ((call _nearbyPiles) - _oldPiles) select {
+			([magazinesAmmoCargo _x] call _countCans) isNotEqualTo []
+		};
+		_canPile = _dropped param [0, objNull];
+		count _dropped == 1
+		&& {([magazinesAmmoCargo _canPile] call _countCans) isEqualTo [[7, _canRounds] call EOT_fnc_roundsOfLitres]}
+		&& {([_player] call EOT_fnc_carriedCans) isEqualTo []}
+	}, 10] call _waitFor;
+	private _cargoAfterDrop = ((call _nearbyPiles) - _oldPiles) apply {[typeOf _x, magazinesAmmoCargo _x]};
+	["power_fuel_placement", "can_survives_being_dropped", _isDropped, [_cargoAfterDrop, magazinesAmmo [_player, true]]] call _assert;
+	private _recovered = false;
+	if (_isDropped && {!isNull _canPile}) then {
+		_player action ["TakeMagazine", _canPile, EOT_canItem];
+		_recovered = [{
+			([_player] call EOT_fnc_carriedCans) isEqualTo [7]
+			&& {isNull _canPile || {([magazinesAmmoCargo _canPile] call _countCans) isEqualTo []}}
+		}, 10] call _waitFor;
+	};
+	["power_fuel_placement", "can_survives_being_picked_up", _recovered, magazinesAmmo [_player, true]] call _assert;
 	_canPile = createVehicle ["GroundWeaponHolder", getPosATL _player, [], 0, "CAN_COLLIDE"];
 	_canPile addMagazineAmmoCargo [EOT_canItem, 1, [13, _canRounds] call EOT_fnc_roundsOfLitres];
 	[_canPile] call EOT_fnc_unpackCans;
@@ -586,13 +607,36 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _fleet = [A3E_Param_UseDLCLaws] call EOT_fnc_busFleet;
 	private _busType = [_fleet] call EOT_fnc_pickClass;
 	["rides", "bus_has_usable_passenger_seats", getNumber (configFile >> "CfgVehicles" >> _busType >> "transportSoldier") > 0 && {A3E_Param_UseDLCLaws == 1 || {_busType == "C_Van_01_transport_F"}}, _busType] call _assert;
+	// Wait in town like a caller. Leaving the district causes distant traffic to be deleted.
+	private _phone = _town getOrDefault ["phone", objNull];
+	private _pickupPoint = _town get "position";
+	if (!isNull _phone) then {
+		_pickupPoint = getPosATL _phone;
+	};
+	_player setPosATL (_pickupPoint getPos [2, 0]);
+	private _taxi = ["TAXI", EOT_taxiTypes, _pickupPoint] call EOT_fnc_sendRide;
+	private _taxiCar = _taxi getOrDefault ["car", objNull];
+	private _taxiDriver = _taxi getOrDefault ["driver", objNull];
+	private _taxiActive = {
+		alive _taxiCar && {alive _taxiDriver} && {driver _taxiCar == _taxiDriver} && {!(_taxi getOrDefault ["isOver", false])}
+	};
+	["rides", "taxi_finds_a_road", call _taxiActive, typeOf _taxiCar] call _assert;
+	private _taxiStart = getPosATL _taxiCar;
+	private _travelled = -1;
+	private _departed = [{
+		if !(call _taxiActive) exitWith {true};
+		_travelled = _taxiCar distance2D _taxiStart;
+		_travelled > 60
+	}, 60] call _waitFor;
+	["rides", "taxi_sets_off", _departed && {call _taxiActive} && {_travelled > 60}, _travelled] call _assert;
+	private _arrived = [{
+		!(call _taxiActive) || {(_taxi get "phase") == "WAITING" && {(_taxiCar distance2D (_taxi get "pickup")) < EOT_rideStopRange}}
+	}, 240] call _waitFor;
+	["rides", "taxi_gets_there", _arrived && {call _taxiActive} && {(_taxiCar getVariable ["EOT_service", ""]) == "Taxi"}, _taxi getOrDefault ["phase", "NO CAR"]] call _assert;
+	if (call _taxiActive) then {
+		[_taxi] call EOT_fnc_endRide;
+	};
 	_player setPosATL _ground;
-	private _taxi = ["TAXI", EOT_taxiTypes, _town get "position"] call EOT_fnc_sendRide;
-	["rides", "taxi_finds_a_road", count _taxi > 0] call _assert;
-	private _taxiStart = getPosATL (_taxi get "car");
-	["rides", "taxi_sets_off", [{((_taxi get "car") distance2D _taxiStart) > 60}, 60] call _waitFor, (_taxi get "car") distance2D _taxiStart] call _assert;
-	["rides", "taxi_gets_there", [{(_taxi get "phase") == "WAITING"}, 240] call _waitFor, _taxi get "phase"] call _assert;
-	[_taxi] call EOT_fnc_endRide;
 	private _civilian = [_ground getPos [6, 0], 0] call EOT_fnc_createCivilian;
 	private _crimes = missionNamespace getVariable ["A3E_Warcrime_Score", 0];
 	[_civilian, 15, EOT_fnc_reportBeating, createHashMapFromArray [["look", []], ["description", "nobody"]]] call EOT_fnc_knockOut;
