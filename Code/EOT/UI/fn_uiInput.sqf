@@ -16,10 +16,21 @@ EOT_fnc_initInput = {
 		(findDisplay 46) displayAddEventHandler ["KeyDown", {call EOT_fnc_onKeyDown}];
 	};
 	player addEventHandler ["GetOutMan", {
-		[] spawn EOT_fnc_recoverPose;
+		// Who gets out with his hands up keeps them up
+		if (call EOT_fnc_areHandsUp && {(player getVariable ["EOT_custody", ""]) == ""}) then {
+			player action ["SwitchWeapon", player, player, 100];
+			player playActionNow "Surrender";
+		} else {
+			[] spawn EOT_fnc_recoverPose;
+		};
 	}];
 	player addEventHandler ["GetInMan", {
 		params ["", "", "_vehicle"];
+		// Getting in takes both hands
+		if (call EOT_fnc_areHandsUp) then {
+			EOT_hasHandsUp = false;
+			[player, false] remoteExecCall ["EOT_fnc_requestHands", 2];
+		};
 		[_vehicle] call EOT_fnc_inspectVehicle;
 		[_vehicle] call EOT_fnc_leaveControls;
 	}];
@@ -27,7 +38,11 @@ EOT_fnc_initInput = {
 		params ["", "", "_vehicle"];
 		[_vehicle] call EOT_fnc_leaveControls;
 	}];
+	addUserActionEventHandler ["DefaultAction", "Activate", {
+		call EOT_fnc_watchTrigger;
+	}];
 	player addEventHandler ["FiredMan", {
+		EOT_lastShotAt = time;
 		call EOT_fnc_watchThrow;
 		// Whoever shoots has not surrendered
 		if (call EOT_fnc_areHandsUp) then {
@@ -35,8 +50,33 @@ EOT_fnc_initInput = {
 			[player, false] remoteExecCall ["EOT_fnc_requestHands", 2];
 		};
 	}];
-	// Hands in cuffs do not open bags
+	player addEventHandler ["Take", {
+		params ["", "_container", "_item"];
+		if (_item == "ItemRadio") then {
+			[player, _container] remoteExecCall ["EOT_fnc_requestRadioChannels", 2];
+			// Another one in the same place may be old news by now
+			[missionNamespace getVariable ["EOT_openHolders", []]] call EOT_fnc_askAboutRadios;
+		};
+		if (_item == EOT_canItem) then {
+			call EOT_fnc_explainCan;
+		};
+	}];
+	player addEventHandler ["Put", {
+		params ["", "_container", "_item"];
+		if (_item == "ItemRadio") then {
+			[player, _container] remoteExecCall ["EOT_fnc_requestStoreRadio", 2];
+		};
+		if (_item == EOT_canItem && {[_container] call EOT_fnc_isPile}) then {
+			[_container] spawn EOT_fnc_reportPile;
+		};
+	}];
 	player addEventHandler ["InventoryOpened", {
+		params ["", "_opened", ["_ground", objNull]];
+		if (!EOT_isCuffed) then {
+			[[_opened, _ground]] call EOT_fnc_askAboutRadios;
+			[] spawn EOT_fnc_watchInventory;
+		};
+		// Hands in cuffs do not open bags
 		EOT_isCuffed
 	}];
 	addMissionEventHandler ["Loaded", {
@@ -48,7 +88,7 @@ EOT_fnc_initInput = {
 	}];
 };
 
-// The first verb of a key that can be used now. DIK codes: 35 H, 18 E, 20 T, 19 R, 50 M, 24 O, 2 and 3 the numbers
+// The first verb of a key that can be used now. DIK codes: 35 H, 18 E, 20 T, 50 M, 24 O, 23 I, 45 X, 2 to 5 the numbers
 EOT_fnc_onKeyDown = {
 	params ["", "_key", "_isShift", "_isControl", "_isAlt"];
 	if (_isAlt) exitWith {
@@ -58,16 +98,17 @@ EOT_fnc_onKeyDown = {
 		case (_isControl && _isShift): {
 			switch (_key) do {
 				case 20: {["tune"]};
-				case 19: {["scan"]};
 				case 50: {["mode"]};
 				case 24: {["radio"]};
+				case 23: {["carry"]};
+				case 45: {["radio"]};
 				default {[]};
 			}
 		};
 		case (_isControl): {
 			switch (_key) do {
 				case 35: {["lower", "submit", "surrender"]};
-				case 18: {["submit", "inspect"]};
+				case 18: {["submit", "deal", "inspect"]};
 				default {[]};
 			}
 		};
@@ -75,6 +116,8 @@ EOT_fnc_onKeyDown = {
 			switch (_key) do {
 				case 2: {["explain"]};
 				case 3: {["silence"]};
+				case 4: {["showPapers"]};
+				case 5: {["bribe"]};
 				default {[]};
 			}
 		};
@@ -98,7 +141,15 @@ EOT_fnc_areHandsUp = {
 EOT_fnc_toggleHands = {
 	EOT_hasHandsUp = !(call EOT_fnc_areHandsUp);
 	[player, EOT_hasHandsUp] remoteExecCall ["EOT_fnc_requestHands", 2];
-	if (!isNull objectParent player) exitWith {};
+	private _vehicle = objectParent player;
+	if (!isNull _vehicle) exitWith {
+		// There is no pose for it in a seat. The engine is off, and the guard comes to the door
+		if (EOT_hasHandsUp && {driver _vehicle == player}) then {
+			_vehicle engineOn false;
+		};
+		private _note = ["Hands down.", "Your hands are up. Stay in the seat and wait for the guard."] select EOT_hasHandsUp;
+		[_note] call EOT_fnc_inform;
+	};
 	if (EOT_hasHandsUp) then {
 		player action ["SwitchWeapon", player, player, 100];
 		player playActionNow "Surrender";

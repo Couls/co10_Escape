@@ -37,12 +37,12 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		_guard disableAI "MOVE";
 		_guard
 	};
-	private _isReady = [{!isNil "EOT_jails" && {(EOT_ops get "leads") isNotEqualTo []}}, 60] call _waitFor;
+	private _isReady = [{!isNil "EOT_contacts" && {getMarkerType "EOT_mark_JAIL0" != "" || {EOT_jails isEqualTo []}}}, 60] call _waitFor;
 
 	// --- Start-up ---
 	["core_boot", "escape_systems_ready", _isReady] call _assert;
 	["core_boot", "roaming_systems_registered", (A3E_CronProcesses apply {_x # 0}) arrayIntersect ["A3E_fnc_RoadBlocks", "A3E_fnc_AmbientPatrols", "A3E_fnc_MilitaryTraffic"] isEqualTo ["A3E_fnc_RoadBlocks", "A3E_fnc_AmbientPatrols", "A3E_fnc_MilitaryTraffic"]] call _assert;
-	["core_boot", "no_civilian_clothes_in_prison", (nearestObjects [A3E_StartPos, ["ReammoBox_F", "WeaponHolder"], 12]) findIf {([_x, _player] call EOT_fnc_civilianUniformIn) != ""} < 0] call _assert;
+	["core_boot", "no_civilian_clothes_in_prison", (nearestObjects [A3E_StartPos, ["ReammoBox_F", "WeaponHolder"], 12]) findIf {([_x, _player] call EOT_fnc_uniformIn) != ""} < 0] call _assert;
 	["core_boot", "deleted_payload_as_object", (_player call EOT_fnc_payloadEntity) isEqualTo _player] call _assert;
 	["core_boot", "deleted_payload_as_array", ([_player] call EOT_fnc_payloadEntity) isEqualTo _player] call _assert;
 	["core_boot", "lambs_radio_disabled", lambs_main_radioDisabled] call _assert;
@@ -56,7 +56,10 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["escape_ops", "boats_float_in_deep_water", _boats findIf {!([_x get "position", EOT_harbourDepth] call EOT_fnc_isDeepWater)} < 0] call _assert;
 	["escape_ops", "six_masts", count (EOT_radio get "masts") == 6, count (EOT_radio get "masts")] call _assert;
 	["escape_ops", "every_centre_has_a_terminal", (EOT_radio get "masts") findIf {isNull (_x get "terminal")} < 0] call _assert;
-	["escape_ops", "a_lead_for_every_way", ["AIR", "SEA", "ALLIED"] findIf {private _kind = _x; (EOT_ops get "leads") findIf {(_x # 0) == _kind} < 0} < 0] call _assert;
+	["escape_ops", "nothing_is_known_at_the_start", (EOT_ops get "leads") isEqualTo [], count (EOT_ops get "leads")] call _assert;
+	["escape_ops", "every_town_is_on_the_map", (keys EOT_hubs) findIf {getMarkerType ("EOT_mark_" + _x) == ""} < 0] call _assert;
+	private _isTold = ["Test"] call EOT_fnc_revealWay;
+	["escape_ops", "papers_tell_about_a_way", _isTold && {count (EOT_ops get "leads") == 1}] call _assert;
 	["escape_ops", "sailing_within_an_hour", ((EOT_ops get "vessel") get "sailAt") - time < EOT_sailingWindow # 1] call _assert;
 	private _mast = (EOT_radio get "masts") # 0;
 	(_mast get "object") setDamage 1;
@@ -76,20 +79,62 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["clothing_swap", "other_items_stay", (getItemCargo _pile) isEqualTo [["FirstAidKit"], [2]], getItemCargo _pile] call _assert;
 	_player forceAddUniform "U_C_Poloshirt_blue";
 	["clothing_swap", "west_soldier_wears_them", uniform _player == "U_C_Poloshirt_blue"] call _assert;
+	private _protections = ["V_PlateCarrier1_rgr", "V_TacVest_oli", "V_Chestrig_oli", "H_HelmetB", "H_Cap_blu"] apply {[_x] call EOT_fnc_protectionOf};
+	private _isArmoured = (_protections # 0) >= EOT_vestArmour && {(_protections # 1) >= EOT_vestArmour} && {(_protections # 3) >= EOT_helmetArmour};
+	["clothing_swap", "protection_comes_from_the_config", _isArmoured && {(_protections # 2) < EOT_vestArmour} && {(_protections # 4) < EOT_helmetArmour}, _protections] call _assert;
+	_pile addItemCargoGlobal ["U_I_CombatUniform", 1];
+	["clothing_swap", "army_uniform_is_found_as_well", ([_pile, _player] call EOT_fnc_uniformIn) == "U_I_CombatUniform"] call _assert;
+	removeVest _player;
+	removeHeadgear _player;
+	removeAllWeapons _player;
+	_player forceAddUniform "U_I_CombatUniform";
+	["clothing_swap", "uniform_without_armour_is_harmless", [_player] call EOT_fnc_isDisguised] call _assert;
+
+	// --- Shaking them off ---
+	private _changer = [_player] call EOT_fnc_playerState;
+	private _oldLook = ["U_C_Poloshirt_blue", "V_PlateCarrier1_rgr", ""];
+	["SIGHTING", getPosATL _player, 0, 50, 600, createHashMapFromArray [["look", _oldLook]]] call EOT_fnc_raiseAlert;
+	private _districtKey = [getPosATL _player, A3E_VAR_Side_Ind] call EOT_fnc_adaptationKey;
+	private _district = call EOT_fnc_createAdaptation;
+	[_district, "loudMil", time] call EOT_fnc_raiseCategory;
+	[_district, "fuel", time] call EOT_fnc_raiseCategory;
+	(EOT_memory get "districtAdaptation") set [_districtKey, _district];
+	_changer set ["look", _oldLook];
+	_changer set ["hostileUntil", time + 60];
+	[_player, _changer, [_player] call EOT_fnc_readLook, [_player]] call EOT_fnc_watchClothes;
+	["clothing_swap", "change_in_view_changes_nothing", (_changer get "hostileUntil") > time] call _assert;
+	_changer set ["look", _oldLook];
+	_changer deleteAt "watchedAt";
+	_changer deleteAt "usedLooks";
+	[_player, _changer, [_player] call EOT_fnc_readLook, []] call EOT_fnc_watchClothes;
+	["clothing_swap", "unseen_change_shakes_them_off", (_changer get "hostileUntil") < time] call _assert;
+	["clothing_swap", "headquarters_keeps_the_old_look", ([0, _oldLook, time] call EOT_fnc_alertsAbout) isNotEqualTo []] call _assert;
+	["clothing_swap", "district_calms_down_by_one", ((_district get "loudMil") get "level") == 0 && {((_district get "fuel") get "level") == 1}] call _assert;
+	EOT_memory set ["alerts", []];
+	EOT_memory set ["districtAdaptation", createHashMap];
 
 	// --- Radio reports and memory ---
 	private _guard = [_ground getPos [30, 0]] call _spawnGuard;
 	private _alertCount = count (EOT_memory get "alerts");
 	private _report = ["LOCAL", _guard, "Test.", createHashMapFromArray [["position", [0, 0, 0]], ["onSent", {["SIGHTING", [0, 0, 0], 0, 50, 60] call EOT_fnc_raiseAlert}]]] call EOT_fnc_transmit;
+	_guard addMagazineGlobal "HandGrenade";
+	[_guard] call EOT_fnc_putGrenadesAway;
+	["disguise_challenge_runner", "nobody_throws_while_he_speaks", (magazines _guard) findIf {(toLowerANSI _x) in (call EOT_fnc_throwableMagazines)} < 0, magazines _guard] call _assert;
 	sleep 3;
 	_guard setDamage 1;
 	sleep 8;
+	private _oldBody = _guard;
 	["disguise_challenge_runner", "killing_the_speaker_stops_the_report", (_report get "status") == "CANCELLED", _report get "status"] call _assert;
 	["disguise_challenge_runner", "nobody_acts_on_a_stopped_report", count (EOT_memory get "alerts") == _alertCount] call _assert;
 	_guard = [_ground getPos [30, 90]] call _spawnGuard;
-	_report = ["LOCAL", _guard, "Test.", createHashMapFromArray [["compromisedNet", "OPS"], ["onSent", {params ["_transmission"]; [_transmission get "compromisedNet", true] call EOT_fnc_requestShift}]]] call EOT_fnc_transmit;
+	_report = ["LOCAL", _guard, "Test.", createHashMapFromArray [["compromisedNet", "OPS"], ["onSent", {params ["_transmission"]; [true] call EOT_fnc_requestShift}]]] call EOT_fnc_transmit;
 	private _oldChannel = ((EOT_radio get "nets") get "OPS") get "channel";
+	["disguise_challenge_runner", "everybody_is_on_one_channel", count (((values (EOT_radio get "nets")) apply {_x get "channel"}) arrayIntersect [_oldChannel]) == 1] call _assert;
 	["disguise_challenge_runner", "captured_radio_shifts_the_net", [{(((EOT_radio get "nets") get "OPS") get "channel") != _oldChannel}, 40] call _waitFor] call _assert;
+	private _armyChannel = call EOT_fnc_armyChannel;
+	["disguise_challenge_runner", "nobody_can_look_for_the_new_channel", isNil "EOT_fnc_requestScan" && {count ([_oldChannel] call EOT_fnc_netOnChannel) == 0}] call _assert;
+	["disguise_challenge_runner", "living_soldier_gives_no_channel_away", ([_guard] call EOT_fnc_channelsIn) isEqualTo []] call _assert;
+	["disguise_challenge_runner", "radio_of_an_old_body_is_dead", [_oldBody] call EOT_fnc_holdsRadio && {!([[_oldBody] call EOT_fnc_channelsIn, [], _armyChannel] call EOT_fnc_isFreshRadio)}, [_oldBody] call EOT_fnc_channelsIn] call _assert;
 	[group _guard, _ground getPos [60, 180], _ground] call EOT_fnc_callOutFlank;
 	private _calls = (EOT_radio get "transmitting") select {_x getOrDefault ["isShout", false]};
 	["disguise_challenge_runner", "squad_calls_out_its_flank", _calls findIf {"south" in (_x get "text")} >= 0, _calls apply {_x get "text"}] call _assert;
@@ -97,12 +142,42 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["disguise_challenge_runner", "witness_remembers_a_face", _witness isNotEqualTo createHashMap && {count (EOT_memory get "witnesses") > 0}] call _assert;
 	_guard setDamage 1;
 	["disguise_challenge_runner", "memory_dies_with_the_witness", [{(_guard getVariable ["EOT_witnessId", ""]) != "" && {!((_guard getVariable "EOT_witnessId") in (EOT_memory get "witnesses"))}}, 5] call _waitFor] call _assert;
+	["disguise_challenge_runner", "radio_of_a_new_body_is_fresh", [_guard] call EOT_fnc_holdsRadio && {[[_guard] call EOT_fnc_channelsIn, [_oldChannel], _armyChannel] call EOT_fnc_isFreshRadio}, [_guard] call EOT_fnc_channelsIn] call _assert;
+	private _radioPile = createVehicle ["GroundWeaponHolder", _ground getPos [3, 90], [], 0, "CAN_COLLIDE"];
+	_radioPile addItemCargoGlobal ["ItemRadio", 1];
+	[_radioPile, [_armyChannel]] call EOT_fnc_storeChannels;
+	["disguise_challenge_runner", "dropped_radio_keeps_its_channel", [_radioPile] call EOT_fnc_holdsRadio && {([_radioPile] call EOT_fnc_channelsIn) isEqualTo [_armyChannel]}] call _assert;
+	deleteVehicle _radioPile;
 	[0, "AB-123", "a car", "stolen", [0, 0, 0], 0, 60, time] call EOT_fnc_rememberVehicle;
 	["disguise_challenge_runner", "wanted_vehicle_is_forgotten_in_time", [0, "AB-123", time] call EOT_fnc_isVehicleWanted && {!([0, "AB-123", time + 61] call EOT_fnc_isVehicleWanted)}] call _assert;
 	for "_number" from 1 to 20 do {
 		["SIGHTING", [_number * 500, 0, 0], 0, 50, 60] call EOT_fnc_raiseAlert;
 	};
 	["disguise_challenge_runner", "alerts_have_a_limit", count (EOT_memory get "alerts") == EOT_maxAlerts] call _assert;
+
+	// --- What a district learns. Nobody lives in this corner of the map ---
+	private _levelsAt = {
+		params ["_place"];
+		EOT_adaptationCategories apply {
+			[_x, _place] call EOT_fnc_adaptationLevel
+		}
+	};
+	private _reportAll = {
+		params ["_isBase", "_categories"];
+		{
+			["LOCAL", objNull, "Test.", createHashMapFromArray [["isBase", _isBase], ["duration", 1], ["position", [200, 200, 0]], ["category", _x], ["onSent", {params ["_transmission"]; [_transmission get "category", _transmission] call EOT_fnc_adaptDistrict}]]] call EOT_fnc_transmit;
+		} forEach _categories;
+		sleep 4;
+	};
+	// Without a speaker and a base station the report breaks off
+	[false, EOT_adaptationCategories] call _reportAll;
+	["district_adaptation", "report_that_fails_teaches_nothing", ([[200, 200, 0]] call _levelsAt) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0], [[200, 200, 0]] call _levelsAt] call _assert;
+	[true, ["fuel"]] call _reportAll;
+	["district_adaptation", "report_moves_one_category", ([[200, 200, 0]] call _levelsAt) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0], [[200, 200, 0]] call _levelsAt] call _assert;
+	[true, EOT_adaptationCategories] call _reportAll;
+	["district_adaptation", "every_category_can_be_reported", ([[200, 200, 0]] call _levelsAt) isEqualTo [1, 1, 1, 1, 1, 1, 1, 1], [[200, 200, 0]] call _levelsAt] call _assert;
+	["district_adaptation", "next_district_learns_nothing", ([[200 + EOT_districtSize, 200, 0]] call _levelsAt) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0]] call _assert;
+	EOT_memory set ["districtAdaptation", createHashMap];
 
 	_guard = [_ground getPos [20, 0]] call _spawnGuard;
 	_player addWeaponGlobal "arifle_MX_F";
@@ -153,6 +228,17 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	} forEach units _squad;
 	_player setPosATL _ground;
 
+	private _listener = [_ground getPos [12, 0]] call _spawnGuard;
+	_listener enableAI "MOVE";
+	[group _listener, _listener, _player, "CLICK"] call EOT_fnc_reactToClick;
+	["combat_tactics", "click_is_called_out", "CLICK" in ((group _listener) getVariable ["EOT_lastCalls", createHashMap])] call _assert;
+	["combat_tactics", "somebody_goes_to_look", [{_listener getVariable ["EOT_isLent", false]}, 3] call _waitFor] call _assert;
+	["combat_tactics", "and_is_free_again", [{!(_listener getVariable ["EOT_isLent", false])}, EOT_clickCheckTime + 5] call _waitFor] call _assert;
+	_listener setPosATL (_house getPos [20, 0]);
+	private _spot = [_listener, AGLToASL (_house getPos [200, 0])] call EOT_fnc_findRadioCover;
+	["combat_tactics", "there_is_cover_to_use_a_radio", _spot isNotEqualTo [] && {[_spot # 0, AGLToASL (_house getPos [200, 0]), 1] call EOT_fnc_isSpotHidden}, _spot] call _assert;
+	deleteVehicle _listener;
+
 	// --- Custody ---
 	["custody_jailhouse", "jails_have_lockers", count EOT_jails >= 3 && {EOT_jails findIf {isNull (_x get "locker")} < 0}, count EOT_jails] call _assert;
 	_guard = [_ground getPos [5, 0]] call _spawnGuard;
@@ -179,6 +265,263 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	_downed set ["capture", createHashMap];
 	_player setCaptive false;
 	["save_return_sanity", "pose_recovery_is_loaded", !isNil "EOT_fnc_recoverPose"] call _assert;
+
+	// --- Places, power and fuel. These also hold with RHS and ACE ---
+	private _areSitesReady = [{!isNil "EOT_contacts"}, 120] call _waitFor;
+	["power_fuel_placement", "hubs_and_contacts_are_ready", _areSitesReady] call _assert;
+	private _towns = (values EOT_hubs) select {!(_x get "isStation")};
+	private _fuelPlaces = (values EOT_hubs) select {(_x get "pumps") isNotEqualTo []};
+	["power_fuel_placement", "a_town_in_each_district", count _towns == 43, count _towns] call _assert;
+	["power_fuel_placement", "stations_are_found", count _fuelPlaces > 5, count _fuelPlaces] call _assert;
+	["power_fuel_placement", "pumps_of_the_map_are_closed", _fuelPlaces findIf {(_x get "pumps") findIf {getFuelCargo _x > 0 || {(_x getVariable ["ace_refuel_capacity", 0]) != -1}} >= 0} < 0] call _assert;
+	private _sample = (_towns select [0, 8]) + (_fuelPlaces select [0, 4]);
+	private _pads = [];
+	{
+		private _plan = [_x] call EOT_fnc_planHub;
+		{
+			_pads pushBack ((_plan get _x) # 0);
+		} forEach ((keys _plan) select {_x in ["COUNTER", "GENERATOR", "SIGN", "VAN"]});
+	} forEach _sample;
+	["power_fuel_placement", "most_places_have_room", count _pads >= 2.5 * count _sample, [count _pads, count _sample]] call _assert;
+	["power_fuel_placement", "nothing_stands_on_a_road", _pads findIf {isOnRoad _x || {surfaceIsWater _x}} < 0] call _assert;
+	private _hub = _fuelPlaces # 0;
+	_player setPosATL (_hub get "position");
+	["power_fuel_placement", "place_wakes_near_a_player", [{_hub get "isAwake" && {_hub get "hasPeople"}}, 30] call _waitFor] call _assert;
+	_hub set ["powerState", "OFF"];
+	["power_fuel_placement", "pump_stops_with_the_power", ([damage ((_hub get "pumps") # 0) >= 0.9, [_hub] call EOT_fnc_hasMainPower, true, false] call EOT_fnc_pumpMode) == "HAND"] call _assert;
+	_hub set ["powerState", "RUNNING"];
+	private _generator = _hub getOrDefault ["generator", objNull];
+	private _pumpDamage = selectMax ((_hub get "pumps") apply {damage _x});
+	_generator setDamage 1;
+	sleep 3;
+	["power_fuel_placement", "generator_blows_up_alone", selectMax ((_hub get "pumps") apply {damage _x}) <= _pumpDamage && {alive (_hub get "clerk") || {!(_hub get "hasClerk")}}, [isNull _generator, _pumpDamage, selectMax ((_hub get "pumps") apply {damage _x})]] call _assert;
+
+	// --- What a district does about robberies, and that it ends ---
+	_hub set ["powerState", "RUNNING"];
+	private _hubId = _hub get "id";
+	private _hubKey = [_hub get "position", A3E_VAR_Side_Ind] call EOT_fnc_adaptationKey;
+	private _lesson = call EOT_fnc_createAdaptation;
+	(EOT_memory get "districtAdaptation") set [_hubKey, _lesson];
+	_lesson set ["fuel", createHashMapFromArray [["level", 2], ["lastAt", time], ["expiresAt", time + 1200]]];
+	_player setPosATL ((_hub get "position") getPos [450, 0]);
+	[_hub get "position"] call EOT_fnc_closeStations;
+	["district_effects", "owner_goes_home", [{isNull (_hub get "clerk")}, 60] call _waitFor] call _assert;
+	private _guardsOf = {
+		private _found = [];
+		{
+			_found append units (_x get "group");
+		} forEach (EOT_extraGuards getOrDefault [_hubId, []]);
+		_found
+	};
+	["district_effects", "station_gets_a_guard", [{count (call _guardsOf) == EOT_shopGuards}, 60] call _waitFor, count (call _guardsOf)] call _assert;
+	["district_effects", "guard_stands_off_the_road", (call _guardsOf) findIf {isOnRoad _x} < 0, (call _guardsOf) apply {getPosATL _x}] call _assert;
+	["district_effects", "radio_tells_about_it", [{(EOT_radio get "log") findIf {"A guard for every station" in (_x # 2)} >= 0}, 40] call _waitFor] call _assert;
+	(EOT_memory get "districtAdaptation") deleteAt _hubKey;
+	["district_effects", "guard_is_taken_back", [{(call _guardsOf) isEqualTo [] && {!(_hubId in EOT_extraGuards)}}, 240] call _waitFor, count (call _guardsOf)] call _assert;
+	["district_effects", "station_opens_again", ([_hub] call EOT_fnc_closureOf) == "" && {!(_hub get "hasClerk") || {[{alive (_hub get "clerk")}, 60] call _waitFor}}] call _assert;
+	_player setPosATL (_hub get "position");
+
+	// --- Fuel cans. The count decides how finely a can keeps its litres, so it is logged for both versions ---
+	_hub set ["powerState", "RUNNING"];
+	private _canRounds = call EOT_fnc_canRounds;
+	["power_fuel_placement", "can_has_a_round_for_each_litre", _canRounds >= EOT_canLitres, [EOT_canItem, _canRounds, getText (configFile >> "CfgMagazines" >> EOT_canItem >> "displayName"), isClass (configFile >> "CfgPatches" >> "ace_main")]] call _assert;
+	_player addBackpack "B_AssaultPack_khk";
+	[_player, [7]] call EOT_fnc_setCarriedCans;
+	sleep 3;
+	["power_fuel_placement", "can_keeps_its_litres_in_the_inventory", ([_player] call EOT_fnc_carriedCans) isEqualTo [7], magazinesAmmo [_player, true]] call _assert;
+	private _canPile = createVehicle ["GroundWeaponHolder", getPosATL _player, [], 0, "CAN_COLLIDE"];
+	private _countCans = {
+		params ["_cargo"];
+		(_cargo select {(_x # 0) == EOT_canItem}) apply {_x # 1}
+	};
+	_player action ["DropMagazine", _canPile, EOT_canItem];
+	private _isDropped = [{([magazinesAmmoCargo _canPile] call _countCans) isEqualTo [[7, _canRounds] call EOT_fnc_roundsOfLitres]}, 10] call _waitFor;
+	["power_fuel_placement", "can_survives_being_dropped", _isDropped, [magazinesAmmoCargo _canPile, magazinesAmmo [_player, true]]] call _assert;
+	_player action ["TakeMagazine", _canPile, EOT_canItem];
+	["power_fuel_placement", "can_survives_being_picked_up", [{([_player] call EOT_fnc_carriedCans) isEqualTo [7]}, 10] call _waitFor, magazinesAmmo [_player, true]] call _assert;
+	_canPile = createVehicle ["GroundWeaponHolder", getPosATL _player, [], 0, "CAN_COLLIDE"];
+	_canPile addMagazineAmmoCargo [EOT_canItem, 1, [13, _canRounds] call EOT_fnc_roundsOfLitres];
+	[_canPile] call EOT_fnc_unpackCans;
+	sleep 1;
+	private _canObject = EOT_cans param [count EOT_cans - 1, objNull];
+	["power_fuel_placement", "dropped_can_is_a_fuel_can", typeOf _canObject == EOT_canObject && {(_canObject getVariable ["EOT_litres", -1]) == 13} && {([magazinesAmmoCargo _canPile] call _countCans) isEqualTo []}, [typeOf _canObject, magazinesAmmoCargo _canPile]] call _assert;
+	// Only a measurement: an empty can does not depend on it
+	_player addMagazine [EOT_canItem, 0];
+	sleep 1;
+	diag_log format ["EOT_MEASURE|can without rounds|%1", magazinesAmmo [_player, true]];
+	[_player, []] call EOT_fnc_setCarriedCans;
+	{
+		[_x] call EOT_fnc_removeService;
+		deleteVehicle _x;
+	} forEach EOT_cans;
+
+	// --- Shops, contacts and dealers ---
+	private _pocket = [_player] call EOT_fnc_pocketOf;
+	_pocket set ["cash", 100];
+	_hub set ["tank", 500];
+	private _tank = _hub get "tank";
+	private _emptyCan = [getPosATL _player, 0] call EOT_fnc_placeCan;
+	private _pumping = createHashMapFromArray [["hub", _hub], ["litres", 20], ["price", 2], ["vehicle", objNull], ["can", [_emptyCan, 0]], ["anchor", (_hub get "pumps") # 0]];
+	[_player, _pumping, 0.5] call EOT_fnc_endPumping;
+	["hubs_economy_underworld", "half_a_can_costs_half", (_pocket get "cash") == 80 && {(_emptyCan getVariable "EOT_litres") == 10} && {(_hub get "tank") == _tank - 10}, [_pocket get "cash", _emptyCan getVariable "EOT_litres"]] call _assert;
+	["hubs_economy_underworld", "shop_sells_things_that_exist", count (_hub get "stock") > 6, keys (_hub get "stock")] call _assert;
+	["hubs_economy_underworld", "every_kind_of_contact", ["SMUGGLER", "RESISTANCE", "FENCE"] findIf {private _kind = _x; (values EOT_contacts) findIf {(_x get "kind") == _kind} < 0} < 0] call _assert;
+	private _fence = ((values EOT_contacts) select {(_x get "kind") == "FENCE"}) # 0;
+	["hubs_economy_underworld", "fence_sells_things_that_exist", (_fence get "stock") findIf {(_x # 1) != "" && {([[_x # 1]] call EOT_fnc_findItemClass) == ""}} < 0, (_fence get "stock") apply {_x # 1}] call _assert;
+	["hubs_economy_underworld", "launchers_can_be_sent", ([A3E_VAR_Side_Ind] call EOT_fnc_launcherTypes) isNotEqualTo []] call _assert;
+
+	private _command = DUO_headquarters # 0;
+	["hubs_economy_underworld", "patrol_cars_have_no_weapons", ([_command] call EOT_fnc_patrolTypes) isNotEqualTo [] && {([_command] call EOT_fnc_patrolTypes) findIf {[_x] call EOT_fnc_isArmedType} < 0}, [_command] call EOT_fnc_patrolTypes] call _assert;
+
+	// --- Calls in a fight, and the patrol car ---
+	_command set ["contacts", []];
+	_command deleteAt "lastCall";
+	private _standingMast = ((EOT_radio get "masts") select {_x get "isIntact"}) # 0;
+	_guard = [(_standingMast get "position") getPos [300, 0]] call _spawnGuard;
+	private _place = [(_standingMast get "position") getPos [450, 0]] call EOT_fnc_quantizePosition;
+	[createHashMapFromArray [["position", _place], ["speaker", _guard], ["side", side group _guard]]] call EOT_fnc_hearCall;
+	private _heard = _command get "contacts";
+	["calls_patrol", "call_tells_headquarters_a_place", count _heard == 1 && {((_heard # 0) get "source") == "CALL"}, _heard] call _assert;
+	["calls_patrol", "call_is_no_sighting", count ([_command] call DUO_fnc_findLatestSighting) == 0] call _assert;
+	["calls_patrol", "call_far_from_every_mast_is_not_heard", !([[-9000, -9000, 0]] call EOT_fnc_isHeardByBase)] call _assert;
+	deleteVehicle _guard;
+	_command set ["contacts", []];
+	[_command, _place, 30, "SIGHT"] call DUO_fnc_reportContact;
+	private _wasSent = [_command, (_command get "contacts") # 0] call EOT_fnc_sendPatrol;
+	["calls_patrol", "patrol_is_sent", _wasSent] call _assert;
+	private _patrol = (DUO_support select {(_x get "type") == "PATROL"}) param [0, createHashMap];
+	private _members = _patrol getOrDefault ["members", []];
+	private _car = _patrol getOrDefault ["vehicle", objNull];
+	// Nobody has heard of the enemy for a long time, and the drive has taken too long
+	_command set ["contacts", []];
+	_patrol set ["target", _car getPos [200, 0]];
+	_patrol set ["targetAt", -1e6];
+	_patrol set ["unloadAt", 0];
+	["calls_patrol", "everybody_gets_out_on_a_cold_trail", _wasSent && {[{(_patrol get "state") == "ON_FOOT"}, 30] call _waitFor} && {_members findIf {alive _x && {!isNull objectParent _x}} < 0}, [_patrol getOrDefault ["state", ""], count _members]] call _assert;
+	["calls_patrol", "commander_leads_them", _wasSent && {(_patrol get "group") in ([] call DUO_fnc_enemyGroups)}] call _assert;
+	sleep 20;
+	["calls_patrol", "they_look_around_on_foot", _wasSent && {(_patrol get "state") == "ON_FOOT"} && {_members findIf {alive _x && {!isNull objectParent _x}} < 0}, _patrol getOrDefault ["state", ""]] call _assert;
+	_patrol set ["lookUntil", 0];
+	_patrol set ["hotAt", -1e6];
+	["calls_patrol", "they_drive_home_together", _wasSent && {[{(_patrol get "state") == "LEAVING"}, 150] call _waitFor} && {_members findIf {alive _x && {objectParent _x != _car}} < 0}, _patrol getOrDefault ["state", ""]] call _assert;
+	deleteVehicleCrew _car;
+	deleteVehicle _car;
+
+	// --- Papers, ferries and the radio ---
+	["papers_ferry_spoof", "ports_are_in_deep_water", count EOT_ports >= 2 && {(values EOT_ports) findIf {!([_x get "mooring", EOT_harbourDepth] call EOT_fnc_isDeepWater)} < 0}, count EOT_ports] call _assert;
+	private _evidence = [];
+	[_player, ["ID", "Test", "legit"] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
+	[_player, _evidence] call EOT_fnc_seizePapers;
+	["papers_ferry_spoof", "arrest_takes_money_and_papers", ([_player] call EOT_fnc_pouchOf) isEqualTo [] && {count _evidence == 1} && {(([_player] call EOT_fnc_pocketOf) get "cash") == 0}] call _assert;
+	[_player, _evidence, 0] call EOT_fnc_takeEvidence;
+	["papers_ferry_spoof", "locker_gives_them_back", count ([_player] call EOT_fnc_pouchOf) == 1 && {_evidence isEqualTo []}] call _assert;
+	[_player] call EOT_fnc_giveCodebook;
+	private _book = ([_player] call EOT_fnc_pouchOf) # 1;
+	private _wasValid = count ([_player] call EOT_fnc_validCodebook) > 0;
+	_book set ["channel", (_book get "channel") + 1];
+	["papers_ferry_spoof", "codebook_dies_with_the_channel", _wasValid && {count ([_player] call EOT_fnc_validCodebook) == 0}] call _assert;
+	([_player] call EOT_fnc_playerState) set ["pouch", []];
+
+	// --- Rides and fists ---
+	private _townIndex = (values EOT_hubs) findIf {!(_x get "isStation") && {((_x get "position") nearRoads 100) isNotEqualTo []}};
+	private _town = (values EOT_hubs) # _townIndex;
+	private _taxi = ["TAXI", EOT_taxiTypes, _town get "position"] call EOT_fnc_sendRide;
+	["rides", "taxi_finds_a_road", count _taxi > 0] call _assert;
+	private _taxiStart = getPosATL (_taxi get "car");
+	["rides", "taxi_sets_off", [{((_taxi get "car") distance2D _taxiStart) > 60}, 60] call _waitFor, (_taxi get "car") distance2D _taxiStart] call _assert;
+	["rides", "taxi_gets_there", [{(_taxi get "phase") == "WAITING"}, 240] call _waitFor, _taxi get "phase"] call _assert;
+	[_taxi] call EOT_fnc_endRide;
+	private _civilian = [_ground getPos [6, 0], 0] call EOT_fnc_createCivilian;
+	private _crimes = missionNamespace getVariable ["A3E_Warcrime_Score", 0];
+	[_civilian, 15, EOT_fnc_reportBeating, createHashMapFromArray [["look", []], ["description", "nobody"]]] call EOT_fnc_knockOut;
+	sleep 5;
+	["rides", "beaten_civilian_lives", alive _civilian && {lifeState _civilian == "INCAPACITATED"} && {(missionNamespace getVariable ["A3E_Warcrime_Score", 0]) == _crimes}, lifeState _civilian] call _assert;
+	["rides", "beaten_civilian_wakes_up", [{lifeState _civilian != "INCAPACITATED"}, 40] call _waitFor, lifeState _civilian] call _assert;
+	deleteVehicle _civilian;
+
+	// --- Traffic on a side road ---
+	// Somebody waits beside a side road, and every car that comes past him is counted
+	private _sideRoads = [];
+	{
+		_sideRoads append ((_x nearRoads 400) select {
+			((getRoadInfo _x) # 0) in ["TRACK", "ROAD"] && {[_x] call EOT_fnc_isDrivable} && {count (roadsConnectedTo _x) == 2}
+		});
+	} forEach ([0, 60, 120, 180, 240, 300] apply {A3E_StartPos getPos [2000, _x]});
+	_sideRoads = _sideRoads call BIS_fnc_arrayShuffle;
+	private _plan = [];
+	private _sideRoad = objNull;
+	{
+		_player setPosATL (_x getPos [7, (_x getDir ((roadsConnectedTo _x) # 0)) + 90]);
+		_plan = [_x, 0, [_player]] call EOT_fnc_planPass;
+		if (_plan isNotEqualTo [] && {([getPosATL _player] call EOT_fnc_roadOf) == _x}) exitWith {
+			_sideRoad = _x;
+		};
+	} forEach (_sideRoads select [0, 60]);
+	["traffic", "side_road_has_a_route", !isNull _sideRoad, [count _sideRoads, count _plan]] call _assert;
+	diag_log format ["EOT_MEASURE|side road|%1|%2", getPosATL _player, _plan apply {[_x get "kind", _x get "width", round (_x get "travelled")]}];
+	private _planStart = diag_tickTime;
+	[_sideRoad, 0, [_player]] call EOT_fnc_planPass;
+	diag_log format ["EOT_MEASURE|seconds to plan one route|%1", diag_tickTime - _planStart];
+	_player setCaptive true;
+	_player setVariable ["EOT_custody", nil];
+	_player setVariable ["EOT_nextCarAt", 0];
+	private _knownCars = +EOT_passers;
+	["traffic", "car_is_sent", [{(EOT_passers - _knownCars) isNotEqualTo []}, 60] call _waitFor, count EOT_passers] call _assert;
+	private _newGroup = (EOT_passers - _knownCars) param [0, grpNull];
+	["traffic", "car_starts_far_away", !isNull _newGroup && {(leader _newGroup distance2D _player) > EOT_passStart # 0 - 50}, leader _newGroup distance2D _player] call _assert;
+	private _passedCars = [];
+	private _passedAt = [];
+	private _watchUntil = time + 300;
+	while {time < _watchUntil} do {
+		{
+			if (side group driver _x == civilian && {_passedCars pushBackUnique _x >= 0}) then {
+				_passedAt pushBack round (time - (_watchUntil - 300));
+			};
+		} forEach (_player nearEntities ["Car", 30]);
+		sleep 0.5;
+	};
+	diag_log format ["EOT_MEASURE|cars within 30 m of a side road in 300 s|%1|%2", _passedAt, _passedCars apply {typeOf _x}];
+	["traffic", "cars_pass_within_30_metres", count _passedCars >= 1, _passedAt] call _assert;
+	private _carCount = {!isNull objectParent leader _x} count (A3E_CivilianCommuterGroups + EOT_passers);
+	["traffic", "traffic_keeps_to_its_limit", _carCount <= A3E_MaxCivilianCommutersGroups, _carCount] call _assert;
+	_player setCaptive false;
+
+	// --- Guards who are knocked out, and things that travel with a prisoner ---
+	_player setPosATL _ground;
+	_guard = [_ground getPos [40, 0]] call _spawnGuard;
+	[_guard, 20] call EOT_fnc_knockOut;
+	sleep 5;
+	["contacts_custody", "knocked_out_guard_lives", alive _guard && {lifeState _guard == "INCAPACITATED"}, [alive _guard, lifeState _guard]] call _assert;
+	["contacts_custody", "he_wakes_up_again", [{alive _guard && {lifeState _guard != "INCAPACITATED"}}, 40] call _waitFor, lifeState _guard] call _assert;
+	deleteVehicle _guard;
+	private _yards = EOT_jails select {([_x] call EOT_fnc_yardOf) isNotEqualTo []};
+	["contacts_custody", "most_jailhouses_have_a_yard", count _yards >= count EOT_jails - 1, [count _yards, count EOT_jails]] call _assert;
+	private _jail = _yards # 0;
+	[_jail] call EOT_fnc_mendFence;
+	["contacts_custody", "yard_is_fenced", count (_jail get "fence") == count (call EOT_fnc_layFence), (_jail get "fence") apply {typeOf _x}] call _assert;
+	private _yardCentre = AGLToASL (_jail get "yard");
+	private _openSides = [0, 90, 180, 270] select {
+		private _outside = AGLToASL ((_jail get "yard") getPos [EOT_yardHalf + 2, (_jail get "yardDirection") + _x + 15]);
+		(lineIntersectsSurfaces [_yardCentre vectorAdd [0, 0, 1], _outside vectorAdd [0, 0, 1], objNull, objNull, true, 1, "GEOM", "NONE"]) isEqualTo []
+	};
+	["contacts_custody", "nobody_walks_through_the_fence", _openSides isEqualTo [], _openSides] call _assert;
+	private _inmate = [_jail get "yard", 0] call EOT_fnc_createCivilian;
+	sleep 2;
+	["contacts_custody", "prisoners_stand", stance _inmate == "STAND", stance _inmate] call _assert;
+	deleteVehicle _inmate;
+	[_jail] call EOT_fnc_lowerFence;
+	private _truck = createVehicle [a3e_arr_Escape_ReinforcementTruck_vehicleClasses_Ind # 0, _ground getPos [60, 90], [], 0, "NONE"];
+	private _box = createVehicle ["Box_NATO_Equip_F", _ground getPos [70, 90], [], 0, "NONE"];
+	[_truck] call EOT_fnc_emptyCargo;
+	[_box] call EOT_fnc_emptyCargo;
+	_truck addItemCargoGlobal ["FirstAidKit", 3];
+	[_truck, _box] call EOT_fnc_moveCargo;
+	["contacts_custody", "gear_moves_from_truck_to_locker", (getItemCargo _box) isEqualTo [["FirstAidKit"], [3]] && {(getItemCargo _truck) isEqualTo [[], []]}] call _assert;
+	[_truck] call EOT_fnc_burstTyres;
+	sleep 1;
+	["contacts_custody", "wire_bursts_tyres_of_this_version", ((getAllHitPointsDamage _truck) # 0) findIf {"wheel" in toLowerANSI _x && {(_truck getHitPointDamage _x) >= 1}} >= 0, typeOf _truck] call _assert;
+	deleteVehicle _truck;
+	deleteVehicle _box;
 
 	// --- Locality and secrets ---
 	private _headlessClients = entities "HeadlessClient_F";

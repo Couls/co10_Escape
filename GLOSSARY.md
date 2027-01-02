@@ -41,7 +41,7 @@ _Avoid_: Countdown timer, mission clock
 ### Disguise & Pressure
 
 **Disguise**:
-Civilian clothing acquired in the world that lowers a player's profile without making them invisible to scrutiny, checks, or recognition.
+An appearance without body armour, a helmet, or a visible weapon that lowers a player's profile, whatever the uniform, without making them invisible to scrutiny, checks, or recognition. Changing it unseen makes pursuers lose the player, while headquarters keeps looking for the old outfit.
 _Avoid_: Stealth cloak, safe outfit
 
 **Missing-Prisoner Check**:
@@ -101,7 +101,7 @@ _Avoid_: Teleport transfer, auto-booking
 ### Radio & Comms
 
 **Radio Net**:
-One of the faction's three named functional traffic lanes (Local Watch, Sector Command, or Ops/Transit), each serving distinct senders and ranges.
+How a call of the faction travels: from man to man over a short range, or through the relay masts. All of them share one channel, so a listener who has it hears every net.
 _Avoid_: Global chat, freq spam
 
 **Intercept**:
@@ -113,12 +113,20 @@ An overdue silence from a post or patrol after player interference, combat, or a
 _Avoid_: Routine check-in, timer ping
 
 **Net Shift**:
-An earned, warned change of a Radio Net's active frequency triggered by a real compromise (such as a confiscated radio), lost relay mast, breakout, or missed check-in.
+An earned, warned change of a Radio Net's active frequency triggered by a real compromise (such as a confiscated radio), lost relay mast, breakout, or missed check-in. Older radios stay on the dead channel.
 _Avoid_: Clock rotation, random jump
 
 **Radio Spoof**:
 A deceptive over-the-air transmission using a discovered callsign, net frequency, or codebook to delay a check-in, misdirect patrols, bait an ambush, or answer a live callback while risking local voice exposure, verification challenges, or trace.
 _Avoid_: Fake ping, free jammer
+
+**Fresh Radio**:
+A radio, on a body, in a pile or in an army vehicle, that is set to the channel in use now while the player does not have that channel. After a **Net Shift** it is the way back onto the net.
+_Avoid_: Scan, frequency sweep
+
+**District Adaptation**:
+What the army has learned from completed reports in one district, kept apart in eight categories (`loudCiv`, `covertCiv`, `covertMil`, `loudMil`, `fuel`, `underworld`, `jailhouse`, `contactHeat`), each with a level from 0 to 2 that fades by itself.
+_Avoid_: Heat, wanted level
 
 **Codebook**:
 A physical faction challenge-word sheet carried from officers, relay terminals, or couriers that authenticates radio callbacks on a sector's nets until confiscated or invalidated by a **Net Shift**.

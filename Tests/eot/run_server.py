@@ -3,6 +3,7 @@
 
   Tests/eot/run_server.py --server "C:/Arma3Server"                          without mods
   Tests/eot/run_server.py --server ... --mode LAMBS_ESCAPE --mods "@cba_a3;@lambs_danger"
+  Tests/eot/run_server.py --server ... --version "RHS d" --mods "@cba_a3;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
   Tests/eot/run_server.py --read-log some.rpt                                only judge a log
   Tests/eot/run_server.py --read-input some.rpt                              wheel and key use in a playtest
 
@@ -25,7 +26,7 @@ TESTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPOSITORY))
 import build  # noqa: E402
 
-TIME_LIMIT = 480
+TIME_LIMIT = 1080
 SERVER_CONFIG = """hostname = "EscapeProbe";
 password = "{password}";
 maxPlayers = 4;
@@ -43,10 +44,10 @@ BENIGN = [r"Error: Hitpoint .* not found", r"No speaker given for", r"Warning Me
 ERROR = re.compile(r"Error in expression|Error position|Error Undefined|Warning Message:|EOT_ERROR\|")
 
 
-def build_probe():
+def build_probe(version):
     base_config, mods, islands, duo_config = build.load_configs()
     build.BUILD_FOLDER.mkdir(exist_ok=True)
-    mission = dict(next(entry for entry in duo_config["Missions"] if entry["mod"] == "Vanilla"), name="EscapeProbe")
+    mission = dict(next(entry for entry in duo_config["Missions"] if entry["mod"] == version), name="EscapeProbe")
     folder = build.assemble_mission(mission, base_config, mods, islands, duo_config, True)
     shutil.copytree(TESTS, folder / "Tests" / "eot", ignore=shutil.ignore_patterns("*.py", "*.sh", "*.json", "*.md", "__pycache__", "reports"))
     with open(folder / "init.sqf", "a") as init_file:
@@ -101,7 +102,7 @@ def run(arguments):
     program = next((server / name for name in names if (server / name).is_file()), None)
     if not program:
         sys.exit(f"No Arma 3 server in {server}")
-    pbo = build_probe()
+    pbo = build_probe(arguments.version)
     installed = server / "mpmissions" / pbo.name
     installed.parent.mkdir(exist_ok=True)
     folder = TESTS / "reports" / f"{datetime.now():%Y%m%d-%H%M%S}-{arguments.mode}"
@@ -145,6 +146,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--server")
     parser.add_argument("--mode", choices=["STANDALONE", "LAMBS_ESCAPE"], default="STANDALONE")
+    parser.add_argument("--version", choices=["Vanilla", "RHS d"], default="Vanilla", help="RHS d also needs its mods in --mods")
     parser.add_argument("--mods", default="")
     parser.add_argument("--read-log", type=Path)
     parser.add_argument("--read-input", type=Path)

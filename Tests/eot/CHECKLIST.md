@@ -7,29 +7,86 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 **Menu and keys**
 - [ ] Every entry appears in the ordinary action menu, without holding Ctrl, and shows its key.
 - [ ] Raise hands: menu, Ctrl+H, and Ctrl+E during a challenge. Answers: [1] and [2].
+      In a vehicle that stands still it works too: the guard walks to your door, without stopping and starting, and pulls you
+      out. Try a car, a truck and the seat on the far side, and a car parked against a wall.
 - [ ] Hold actions show their icon and key, fill up while you hold it, and break off when you let go: changing clothes,
       working on the cuffs, the terminal, and a call for pickup by radio. The last one also from a driver's seat.
 
 **Radio window**
-- [ ] "Radio controls >" and Ctrl+Shift+O open it, Esc and the key close it. It fits on the screen at every interface size.
-- [ ] Scan fills the list, a double click or Tune changes the channel, and the mode that is on is lit.
+- [ ] "Radio >" and Ctrl+Shift+O open it, Esc and the key close it. It fits on the screen at every interface size.
+- [ ] Search a soldier who has just died: his channel is in the list. Let the enemy change it without listening to the warning:
+      your radio hears nothing any more, and neither does one from a soldier who died before. One from a soldier who dies now
+      does. So does a stolen army vehicle. There is no scan: no button, no Ctrl+Shift+R.
+- [ ] After that change, open the inventory of a soldier who has died since: the row of his radio is yellow and ends with
+      [NEW CHANNEL]. It stays so while you move the mouse, take other things, and go back and forth between the body and the
+      ground. Nothing is marked on a body from before the change, or once you have the channel. Take it: you hear them again.
+- [ ] The same with a guard who is knocked out, with a radio that a teammate has put on the ground, and with one he puts into a
+      box. With ACE also after choosing a filter in the inventory. Dragging the marked row works as usual.
+- [ ] A double click or Tune changes the channel, and the mode that is on is lit.
+- [ ] The lower part speaks: what, as whom, where, send. All of it fits above the edge of the screen. When they ask for the
+      word, the radio opens by itself with the three answers.
+- [ ] The last four messages are all there in full: the newest is on top, and the mouse wheel reaches the end of the oldest. Try
+      it after long reports, at 4:3 too. The list stays where you scrolled it until a new message comes.
 - [ ] The bars on its screen match those of the strip, and a message shows up in it while it is open.
 - [ ] Being arrested or knocked out closes it. So does losing the radio.
 - [ ] After a call for pickup it offers two landing zones, also to a player without a radio.
 
 **Clothes**
-- [ ] Change from a pile in a village, from a dead civilian, and from a box. The old clothes lie on the ground.
+- [ ] Everybody starts in civilian clothes that differ, without armour or a helmet. So does somebody who joins late. After a
+      respawn he still wears what he had on, with what was in its pockets. With and without ACE.
+- [ ] In an army uniform without armour, helmet and weapon you walk past a squad. A cap and a plain chest rig change nothing.
+      Put on a plate carrier, then a helmet, then a rifle: each alone makes them shoot. The same with the gear of RHS, also
+      with soft caps and with helmets that are no armour.
+- [ ] Prison: unarmed inside the walls nobody shoots. Walk out in view of a guard: he shoots. Slip out unseen: nobody does, and
+      soldiers further away stop you for a check.
+- [ ] Get hunted, break the line of sight for 5 seconds and change, or take off armour and helmet: the message says that they
+      have lost you, the squad stops shooting and searches the last place, and does not come straight to the new one. The same
+      with a helicopter overhead, and with a second player who keeps his clothes: they go on hunting him.
+- [ ] The same in view of a soldier: the message says so, and they keep shooting. Change back and forth: it works only once.
+- [ ] Change with a rifle on your back: the message names it, and they shoot again when they see you.
+- [ ] Change while a patrol car comes, and while a car rams yours: get out, change, and let them drive past.
+- [ ] Change from a pile in a village, from a dead civilian, from a dead soldier and from a box. The old clothes lie on the
+      ground.
 - [ ] Pockets: part-used magazines keep their rounds, and nothing disappears.
 - [ ] Changing while a guard watches does not fool him. Changing out of sight does.
 
+**Licence plates**
+- [ ] Ctrl+E at a car opens the card with its plate: white with a blue band for civilians, green for the army. The number fits
+      the plate at every interface size, and is the same as on the bumper, also for a second player.
+- [ ] Steal a car in view of a guard, hear the report, and look at the plate: the card says that you have heard it.
+
 **Radio messages**
 - [ ] The strip sits above the squad bar and is readable at your interface size. Five bars, never a fraction.
+- [ ] A long report ("A driver was robbed...") fills up to four lines, and the fourth is whole, inside the box. Look at 4:3 and
+      at 16:9, with the smallest and the largest interface. The box touches neither the squad bar nor the amber strip, and
+      the chat above it can be read.
+- [ ] Get reported in the middle of a fight: the report stays until you have read it, with all its pages, and calls come after it.
+      Calls are no older than about 15 seconds, and a report gets its turn after two calls at the latest.
+- [ ] Press Ctrl+Shift+M while messages wait: the answer is the next thing on the strip. Off empties the queue.
+- [ ] A message that comes just as the strip fades out is shown in full.
 - [ ] The click is quieter than your own footsteps. If not, lower `EOT_squelchVolume`.
-- [ ] Killing a soldier while he reports stops the report.
+- [ ] Killing a soldier while he reports stops the report. He throws no grenade while he speaks, and has them on him afterwards.
 - [ ] With the speaker on, a teammate without a radio nearby gets the message once, and a guard within 12 m reacts.
 
+- [ ] With one channel tuned you hear reports, patrol cars and calls in a fight, and the strip keeps up with them.
+- [ ] Get reported: headquarters describes you, on foot with armour and helmet if you wear them, and in a vehicle with its
+      colour and direction, and sends a patrol car without weapons. The radio log has the same words.
+- [ ] Get seen with a weapon near houses and near trees: the one who reports goes inside or behind something first. In an open
+      field he kneels. Change clothes while he runs: the report has the old ones.
+- [ ] Hide from the patrol: it answers the calls, goes home, and nothing heavier comes. Kill it: two calls without an answer,
+      then backup. Burn its car and let somebody live: he asks for backup himself.
+- [ ] Fight a squad while a patrol is out. After the first contact call the patrol says once that it goes there, and does. It
+      stops out of your sight, 150 to 350 m short, and everybody gets out, the driver too. They go for your house with the others.
+- [ ] The same while it drives home: it turns round. Headquarters asks whether it is with them, and never hears "nothing to report".
+- [ ] Get away: a few minutes after the last contact they walk back, get in and drive off. Nobody is left standing by the car.
+- [ ] Kill the caller in mid-sentence: nobody comes. Blow up the mast nearby: headquarters stays silent, squads close by still come.
+- [ ] Drive off in their car while they fight: they find out when they come back to it, and ask for backup.
+- [ ] No contact for more than two minutes before it arrives: all of them get out all the same, and the car stays parked. They look
+      around the place for some minutes, check a house or two, and say "nothing so far" when asked. Then they walk back and drive
+      home together. Shoot at them or be seen meanwhile, and they fight.
+
 **Calls in a fight**
-- [ ] Start a fight with a squad while tuned to Local Watch. Contact, flank and smoke calls come while it happens.
+- [ ] Start a fight with a squad while tuned to the army. Contact, flank and smoke calls come while it happens.
 - [ ] The direction in "coming in from the west" is where the flankers turn up.
 - [ ] Go into a house in view of a soldier: "He's taking cover in the house!". Go in unseen: no such call.
 - [ ] Throw smoke in view of them. Kill a squad's leader in mid-sentence: no message.
@@ -48,11 +105,13 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Shoot the gunner of an emplacement: in a fight somebody else takes over the gun.
 - [ ] With LAMBS: flankers and entry teams don't stop half way. With two players, no more than one squad assaults at once.
 
+- [ ] Pull the trigger of an empty gun, in a fight and unseen behind a soldier: the right call each time, and somebody comes.
+      No call for the last shot of a magazine, while you reload, with the map open or the gun lowered.
 - [ ] Raise your hands in front of a squad in a fight: "He's giving up!", and nobody says that he lost sight of you.
 - [ ] Two or more players: calls say "one of them" or a number, and report you when you split up.
 
 **Guards**
-- [ ] Surrender with a rifle on your back, in a uniform: the guard says once that you keep your hands up, comes over and
+- [ ] Surrender with a rifle on your back, in body armour: the guard says once that you keep your hands up, comes over and
       arrests you. Shoot instead, and they shoot back.
 - [ ] A challenge shows in amber at the bottom centre while radio traffic is showing at the left.
 - [ ] Hands up: ID check. Standing still: last warning, then arrest. Running: one shot into the air, then real ones.
@@ -80,6 +139,96 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] A free teammate next to you cuts them off in two seconds, on the walk too. If a guard sees that, he shoots.
 - [ ] Knocked out in custody: you wake up, the view turns to the guard once, and no pose is stuck.
 - [ ] Load a save with your hands up: the pose is normal again.
+
+**Towns, fuel and shops** (once without mods, and once with RHS and ACE)
+- [ ] The sign of a shop can be seen from the road by day, and is lit at night. Nothing stands on a road or in a wall.
+- [ ] The drawer opens with Ctrl+E at the right of the screen and fits at every interface size. Walking away closes it.
+- [ ] Fill up: letting go half way charges half. Parking at a pump gives no fuel, and with ACE there is no hose on it.
+- [ ] Shut off the generator: street lamps go out at once. Is its status lamp visible? Green, amber, red.
+- [ ] A running generator hums without a click in the loop, smokes a little, and can be heard from about 50 m. Both stop
+      with it, and do not come twice after you walk away and back.
+- [ ] The board of a shop faces the street.
+- [ ] Fuel can: buy one, fill it at the pump, and pick it up. The inventory calls it a butane canister, and a message says so.
+- [ ] Fill it half, and drop it through the inventory: a fuel can stands there once the inventory is closed, and holds what
+      was in it. Pick it up, give it to a teammate, pour it into a car and into a generator. No litre appears or is lost.
+- [ ] Die with a can: a teammate finds it on the body with the same fuel. Get arrested with one: it is in the locker.
+- [ ] Pour a can out: it stands on the ground, empty. Fill it from a car and take it along again.
+- [ ] Two half cans and ACE's "repack magazines": what happens to the fuel, also when you break it off half way? The
+      repacker of the mission without ACE must not list them.
+- [ ] Does a magazine without rounds stay in the inventory? The server log of the probes says so under EOT_MEASURE.
+- [ ] With ACE: the can on the ground gives no free fuel through ACE's own refuel actions. Can ACE carry it?
+- [ ] Hold up the owner: the till says "locked (unknown)" before. Look away, and he calls. Look back in time, and he stops.
+- [ ] One job of each kind, with the passenger getting in and out by himself.
+- [ ] With ACE: the self-interaction menu has "Escape 2.0" with the same entries. Bought bandages are those of ACE.
+- [ ] Frame rate near a large town, with and without shops awake.
+
+- [ ] Some jobs pay with goods, clothes, a travel pass or news. Get arrested with a parcel: it is in the envelope, and the time
+      runs on. A passenger and what lies in the car stay where they are.
+- [ ] Some bodies have 40 to 100 euros. They are officers, about one in five squads.
+
+**What a district does after a report**
+- [ ] Rob a shop without armour and let the owner call: a call about robbers in civilian clothes. A guard stops you from further
+      away, waits before he comes, and searches you if you carry a bag. The next shop wants you to leave the bag outside.
+- [ ] Steal a car in front of a guard: later two soldiers stand at the shop, off the road, and do not wander about. A roadblock has
+      more men. The radio repeats the car with its plate, if the guard was close enough to read it.
+- [ ] Rob a fuel station: the owner is gone after you have left, the sign is dark, the pumps say why. It opens again within 30 minutes.
+- [ ] Do it twice, more than two minutes apart: two soldiers at the pumps. They stop you, and find a rifle in the car.
+- [ ] Wait until it is quiet: the radio says so. Stay and look at the guards: they walk away and do not vanish in front of you.
+
+**Stopping cars**
+- [ ] Stand in the road in front of a civilian car, without and with body armour: it pulls over, speeds up or turns
+      round, and the driver's words show at the bottom. It does not stop for somebody who only crosses the road.
+- [ ] It really stops at the roadside and stays there, and drives on after a while. Ask the driver about the road.
+- [ ] Turning round: it does not get stuck. Speeding up: it does not aim at you.
+- [ ] Point a gun at it, far away and close by. Once it stands, everybody gets out with raised hands, and runs when you lower
+      the gun. The car starts for you, and is still there after you have driven 2 km.
+- [ ] The report comes over the radio half a minute later, with the plate. Keep the gun on the driver, and it does not.
+
+**Rides, fists and traffic**
+- [ ] Stop a car without armour and weapon and pay for a lift. With a helmet the driver refuses and says why.
+      The driver really gets there, without standing around for minutes.
+- [ ] Payphone: a yellow car comes in a minute or two, waits, and takes two players to a fuel station. Without power the
+      line is dead.
+- [ ] Bus stop: the shelter stands free beside the road. The bus comes at the time the timetable says. Two players with
+      different towns both get there. Somebody without the DLC can ride in it.
+- [ ] Ride past a guard who stops you: the car halts, the check works, and it goes on. Nobody counts as running away.
+- [ ] Put a weapon in your hands during a ride: you are put out. "Let me out here" works.
+- [ ] Knock down a shop owner, a passer-by and a driver who has got out, without mods and with ACE: nobody dies, no war crime
+      message, they get up again. From behind the radio call has no description.
+- [ ] Take the clothes of somebody who is knocked out.
+- [ ] Walk along a main road for ten minutes: how many cars pass? Frame rate with all of them around.
+- [ ] Alone, run along a side road and then along a track for ten minutes each: a car should come past every two to three
+      minutes, on that road, from the front and from behind. Turn off at a crossing while one is coming. Note how many came,
+      and whether any stood still, left the road or took the main road instead.
+- [ ] Watch the road through binoculars from a hill and in flat country: does a car appear or vanish in plain sight?
+- [ ] Stand in front of such a car on a track: it stops, can be robbed and gives a lift. Run in its lane with your back to
+      it, and lie in the road: it slows down and hits nobody.
+- [ ] Walk along a dead end, and through the wild without a road: a car comes now and then, and then none.
+- [ ] Fire at somebody next to the road: no new cars drive into the fight. Two players 2 km apart each get their own.
+
+**Papers, ferries and people**
+- [ ] At a check [3] shows your papers and [4] offers money. Running still works while a guard searches you.
+- [ ] Kill the guard who asks for a number: nobody answers. Let a teammate answer by radio instead.
+- [ ] Ferry: wait in line, board, and escape without doing anything else. The trip along the coast ends on dry land.
+- [ ] A dealer's weapon lies at your feet and has a fitting magazine. With RHS it is one of RHS.
+- [ ] Be reported twice and three times in the same car: wire on the road that can be seen in time, then cars that ram.
+
+**Jailhouse and false calls**
+- [ ] Booking, three questions, then the yard without cuffs by day. Leave it unseen: no report. Leave it seen: alarm.
+- [ ] The fence of the yard has no gap, also on a slope, and does not cut into a house. The gate does not open by itself.
+- [ ] Out through a hole in the wire, with a guard's key, and with a bribe. After each, the other prisoners follow through the same gap.
+- [ ] The other prisoners stand and walk, also after shots nearby, and stop when you talk to them.
+- [ ] Knock out a guard from behind, without mods and with ACE. He lies there, lives, and gets up again.
+- [ ] Stop the transport: your gear and envelopes are in the vehicle.
+- [ ] Speak for a silenced post, and for one that lives. Answer the question for the word with and without a codebook.
+
+**Leads and the map**
+- [ ] At the start the diary has no leads. The map shows shops, fuel stations and jailhouses, also for somebody who joins
+      later, and the names are readable.
+- [ ] Search soldiers, talk to a prisoner, eat a meal, pick up papers: a note and an orange mark with "?". Go there and look:
+      it turns green. A click on the place in the diary moves the map.
+- [ ] Drive up to a roadblock and a depot: each is marked once you see it, and not before. Any player can find it.
+- [ ] Take a job and finish it, and miss a boat: their marks go away.
 
 **Ways out**
 - [ ] The aircraft at the main airfield stands free and can take off. Boats float.

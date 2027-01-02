@@ -189,7 +189,7 @@ outlw_MR_magInfo =
 	{
 		_magType = ((_magsAmmo select _n) select 0);
 		
-		if (getNumber(configFile >> "CfgMagazines" >> _magType >> "count") > 1 || {[_magType] call outlw_MR_isConvertable}) then
+		if (_magType != EOT_canItem && {getNumber(configFile >> "CfgMagazines" >> _magType >> "count") > 1 || {[_magType] call outlw_MR_isConvertable}}) then // Escape Duo: a fuel can is not ammunition
 		{
 			_magTypes set [_a, _magType];
 			_magAmmoCounts set [_a, ((_magsAmmo select _n) select 1)];

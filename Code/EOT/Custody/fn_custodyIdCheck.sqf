@@ -4,6 +4,8 @@
 // What the player is heard to say when he picks an answer
 EOT_answerLines = createHashMapFromArray [
 	["explain", ["I'm on my way home. I don't want any trouble.", "I work on a farm near here.", "I'm visiting my family. Is something wrong?", "I got lost. I'm just looking for the road."]],
+	["papers", ["Here. Everything is in there.", "Of course. Here you are.", "One moment... here."]],
+	["bribe", ["Life is expensive these days, isn't it?", "Perhaps we can settle this between us.", "You look like a man who could use a little help."]],
 	["silence", ["...", "I have nothing to say.", "(You look away and say nothing.)"]]
 ];
 
@@ -23,8 +25,8 @@ EOT_fnc_judgeCheck = {
 EOT_fnc_collectEvidence = {
 	params ["_player", "_guard", "_state"];
 	private _evidence = [];
-	if !([uniform _player] call EOT_fnc_isCivilianUniform) then {
-		_evidence pushBack "wears a uniform";
+	if (([_player] call EOT_fnc_readArmour) isNotEqualTo ["", ""]) then {
+		_evidence pushBack "wears armour";
 	};
 	if (weapons _player isNotEqualTo []) then {
 		_evidence pushBack "carries a weapon";
@@ -33,7 +35,8 @@ EOT_fnc_collectEvidence = {
 	if ([_headquarters, [_player] call EOT_fnc_readLook, getPosATL _player, time] call EOT_fnc_isLookWanted) then {
 		_evidence pushBack "fits a description";
 	};
-	if ([_guard, _state get "id"] call EOT_fnc_doesWitnessKnow) then {
+	private _isRecognised = [_guard, _state get "id"] call EOT_fnc_doesWitnessKnow || {[_guard, _state get "id"] call EOT_fnc_knowsPrisoner};
+	if (_isRecognised) then {
 		_evidence pushBack "was recognised";
 	};
 	private _vehicleKey = _state get "vehicleKey";
@@ -51,7 +54,7 @@ EOT_fnc_startIdCheck = {
 		["guard", _guard],
 		["phase", "CHECK"],
 		["startedAt", time],
-		["decideAt", time + EOT_answerPatience],
+		["decideAt", time + ([_player, _guard] call EOT_fnc_answerTime)],
 		["evidence", [_player, _guard, _state] call EOT_fnc_collectEvidence],
 		["separatedSince", -1],
 		["downSince", -1],
@@ -59,10 +62,9 @@ EOT_fnc_startIdCheck = {
 		["isWorking", false]
 	]];
 	_player setVariable ["EOT_custody", "CHECK", true];
-	if (!isNull objectParent _player) then {
-		[_player] remoteExec ["moveOut", _player];
-	};
-	[_player, _guard, "What are you doing here? Who are you?"] call EOT_fnc_sayToPlayer;
+	private _question = ["What are you doing here? Who are you?", "Out of the vehicle! Who are you, and where are you going?"] select (!isNull objectParent _player);
+	[_player, _guard] call EOT_fnc_pullOut;
+	[_player, _guard, _question] call EOT_fnc_sayToPlayer;
 };
 
 /* The answer only counts while the guard sees who gives it. Shouting through a wall does not help. The
@@ -89,7 +91,16 @@ EOT_fnc_endIdCheck = {
 	private _state = [_player] call EOT_fnc_playerState;
 	private _custody = _state get "custody";
 	private _guard = _custody get "guard";
+	if (_answer == "bribe") exitWith {
+		[_player, _custody] call EOT_fnc_bribeGuard;
+	};
+	if ([_player, _custody] call EOT_fnc_searchSuspect) exitWith {};
+	[_player, _custody] call EOT_fnc_searchVehicle;
 	private _evidence = _custody get "evidence";
+	// Papers are worth nothing next to evidence
+	if (_answer == "papers" && {_evidence isEqualTo []}) exitWith {
+		[_player, _custody] call EOT_fnc_checkPapers;
+	};
 	if (([_evidence, _answer, random 1] call EOT_fnc_judgeCheck) == "ARREST") exitWith {
 		private _reason = _evidence param [0, "does not say who he is"];
 		[_player, _guard, _reason] call EOT_fnc_arrest;
@@ -193,7 +204,7 @@ EOT_fnc_updatePrisoner = {
 
 	private _phase = _custody get "phase";
 	private _guard = _custody get "guard";
-	if (_phase == "JAILED" && {!alive _guard || {(_guard distance _player) > EOT_wakeGuardDistance}}) then {
+	if (_phase in ["JAILED", "YARD"] && {!alive _guard || {(_guard distance _player) > EOT_wakeGuardDistance}}) then {
 		_guard = ([_player, EOT_wakeGuardDistance] call EOT_fnc_findGuards) param [0, objNull];
 		_custody set ["guard", _guard];
 	};
@@ -220,12 +231,24 @@ EOT_fnc_updatePrisoner = {
 				[_player] call EOT_fnc_endCustody;
 				[_player, _guard] spawn EOT_fnc_startRunner;
 			};
+			// His hands were empty when the check began, so a weapon in them means that he has drawn it
+			private _hasDrawn = time > (_custody get "startedAt") + 3 && {currentWeapon _player in ([primaryWeapon _player, handgunWeapon _player] - [""])} && {!weaponLowered _player};
+			if (_hasDrawn) exitWith {
+				[_player, _guard, "He has a gun!", true] call EOT_fnc_sayToPlayer;
+				[_player] call EOT_fnc_endCustody;
+				([_player] call EOT_fnc_playerState) set ["hostileUntil", time + EOT_hostileTime];
+			};
 			if (time > (_custody get "decideAt")) then {
 				[_player, _custody getOrDefault ["answer", "silence"]] call EOT_fnc_endIdCheck;
 			};
 		};
 		case "JAILED": {
-			[_player, _custody] call EOT_fnc_updateLoosening;
+			if !([_player, _custody] call EOT_fnc_updateStay) then {
+				[_player, _custody] call EOT_fnc_updateLoosening;
+			};
+		};
+		case "YARD": {
+			[_player, _custody] call EOT_fnc_updateYard;
 		};
 	};
 };

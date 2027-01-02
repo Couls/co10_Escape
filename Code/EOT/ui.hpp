@@ -52,16 +52,16 @@ class EOT_RadioStrip
 		class Background: EOT_StripText
 		{
 			x = "safezoneX + 0.01 * safezoneW";
-			y = "safezoneY + 0.78 * safezoneH";
+			y = "safezoneY + 0.732 * safezoneH";
 			w = "0.33 * safezoneW";
-			h = "0.10 * safezoneH";
+			h = "0.148 * safezoneH";
 			colorBackground[] = {0.05, 0.07, 0.05, 0.65};
 		};
 		class Call: EOT_StripText
 		{
 			idc = 7001;
 			x = "safezoneX + 0.015 * safezoneW";
-			y = "safezoneY + 0.785 * safezoneH";
+			y = "safezoneY + 0.737 * safezoneH";
 			w = "0.06 * safezoneW";
 			colorText[] = {0.65, 0.9, 0.65, 1};
 		};
@@ -89,14 +89,16 @@ class EOT_RadioStrip
 		{
 			idc = 7005;
 			x = "safezoneX + 0.015 * safezoneW";
-			y = "safezoneY + 0.815 * safezoneH";
+			y = "safezoneY + 0.767 * safezoneH";
 			w = "0.32 * safezoneW";
+			// Four lines. EOT_fnc_pageLength has to fit this width and this size of text
+			h = "0.108 * safezoneH";
 		};
 		class Bar1: EOT_StripText
 		{
 			idc = 7011;
 			x = "safezoneX + 0.305 * safezoneW";
-			y = "safezoneY + 0.803 * safezoneH";
+			y = "safezoneY + 0.755 * safezoneH";
 			w = "0.004 * safezoneW";
 			h = "0.006 * safezoneH";
 		};
@@ -104,28 +106,28 @@ class EOT_RadioStrip
 		{
 			idc = 7012;
 			x = "safezoneX + 0.311 * safezoneW";
-			y = "safezoneY + 0.799 * safezoneH";
+			y = "safezoneY + 0.751 * safezoneH";
 			h = "0.010 * safezoneH";
 		};
 		class Bar3: Bar1
 		{
 			idc = 7013;
 			x = "safezoneX + 0.317 * safezoneW";
-			y = "safezoneY + 0.795 * safezoneH";
+			y = "safezoneY + 0.747 * safezoneH";
 			h = "0.014 * safezoneH";
 		};
 		class Bar4: Bar1
 		{
 			idc = 7014;
 			x = "safezoneX + 0.323 * safezoneW";
-			y = "safezoneY + 0.791 * safezoneH";
+			y = "safezoneY + 0.743 * safezoneH";
 			h = "0.018 * safezoneH";
 		};
 		class Bar5: Bar1
 		{
 			idc = 7015;
 			x = "safezoneX + 0.329 * safezoneW";
-			y = "safezoneY + 0.787 * safezoneH";
+			y = "safezoneY + 0.739 * safezoneH";
 			h = "0.022 * safezoneH";
 		};
 	};
@@ -168,6 +170,83 @@ class EOT_GuardStrip
 			y = "safezoneY + 0.832 * safezoneH";
 			w = "0.285 * safezoneW";
 			h = "0.045 * safezoneH";
+		};
+	};
+};
+// The plate of a vehicle and what there is to say about it. The plate has the proportions of a real one, 520 to 112
+class EOT_PlateCard
+{
+	idd = -1;
+	duration = 1e6;
+	fadeIn = 0.1;
+	fadeOut = 0.3;
+	onLoad = "uiNamespace setVariable ['EOT_PlateCard', _this select 0]";
+	onUnload = "uiNamespace setVariable ['EOT_PlateCard', displayNull]";
+	class controls
+	{
+		class Edge: EOT_StripText
+		{
+			x = "safezoneX + 0.958 * safezoneW - 0.328 * safezoneH";
+			y = "safezoneY + 0.300 * safezoneH";
+			w = "0.328 * safezoneH";
+			h = "0.004 * safezoneH";
+			colorBackground[] = {0.88, 0.69, 0.31, 1};
+		};
+		class Background: EOT_StripText
+		{
+			x = "safezoneX + 0.958 * safezoneW - 0.328 * safezoneH";
+			y = "safezoneY + 0.304 * safezoneH";
+			w = "0.328 * safezoneH";
+			h = "0.252 * safezoneH";
+			colorBackground[] = {0.051, 0.059, 0.047, 1};
+		};
+		class Title: EOT_StripText
+		{
+			x = "safezoneX + 0.958 * safezoneW - 0.317 * safezoneH";
+			y = "safezoneY + 0.310 * safezoneH";
+			w = "0.306 * safezoneH";
+			colorText[] = {0.88, 0.69, 0.31, 1};
+			text = "LICENCE PLATE";
+		};
+		class Plate: EOT_StripText
+		{
+			idc = 7401;
+			style = 48;
+			x = "safezoneX + 0.958 * safezoneW - 0.317 * safezoneH";
+			y = "safezoneY + 0.342 * safezoneH";
+			w = "0.306 * safezoneH";
+			h = "0.088 * safezoneH";
+			colorText[] = {1, 1, 1, 1};
+			shadow = 0;
+		};
+		class CivilianNumber: EOT_StripText
+		{
+			idc = 7402;
+			style = 2;
+			font = "PuristaBold";
+			sizeEx = "0.092 * safezoneH";
+			x = "safezoneX + 0.958 * safezoneW - 0.289 * safezoneH";
+			y = "safezoneY + 0.342 * safezoneH";
+			w = "0.278 * safezoneH";
+			h = "0.088 * safezoneH";
+			colorText[] = {0.07, 0.07, 0.07, 1};
+			shadow = 0;
+		};
+		class ArmyNumber: CivilianNumber
+		{
+			idc = 7403;
+			x = "safezoneX + 0.958 * safezoneW - 0.317 * safezoneH";
+			w = "0.306 * safezoneH";
+			colorText[] = {0.91, 0.91, 0.84, 1};
+		};
+		class Facts: EOT_StripMessage
+		{
+			idc = 7404;
+			size = "0.024 * safezoneH";
+			x = "safezoneX + 0.958 * safezoneW - 0.317 * safezoneH";
+			y = "safezoneY + 0.446 * safezoneH";
+			w = "0.306 * safezoneH";
+			h = "0.106 * safezoneH";
 		};
 	};
 };

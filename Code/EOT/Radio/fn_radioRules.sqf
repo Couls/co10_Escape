@@ -38,6 +38,13 @@ EOT_fnc_garble = {
 	_result joinString " "
 };
 
+/* Is it worth taking this radio? Only the channel that is in use now counts. One from before the last change is
+   as dead as the player's own, even if he has never heard of its channel. */
+EOT_fnc_isFreshRadio = {
+	params ["_radioChannels", "_knownChannels", "_armyChannel"];
+	_armyChannel in _radioChannels && {!(_armyChannel in _knownChannels)}
+};
+
 EOT_fnc_compassName = {
 	params ["_direction"];
 	["N", "NE", "E", "SE", "S", "SW", "W", "NW"] select ((round (_direction / 45)) mod 8)

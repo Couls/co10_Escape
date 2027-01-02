@@ -42,17 +42,27 @@ EOT_fnc_addJail = {
 	clearMagazineCargoGlobal _locker;
 	clearItemCargoGlobal _locker;
 	clearBackpackCargoGlobal _locker;
-	EOT_jails pushBack createHashMapFromArray [
+	private _jail = createHashMapFromArray [
 		["position", _position],
 		["cell", _cell],
-		["locker", _locker]
-	]
+		["locker", _locker],
+		["evidence", []]
+	];
+	[_locker, "LOCKER", "Envelopes", createHashMapFromArray [["jail", _jail]]] call EOT_fnc_addService;
+	EOT_jails pushBack _jail
 };
 
 EOT_fnc_findJail = {
 	params ["_position"];
 	private _sortedJails = [EOT_jails, [], {(_x get "position") distance2D _position}, "ASCEND"] call BIS_fnc_sortBy;
 	_sortedJails # 0
+};
+
+// The jailhouse whose grounds this is, or an empty map
+EOT_fnc_jailNear = {
+	params ["_position"];
+	private _jail = [_position] call EOT_fnc_findJail;
+	[createHashMap, _jail] select (((_jail get "position") distance2D _position) < EOT_footEscortDistance)
 };
 
 EOT_fnc_arrest = {
@@ -66,15 +76,17 @@ EOT_fnc_arrest = {
 	_custody set ["guard", _guard];
 	_custody set ["jail", _jail];
 	_custody set ["phase", "ESCORT"];
+	_custody set ["reason", _reason];
+	_custody set ["look", [_player] call EOT_fnc_readLook];
 	_state set ["isSurrendering", false];
 	_state set ["isSlipping", false];
 	_player setVariable ["EOT_custody", "ESCORT", true];
-	if (!isNull objectParent _player) then {
-		[_player] remoteExec ["moveOut", _player];
-	};
+	[_player, _guard] call EOT_fnc_pullOut;
 	[_player, _guard, format ["You are under arrest. This one %1.", _reason], true] call EOT_fnc_sayToPlayer;
 	[_guard, _player, "arrested you"] call EOT_fnc_promoteWitness;
-	[_player, _guard, _jail get "locker"] call EOT_fnc_confiscate;
+	([_player, _custody, _jail] call EOT_fnc_startManifest) params ["_container", "_envelopes"];
+	[_player, _guard, _container] call EOT_fnc_confiscate;
+	[_player, _envelopes] call EOT_fnc_seizePapers;
 	[_player, "EOT_fnc_setCuffed", [true]] call EOT_fnc_sendToPlayer;
 	[_player, _guard, _custody] spawn EOT_fnc_escortPrisoner;
 };
@@ -99,12 +111,11 @@ EOT_fnc_confiscate = {
 	[_player, "EOT_fnc_loseGear", []] call EOT_fnc_sendToPlayer;
 
 	if (!_hadRadio) exitWith {};
-	private _net = [([_player] call EOT_fnc_playerState) get "channel"] call EOT_fnc_netOnChannel;
+	[_locker, [([_player] call EOT_fnc_playerState) get "channel"] - [-1]] call EOT_fnc_storeChannels;
 	["LOCAL", _guard, "We took a radio from a prisoner. They have been listening.", createHashMapFromArray [
-		["compromisedNet", _net getOrDefault ["id", "LOCAL"]],
 		["onSent", {
 			params ["_transmission"];
-			[_transmission get "compromisedNet", true] call EOT_fnc_requestShift;
+			[true] call EOT_fnc_requestShift;
 		}]
 	]] call EOT_fnc_transmit;
 };
@@ -152,6 +163,9 @@ EOT_fnc_escortPrisoner = {
 		_outcome = [_player, _guard, _custody] call EOT_fnc_ridePrisoner;
 	};
 	if !([_player, _custody] call EOT_fnc_isStillEscorted) exitWith {};
+	if (_outcome != "STOPPED") then {
+		[_custody] call EOT_fnc_unloadManifest;
+	};
 	private _hasBolted = false;
 	if (_outcome == "ARRIVED") then {
 		_custody set ["phase", "ESCORT"];
@@ -240,6 +254,7 @@ EOT_fnc_ridePrisoner = {
 	sleep 5;
 	private _vehicle = createVehicle [selectRandom a3e_arr_Escape_ReinforcementTruck_vehicleClasses_Ind, _roadPosition, [], 0, "NONE"];
 	_vehicle setDir _roadDirection;
+	[_custody, _vehicle] call EOT_fnc_loadManifest;
 	private _group = createGroup [side group _guard, true];
 	_group setVariable ["DUO_exempt", true];
 	private _driver = _group createUnit [selectRandom a3e_arr_Escape_InfantryTypes_Ind, _roadPosition, [], 5, "NONE"];
@@ -257,6 +272,9 @@ EOT_fnc_ridePrisoner = {
 	if (_outcome != "SKIPPED") exitWith {
 		// Whoever stopped it may take it
 		[_vehicle, false] call EOT_fnc_lockControls;
+		if (_outcome == "STOPPED") then {
+			[_guard, getPosATL _vehicle, _jailPosition] spawn EOT_fnc_reportLostTransport;
+		};
 		[_player] remoteExec ["moveOut", _player];
 		[_guard] remoteExec ["moveOut", _guard];
 		_group setBehaviour "AWARE";
@@ -268,6 +286,8 @@ EOT_fnc_ridePrisoner = {
 	[_player] remoteExec ["moveOut", _player];
 	moveOut _guard;
 	sleep 0.5;
+	// Before the vehicle goes, or the things would go with it
+	[_custody] call EOT_fnc_unloadManifest;
 	deleteVehicle _driver;
 	deleteVehicle _vehicle;
 	private _cell = (_custody get "jail") get "cell";

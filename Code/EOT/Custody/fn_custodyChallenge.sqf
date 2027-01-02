@@ -30,6 +30,9 @@ EOT_fnc_startChallenge = {
 	[_guard, _player] remoteExec ["doWatch", _guard];
 	_player setVariable ["EOT_isChallenged", true, true];
 	private _demand = ["Halt! Hands up, and show me your papers!", "Keep your hands up! Don't move!"] select (_state get "isSurrendering");
+	if (!isNull objectParent _player) then {
+		_demand = "Halt! Engine off, and hands where I can see them!";
+	};
 	[_player, _guard, _demand, true] call EOT_fnc_sayToPlayer;
 };
 
@@ -57,7 +60,8 @@ EOT_fnc_updateChallenge = {
 	};
 
 	private _vehicle = vehicle _player;
-	private _hasBolted = (_player distance (_challenge get "position")) > EOT_boltDistance && {(_guard distance _player) > EOT_arrestDistance};
+	// A passenger does not decide when the car stands still
+	private _hasBolted = !([_player] call EOT_fnc_isRidden) && {(_player distance (_challenge get "position")) > EOT_boltDistance} && {(_guard distance _player) > EOT_arrestDistance};
 	private _isComplying = _state get "isSurrendering" && {abs speed _vehicle < 3};
 	// A rifle on the back of somebody with raised hands is no threat. It is taken from him at the arrest
 	private _isArmed = !(_state get "isSurrendering") && {[_player] call EOT_fnc_hasVisibleWeapon};
@@ -93,6 +97,7 @@ EOT_fnc_updateChallenge = {
 			};
 		};
 		case "COMPLIED": {
+			if ([_guard, _player, _challenge] call EOT_fnc_keepDistance) exitWith {};
 			if ([_guard, _player] call EOT_fnc_approachPlayer) then {
 				[_player, false] call EOT_fnc_endChallenge;
 				[_player, _guard] call EOT_fnc_startIdCheck;
@@ -101,15 +106,68 @@ EOT_fnc_updateChallenge = {
 	};
 };
 
-// The guard walks over. Returns true once he is close enough to lay hands on the player
+// Where a guard has to stand to reach somebody: in front of him, or next to his side of the vehicle
+EOT_fnc_reachSpot = {
+	params ["_player"];
+	private _vehicle = objectParent _player;
+	if (isNull _vehicle) exitWith {
+		getPosATL _player
+	};
+	(boundingBoxReal _vehicle) params ["_lowCorner", "_highCorner"];
+	(_vehicle worldToModel ASLToAGL getPosASL _player) params ["_right", "_front"];
+	private _side = [(_lowCorner # 0) - 1, (_highCorner # 0) + 1] select (_right >= 0);
+	private _spot = _vehicle modelToWorld [_side, _front, 0];
+	[_spot # 0, _spot # 1, 0]
+};
+
+// The size of the vehicle counts, and not the distance to the seat in its middle
+EOT_fnc_isInReach = {
+	params ["_guard", "_player"];
+	private _vehicle = objectParent _player;
+	if (isNull _vehicle) exitWith {
+		(_guard distance _player) <= EOT_arrestDistance
+	};
+	[_vehicle, ASLToAGL getPosASL _guard, EOT_reachDistance] call EOT_fnc_isInFootprint
+};
+
+/* The guard walks over. Returns true once he can lay hands on the player. A new order makes him stop and
+   start again, so he only gets one when the place has changed or nothing has happened for a while. */
 EOT_fnc_approachPlayer = {
 	params ["_guard", "_player"];
-	if ((_guard distance _player) <= EOT_arrestDistance) exitWith {
+	private _approach = _guard getVariable ["EOT_approach", []];
+	private _isNew = _approach isEqualTo [] || {(_approach # 0) != _player} || {time > (_approach # 3) + 5};
+	if (_isNew) then {
+		// [player, spot, time of the last order, time of the last check, since when]
+		_approach = [_player, [0, 0, 0], -1, time, time];
+		_guard setVariable ["EOT_approach", _approach];
+	};
+	_approach set [3, time];
+	// Something is between them, such as a fence or another car. He is close enough to drag him out all the same
+	private _isBlocked = time > (_approach # 4) + EOT_approachPatience && {(_guard distance _player) < 10};
+	if (_isBlocked || {[_guard, _player] call EOT_fnc_isInReach}) exitWith {
+		_guard setVariable ["EOT_approach", []];
 		[_guard] remoteExec ["doStop", _guard];
 		true
 	};
-	[_guard, getPosATL _player] remoteExec ["doMove", _guard];
+	private _spot = [_player] call EOT_fnc_reachSpot;
+	if ((_spot distance2D (_approach # 1)) > 1 || {time > (_approach # 2) + 5}) then {
+		_approach set [1, _spot];
+		_approach set [2, time];
+		[_guard, _spot] remoteExec ["doMove", _guard];
+	};
 	false
+};
+
+/* Out of the vehicle, on the way to an ID check or an arrest. The guard opens the door and pulls, and the
+   vehicle stays where it is. */
+EOT_fnc_pullOut = {
+	params ["_player", "_guard"];
+	private _vehicle = objectParent _player;
+	if (isNull _vehicle) exitWith {};
+	[_vehicle, false] remoteExec ["engineOn", _vehicle];
+	[_guard, _player] remoteExec ["doWatch", _guard];
+	[_guard, "PutDown"] remoteExec ["playActionNow", _guard];
+	[_player] remoteExec ["moveOut", _player];
 };
 
 /* Somebody ran from a guard. One shot into the air, then real ones, and a report with his clothes, the

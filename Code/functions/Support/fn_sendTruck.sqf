@@ -1,8 +1,10 @@
 /* Drives a squad towards the place where the enemy thinks the players are. Armoured vehicles stay
    and search along with their squad, trucks go home. Returns false if there is no road to start from. */
-params ["_headquarters", "_type", "_vehicleType", "_contact"];
+params ["_headquarters", "_type", "_vehicleType", "_contact", ["_side", sideUnknown], ["_passengerCount", DUO_reinforcementSize]];
 
-private _side = (_headquarters get "sides") # 0;
+if (_side == sideUnknown) then {
+	_side = (_headquarters get "sides") # 0;
+};
 private _road = call A3E_fnc_FindSpawnRoad;
 if (isNull _road) exitWith {false};
 
@@ -13,7 +15,7 @@ if (isNull _road) exitWith {false};
 } forEach _crew;
 [_crewGroup] call A3E_fnc_onEnemyGroupSpawn;
 
-private _passengers = [_vehicle, _side, [_side] call DUO_fnc_soldierTypes, DUO_reinforcementSize] call DUO_fnc_createPassengers;
+private _passengers = [_vehicle, _side, [_side] call DUO_fnc_soldierTypes, _passengerCount] call DUO_fnc_createPassengers;
 [_type, _vehicle, _crewGroup, DUO_fnc_updateTruck, [
 	["contactId", _contact get "id"],
 	["passengers", _passengers],

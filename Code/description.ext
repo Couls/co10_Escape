@@ -114,7 +114,7 @@ class CfgRemoteExec
 };
 
 class RscTitles {
-	titles[] = {HSC_View, EOT_RadioStrip, EOT_GuardStrip};
+	titles[] = {HSC_View, EOT_RadioStrip, EOT_GuardStrip, EOT_PlateCard};
 	#include "EOT\ui.hpp"
 	class HSC_View {
 			idd = 620000;
@@ -227,3 +227,23 @@ class CfgLeaflets
 };
 
 #include "EOT\radioPanel.hpp"
+
+#include "EOT\drawer.hpp"
+
+// The hum of a running generator. EOT_fnc_showHub plays it on each machine
+class CfgSFX
+{
+	class EOT_GeneratorHum
+	{
+		hum[] = {"generator.wav", 0.6, 1, 70, 1, 0, 0, 0};
+		sounds[] = {"hum"};
+		empty[] = {"", 0, 0, 0, 0, 0, 0, 0};
+	};
+};
+class CfgVehicles
+{
+	class EOT_GeneratorHum
+	{
+		sound = "EOT_GeneratorHum";
+	};
+};

@@ -2,7 +2,7 @@
 params ["_intelCount"];
 
 if (EOT_isActive && {_intelCount > 0}) then {
-	call EOT_fnc_readDocuments;
+	["Captured papers"] call EOT_fnc_revealWay;
 };
 
 private _unknownPlaces = (missionNamespace getVariable ["A3E_POIs", []]) select {

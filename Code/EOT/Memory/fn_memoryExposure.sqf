@@ -1,5 +1,5 @@
-/* How much a player in civilian clothes stands out, and the checks for missing prisoners around the
-   jailhouses. Clothes lower the profile. They do not make anybody invisible. Server only. */
+/* How much a player without armour, helmet and weapon stands out, and the checks for missing prisoners around
+   the jailhouses. Looking harmless lowers the profile. It does not make anybody invisible. Server only. */
 
 /* Suspicion per second that one guard adds. Known is for a face or outfit that this guard, his post or
    headquarters is looking for, and a clean check does not help against that. */
@@ -43,9 +43,10 @@ EOT_fnc_findPost = {
 	_found
 };
 
-// Somebody broke out of this jailhouse. Each one has its own check around it, with its own end
+/* Somebody broke out of this jailhouse. Each one has its own check around it, with its own end. The breakout at
+   the start of the mission is no lesson for the guards: everybody begins with it. */
 EOT_fnc_reportBreakout = {
-	params ["_position", ["_look", []]];
+	params ["_position", ["_look", []], ["_isStart", false]];
 	private _details = createHashMapFromArray [["look", _look]];
 	private _place = [_position] call EOT_fnc_quantizePosition;
 	// The jailhouse tells every army on the island
@@ -53,6 +54,7 @@ EOT_fnc_reportBreakout = {
 		["isBase", true],
 		["position", _place],
 		["details", _details],
+		["isStart", _isStart],
 		["onSent", {
 			params ["_transmission"];
 			{
@@ -60,7 +62,11 @@ EOT_fnc_reportBreakout = {
 				_details set ["side", (_x get "sides") # 0];
 				["BREAKOUT", _transmission get "position", 0, EOT_breakoutRadius, EOT_breakoutLifetime, _details] call EOT_fnc_raiseAlert;
 			} forEach DUO_headquarters;
-			["SECTOR", false] call EOT_fnc_requestShift;
+			private _jail = [_transmission get "position"] call EOT_fnc_jailNear;
+			if (!(_transmission get "isStart") && {count _jail > 0}) then {
+				["jailhouse", _transmission, _jail get "position"] call EOT_fnc_adaptDistrict;
+			};
+			[false] call EOT_fnc_requestShift;
 		}]
 	]] call EOT_fnc_transmit;
 };
@@ -70,6 +76,7 @@ EOT_fnc_isNearMissingCheck = {
 	(EOT_memory get "alerts") findIf {
 		(_x get "kind") == "BREAKOUT"
 		&& {(_x get "expiresAt") > _currentTime}
+		&& {(_x getOrDefault ["heldUntil", -1]) < _currentTime}
 		&& {((_x get "position") distance2D _position) < (_x get "radius")}
 	} >= 0
 };
@@ -104,14 +111,18 @@ EOT_fnc_judgeDisguise = {
 			_isKnown = [_guard, _player, _state] call EOT_fnc_updateDoubleTake;
 		};
 		private _isCleared = [_postId, _state get "id", time] call EOT_fnc_isClearedAtPost;
-		_suspicion = _suspicion + ([_guard distance _player, _postMarker != "", _isSprinting, _isNearCheck, backpack _player != "", _isCleared, _isKnown] call EOT_fnc_scoreExposure);
+		_suspicion = _suspicion + ([_guard distance _player, _postMarker != "", _isSprinting, _isNearCheck || {[_guard, _player] call EOT_fnc_isWary}, backpack _player != "", _isCleared, _isKnown] call EOT_fnc_scoreExposure);
 		if (isNull _challenger && {!_isCleared || {_isKnown}}) then {
 			_challenger = _guard;
 		};
 	} forEach _witnesses;
+	// One of several people in a taxi or a bus stands out less
+	if ([_player] call EOT_fnc_isRidden) then {
+		_suspicion = ((_state get "suspicion") + _suspicion) / 2;
+	};
 	_state set ["suspicion", _suspicion min 100];
 
-	private _isStopped = _suspicion >= EOT_suspicionLimit && {!isNull _challenger} && {(_challenger distance _player) < EOT_challengeDistance};
+	private _isStopped = _suspicion >= EOT_suspicionLimit && {!isNull _challenger} && {(_challenger distance _player) < ([_challenger, _player] call EOT_fnc_challengeRange)};
 	if (_isStopped) then {
 		_state set ["suspicion", 0];
 		[_challenger, _player] call EOT_fnc_startChallenge;

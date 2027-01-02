@@ -7,7 +7,8 @@ DUO_scalingRange = [2, 10];
 DUO_scaledSettings = [
 	// Name                          2 players  10 players
 	["A3E_MaxAmbientAIGroups",       6,         12],     // roaming squads
-	["A3E_MaxMilitaryTrafficGroups", 2,         4],      // military vehicles on the roads
+	["A3E_MaxMilitaryTrafficGroups", 3,         5],      // military vehicles on the roads
+	["A3E_MaxCivilianCommutersGroups", 9,       14],     // civilian cars on the roads
 	["DUO_maxInfantry",              36,        90],     // no roaming squad spawns above this many enemies within 2 km
 	["DUO_quietAfterFight",          240,       60],     // seconds without new roaming squads after a fight
 	["DUO_armorGrace",               1200,      600],    // seconds before armour may roam if nobody carries a launcher
@@ -29,7 +30,7 @@ A3E_MaxSpawnCircleDistance = 1500;
 // --- Shared picture of the players ----------------------------------------------------
 DUO_contactLifetime = 420;             // seconds until an old sighting is forgotten
 DUO_maxSearchRadius = 450;             // metres
-DUO_alertPerReport = createHashMapFromArray [["SIGHT", 35], ["SOUND", 14], ["BODY", 22]];
+DUO_alertPerReport = createHashMapFromArray [["SIGHT", 35], ["SOUND", 14], ["BODY", 22], ["CALL", 0]]; // CALL: see EOT_callAlert
 DUO_alertDecay = 0.15;                 // alert points lost per second...
 DUO_alertHold = 75;                    // ...starting this long after the last report
 // Alert needed for each hunting squad. Two players use the first three, larger teams also the rest
@@ -43,6 +44,7 @@ DUO_ambushTime = [70, 110, 160];       // how long a cut-off group lies in wait
 // --- Support --------------------------------------------------------------------------
 // What the commander can call for, and the alert each needs. The strongest available goes first
 DUO_supportTypes = [
+	["PATROL", 35],              // Escape 2.0 only. The others wait until it does not answer, see fn_opsSupport.sqf
 	["DRONE", 35],
 	["TRUCK", 35],
 	["SEARCH_HELICOPTER", 70],

@@ -1,5 +1,5 @@
 /* A report has reached a headquarters. Updates the matching contact or opens a new one.
-   [headquarters, position, error in metres, "SIGHT" | "SOUND" | "BODY"] call DUO_fnc_reportContact */
+   [headquarters, position, error in metres, "SIGHT" | "SOUND" | "BODY" | "CALL"] call DUO_fnc_reportContact */
 params ["_headquarters", "_position", "_error", "_source"];
 
 _position = [_position # 0, _position # 1, 0];

@@ -24,6 +24,8 @@ private _forgetEverything = {
 	DUO_test_headquarters set ["contacts", []];
 	DUO_test_headquarters set ["alert", 0];
 	DUO_test_headquarters set ["nextSupport", 0];
+	// This test is about aircraft, which on Altis wait until a patrol car does not answer
+	DUO_test_headquarters set ["escalatedUntil", 1e6];
 	DUO_test_headquarters set ["supportAvailableAt", createHashMap];
 };
 private _waitForSupport = {

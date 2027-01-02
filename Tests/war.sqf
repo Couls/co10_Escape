@@ -106,7 +106,7 @@ DUO_fnc_isGunshipAllowed = {true};
 		_contact set ["time", time];
 		_contact set ["sightedAt", time];
 		if ([_headquarters, _type, _contact] call DUO_fnc_isSupportPossible) then {
-			[_headquarters, _type] call DUO_fnc_callSupport;
+			[_headquarters, _type, true] call DUO_fnc_callSupport;
 			private _sentSupport = DUO_support select {
 				(_x get "type") == _type && {!(_x get "isFinished")}
 			};

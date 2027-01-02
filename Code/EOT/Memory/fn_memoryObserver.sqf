@@ -38,6 +38,9 @@ EOT_fnc_observePlayers = {
 		private _isFree = (_x getVariable ["EOT_custody", ""]) == "" && {!([_x] call EOT_fnc_isDown)};
 		if (_isFree) then {
 			[_x] call EOT_fnc_observePlayer;
+		} else {
+			// What guards or a respawn do to his clothes is no disguise
+			([_x] call EOT_fnc_playerState) set ["look", [_x] call EOT_fnc_readLook];
 		};
 	} forEach (call A3E_fnc_GetPlayers);
 };
@@ -54,11 +57,14 @@ EOT_fnc_observePlayer = {
 	{
 		[_x, _player, _state, _look] call EOT_fnc_linkOutfits;
 	} forEach _witnesses;
+	[_player, _state, _look, _witnesses] call EOT_fnc_watchClothes;
 
 	private _vehicle = objectParent _player;
 	private _isInMilitaryVehicle = !isNull _vehicle && {(getNumber (configOf _vehicle >> "side")) in [0, 1, 2]};
 	private _looksHarmless = [_player] call EOT_fnc_isDisguised && {!_isInMilitaryVehicle};
-	private _isHostile = !_looksHarmless || {time < (_state get "hostileUntil")};
+	private _isHostile = !_looksHarmless
+		|| {time < (_state get "hostileUntil")}
+		|| {[_player, _state get "id", _witnesses] call EOT_fnc_isMissedInPrison};
 	// Somebody who has slipped out of a cell is missed once a guard sees him
 	if (_state getOrDefault ["isSlipping", false]) then {
 		if (_witnesses isEqualTo []) then {
@@ -125,7 +131,15 @@ EOT_fnc_watchVehicle = {
 	};
 	private _hasJustEntered = _vehicleKey != "" && {_vehicleKey != (_state get "vehicleKey")};
 	_state set ["vehicleKey", _vehicleKey];
-	if (_hasJustEntered && {_witnesses isNotEqualTo []}) then {
+	// The set of an army vehicle holds the channels from the day it was stolen
+	if (_hasJustEntered && {[_player] call EOT_fnc_hasVehicleRadio}) then {
+		if (isNil {_vehicle getVariable "EOT_radioChannels"}) then {
+			_vehicle setVariable ["EOT_radioChannels", [call EOT_fnc_armyChannel]];
+		};
+		[_player, _vehicle getVariable "EOT_radioChannels"] call EOT_fnc_learnChannels;
+	};
+	// Getting into a taxi or a bus is nothing to report
+	if (_hasJustEntered && {_witnesses isNotEqualTo []} && {!([_player] call EOT_fnc_isRidden)}) then {
 		[_witnesses # 0, _player, "stolen"] call EOT_fnc_reportVehicle;
 	};
 };
@@ -145,6 +159,9 @@ EOT_fnc_reportVehicle = {
 		["vehicleKey", [_vehicle] call EOT_fnc_vehicleKey],
 		["description", _description],
 		["offence", _offence],
+		["category", [_vehicle] call EOT_fnc_vehicleCategory],
+		["isArmed", [typeOf _vehicle] call EOT_fnc_isArmedType],
+		["suspect", [_player] call EOT_fnc_describeSuspect],
 		["onSent", {
 			params ["_transmission"];
 			private _lifetime = EOT_vehicleLifetime call EOT_fnc_randomBetween;
@@ -153,7 +170,12 @@ EOT_fnc_reportVehicle = {
 			private _heading = _transmission get "heading";
 			private _side = _transmission get "side";
 			[[_side] call EOT_fnc_headquartersOf, _vehicleKey, _transmission get "description", _transmission get "offence", _position, _heading, _lifetime, time] call EOT_fnc_rememberVehicle;
-			["VEHICLE", _position, _heading, 300, _lifetime, createHashMapFromArray [["vehicleKey", _vehicleKey], ["side", _side]]] call EOT_fnc_raiseAlert;
+			private _details = createHashMapFromArray [["vehicleKey", _vehicleKey], ["side", _side], ["category", _transmission get "category"], ["isArmed", _transmission get "isArmed"]];
+			([_side] call DUO_fnc_findHeadquarters) set ["suspect", _transmission get "suspect"];
+			["VEHICLE", _position, _heading, 300, _lifetime, _details] call EOT_fnc_raiseAlert;
+			if ((_transmission get "offence") == "stolen") then {
+				["loudMil", _transmission] call EOT_fnc_adaptDistrict;
+			};
 		}]
 	]] call EOT_fnc_transmit;
 };
@@ -173,6 +195,9 @@ EOT_fnc_raiseAlert = {
 	if (_kind in ["RUNNER", "MISSED"]) then {
 		[_alert] call EOT_fnc_sendSearch;
 	};
+	if (_kind == "VEHICLE") then {
+		[_alert, _headquarters] call EOT_fnc_considerPursuit;
+	};
 	[_position, _headquarters] call EOT_fnc_alarmAirfield;
 	_alert
 };
@@ -181,10 +206,23 @@ EOT_fnc_raiseAlert = {
 // Waits until the report is through or broken off. Returns true when it got through
 EOT_fnc_transmitSighting = {
 	params ["_reporter", "_player"];
-	private _place = [[getPosATL _player] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace;
-	private _text = format ["Contact %1: %2.", _place, [_player] call EOT_fnc_describePerson];
+	private _sighting = [_reporter, _player] call EOT_fnc_sightingOf;
+	private _place = [[_sighting get "position"] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace;
+	private _text = format ["Contact %1. %2.", _place, _sighting get "suspect"];
 	private _net = ["SECTOR", "LOCAL"] select (side group _reporter == civilian);
-	private _transmission = [_net, _reporter, _text, createHashMapFromArray [["target", _player]]] call EOT_fnc_transmit;
+	// From cover he tells what he saw before. In the open he looks at them while he speaks
+	private _options = createHashMapFromArray [
+		["position", [_sighting get "position"] call EOT_fnc_quantizePosition],
+		["category", ["", (_sighting get "look") call EOT_fnc_loudCategory] select (_sighting get "isFighting")],
+		["onSent", {
+			params ["_transmission"];
+			[_transmission get "category", _transmission] call EOT_fnc_adaptDistrict;
+		}]
+	];
+	if !(_reporter getVariable ["EOT_isInRadioCover", false]) then {
+		_options set ["target", _player];
+	};
+	private _transmission = [_net, _reporter, _text, _options] call EOT_fnc_transmit;
 	waitUntil {
 		sleep 0.5;
 		!((_transmission get "status") in ["WAITING", "TRANSMITTING"])
@@ -194,13 +232,17 @@ EOT_fnc_transmitSighting = {
 
 EOT_fnc_rememberSighting = {
 	params ["_reporter", "_player", "_position", "_error"];
-	private _heading = [getDir vehicle _player] call EOT_fnc_quantizeHeading;
+	private _sighting = [_reporter, _player] call EOT_fnc_sightingOf;
+	_reporter setVariable ["EOT_sighting", createHashMap];
+	private _heading = _sighting get "heading";
 	private _details = createHashMapFromArray [
-		["look", [_player] call EOT_fnc_readLook],
+		["look", _sighting get "look"],
 		["headquarters", [side group _reporter] call EOT_fnc_headquartersOf]
 	];
 	["SIGHTING", _position, _heading, _error, EOT_lookLifetime call EOT_fnc_randomBetween, time, _details] call EOT_fnc_addAlert;
-	if (!isNull objectParent _player) then {
+	(DUO_headquarters # (_details get "headquarters")) set ["suspect", _sighting get "suspect"];
+	private _vehicle = _sighting get "vehicle";
+	if (!isNull _vehicle && {objectParent _player == _vehicle}) then {
 		[_reporter, _player, "seen with the prisoners"] call EOT_fnc_reportVehicle;
 	};
 };

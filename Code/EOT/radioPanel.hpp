@@ -29,6 +29,35 @@ class EOT_PanelMessages
 		valign = "top";
 	};
 };
+// Scrolls when its text is longer than the window
+class EOT_PanelScroll
+{
+	type = 15;
+	idc = -1;
+	style = 16;
+	shadow = 0;
+	class VScrollbar
+	{
+		width = "0.008 * safezoneW";
+		autoScrollEnabled = 0;
+		autoScrollSpeed = -1;
+		autoScrollDelay = 5;
+		autoScrollRewind = 0;
+		color[] = {1, 1, 1, 0.6};
+		colorActive[] = {1, 1, 1, 1};
+		colorDisabled[] = {1, 1, 1, 0.3};
+		thumb = "\A3\ui_f\data\gui\cfg\scrollbar\thumb_ca.paa";
+		arrowEmpty = "\A3\ui_f\data\gui\cfg\scrollbar\arrowEmpty_ca.paa";
+		arrowFull = "\A3\ui_f\data\gui\cfg\scrollbar\arrowFull_ca.paa";
+		border = "\A3\ui_f\data\gui\cfg\scrollbar\border_ca.paa";
+		shadow = 0;
+	};
+	class HScrollbar: VScrollbar
+	{
+		width = 0;
+		height = 0;
+	};
+};
 class EOT_PanelButton
 {
 	type = 1;
@@ -137,7 +166,7 @@ class EOT_RadioPanel
 			x = "safezoneX + 0.697 * safezoneW";
 			y = "safezoneY + 0.196 * safezoneH";
 			w = "0.256 * safezoneW";
-			h = "0.608 * safezoneH";
+			h = "0.784 * safezoneH";
 			colorBackground[] = {0.04, 0.05, 0.04, 1};
 		};
 		class Body: EOT_PanelText
@@ -145,7 +174,7 @@ class EOT_RadioPanel
 			x = "safezoneX + 0.700 * safezoneW";
 			y = "safezoneY + 0.200 * safezoneH";
 			w = "0.250 * safezoneW";
-			h = "0.600 * safezoneH";
+			h = "0.776 * safezoneH";
 			colorBackground[] = {0.13, 0.15, 0.12, 1};
 		};
 		class Bezel: EOT_PanelText
@@ -242,20 +271,10 @@ class EOT_RadioPanel
 			idc = 7205;
 			x = "safezoneX + 0.712 * safezoneW";
 			y = "safezoneY + 0.450 * safezoneH";
-			w = "0.109 * safezoneW";
+			w = "0.226 * safezoneW";
 			h = "0.034 * safezoneH";
 			text = "TUNE";
 			action = "call EOT_fnc_pressTune";
-		};
-		class Scan: EOT_PanelButton
-		{
-			idc = 7206;
-			x = "safezoneX + 0.829 * safezoneW";
-			y = "safezoneY + 0.450 * safezoneH";
-			w = "0.109 * safezoneW";
-			h = "0.034 * safezoneH";
-			text = "SCAN";
-			action = "['scan', 'panel'] call EOT_fnc_useVerb";
 		};
 		class Earpiece: EOT_PanelButton
 		{
@@ -287,13 +306,24 @@ class EOT_RadioPanel
 			text = "OFF";
 			action = "['OFF'] call EOT_fnc_pressMode";
 		};
-		class Recent: EOT_PanelMessages
+		class Recent: EOT_PanelScroll
 		{
 			idc = 7208;
 			x = "safezoneX + 0.712 * safezoneW";
 			y = "safezoneY + 0.538 * safezoneH";
 			w = "0.226 * safezoneW";
 			h = "0.120 * safezoneH";
+			class controls
+			{
+				class Messages: EOT_PanelMessages
+				{
+					idc = 7218;
+					x = 0;
+					y = 0;
+					w = "0.217 * safezoneW";
+					h = "0.120 * safezoneH";
+				};
+			};
 		};
 		class CallPickup: EOT_PanelButton
 		{
@@ -329,6 +359,45 @@ class EOT_RadioPanel
 			action = "[1] call EOT_fnc_pressZone";
 			colorBackground[] = {0.15, 0.28, 0.14, 1};
 			sizeEx = "0.018 * safezoneH";
+		};
+		class SpeakText: EOT_PanelMessages
+		{
+			idc = 7240;
+			x = "safezoneX + 0.712 * safezoneW";
+			y = "safezoneY + 0.792 * safezoneH";
+			w = "0.226 * safezoneW";
+			h = "0.068 * safezoneH";
+			size = "0.018 * safezoneH";
+		};
+		class Speak1: EOT_PanelButton
+		{
+			idc = 7241;
+			x = "safezoneX + 0.712 * safezoneW";
+			y = "safezoneY + 0.864 * safezoneH";
+			w = "0.226 * safezoneW";
+			h = "0.024 * safezoneH";
+			sizeEx = "0.018 * safezoneH";
+			action = "[0] call EOT_fnc_pressSpeak";
+		};
+		class Speak2: Speak1
+		{
+			idc = 7242;
+			y = "safezoneY + 0.890 * safezoneH";
+			action = "[1] call EOT_fnc_pressSpeak";
+		};
+		class Speak3: Speak1
+		{
+			idc = 7243;
+			y = "safezoneY + 0.916 * safezoneH";
+			action = "[2] call EOT_fnc_pressSpeak";
+		};
+		class Speak4: Speak1
+		{
+			idc = 7244;
+			y = "safezoneY + 0.942 * safezoneH";
+			h = "0.028 * safezoneH";
+			action = "[3] call EOT_fnc_pressSpeak";
+			colorBackground[] = {0.15, 0.28, 0.14, 1};
 		};
 		class Close: EOT_PanelButton
 		{

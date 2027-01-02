@@ -1,12 +1,22 @@
 /* A headquarters sends one type of support to its latest sighting. */
-params ["_headquarters", "_type"];
+params ["_headquarters", "_type", ["_isAnnounced", false]];
 
+// Escape 2.0: the call goes over the radio first, and comes back here when it is through
+if (EOT_isActive && {!_isAnnounced}) exitWith {
+	[_headquarters, _type] call EOT_fnc_announceSupport;
+};
 private _sighting = [_headquarters] call DUO_fnc_findLatestSighting;
+if (count _sighting == 0) exitWith {
+	_headquarters set ["nextSupport", time + 30];
+};
 private _chooseOwn = {
 	params ["_types"];
 	selectRandom ([_headquarters, _types] call DUO_fnc_ownVehicleTypes)
 };
 private _wasSent = switch (_type) do {
+	case "PATROL": {
+		[_headquarters, _sighting] call EOT_fnc_sendPatrol
+	};
 	case "DRONE": {
 		[_headquarters, _type, [a3e_arr_searchdrone] call _chooseOwn, _sighting] call DUO_fnc_sendSearchAircraft
 	};

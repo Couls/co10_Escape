@@ -28,11 +28,21 @@ if (_usesHindsightCamera) then {
 while {alive _downedPlayer && {_downedPlayer getVariable ["AT_Revive_isUnconscious", false]}} do {
 	// Other scripts and ACE take the player out of captivity now and then
 	_downedPlayer setCaptive true;
+	// ACE locks the controls again on some events. The camera needs them
+	if ("unconscious" in (missionNamespace getVariable ["ace_common_DISABLE_USER_INPUT_COLLECTION", []])) then {
+		["unconscious", false] call ace_common_fnc_setDisableUserInputStatus;
+	};
 	sleep 0.5;
 };
 
 [_clearViewHandler] call CBA_fnc_removePerFrameHandler;
 if (_usesHindsightCamera) then {
+	// It can only be closed once it has opened, which takes about two seconds
+	private _giveUpAt = time + 5;
+	waitUntil {
+		sleep 0.1;
+		missionNamespace getVariable ["ATHSC_Run", false] || {time > _giveUpAt}
+	};
 	[] call ATHSC_fnc_exit;
 };
 if (alive _downedPlayer) then {

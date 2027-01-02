@@ -20,6 +20,8 @@ private _availableTypes = DUO_supportTypes select {
 	&& {time >= (_supportAvailableAt getOrDefault [_type, 0])}
 	&& {[_headquarters, _type, _sighting] call DUO_fnc_isSupportPossible}
 };
+// Escape 2.0: a patrol car looks first, and the rest comes when it does not answer
+_availableTypes = [_headquarters, _availableTypes] call EOT_fnc_limitSupport;
 if (_availableTypes isEqualTo []) exitWith {""};
 
 private _highestAlert = selectMax (_availableTypes apply {

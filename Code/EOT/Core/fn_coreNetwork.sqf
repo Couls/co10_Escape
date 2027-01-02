@@ -47,6 +47,10 @@ EOT_fnc_playerState = {
 		["custody", createHashMap],
 		["capture", createHashMap],
 		["isSurrendering", false],
+		["task", createHashMap],
+		["pocket", call EOT_fnc_emptyPocket],
+		["pouch", []],
+		["serialCheck", createHashMap],
 		["wasDown", false],
 		["vehicleKey", ""],
 		["escaped", false]
@@ -74,6 +78,13 @@ EOT_fnc_requestHello = {
 	private _state = [_player] call EOT_fnc_playerState;
 	_state set ["custody", createHashMap];
 	_state set ["challenge", createHashMap];
+	_state set ["task", createHashMap];
+	_state set ["serialCheck", createHashMap];
+	_state deleteAt "callback";
+	// Whoever joins again starts in other clothes, which is no disguise
+	_state deleteAt "look";
+	// The client has just started and knows nothing about the lights around it
+	_state set ["shownHubs", createHashMap];
 	_player setVariable ["EOT_custody", "", true];
 	_player setVariable ["EOT_isCovered", false, true];
 	if (_state get "escaped") exitWith {

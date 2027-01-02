@@ -1,5 +1,6 @@
 /* What the enemy remembers, in three layers: witnesses (one person), posts (one garrison) and alerts
-   (headquarters, after a report by radio). Plain values only, with limits. Server only, never broadcast. */
+   (headquarters, after a report by radio). Besides that, each district adapts to what is reported from it.
+   Plain values only, with limits. Server only, never broadcast. */
 
 EOT_fnc_createMemory = {
 	EOT_memory = createHashMapFromArray [
@@ -7,6 +8,7 @@ EOT_fnc_createMemory = {
 		["posts", createHashMap],
 		["alerts", []],
 		["vehicles", createHashMap],
+		["districtAdaptation", createHashMap],
 		["revision", 0]
 	];
 };
@@ -75,6 +77,116 @@ EOT_fnc_forgetOldMemories = {
 			};
 		} forEach +_cleared;
 	} forEach (EOT_memory get "posts");
+	private _districts = EOT_memory get "districtAdaptation";
+	{
+		private _record = _districts get _x;
+		[_record, _currentTime] call EOT_fnc_fadeAdaptation;
+		if ((values _record) findIf {(_x get "level") > 0} < 0) then {
+			_districts deleteAt _x;
+		};
+	} forEach (keys _districts);
+};
+
+// --- How a district adapts ---
+/* Eight categories, each with a level from 0 to 2, and none of them touches another:
+     loudCiv      people who look harmless and then rob, threaten or beat others
+     covertCiv    false papers and failed number checks
+     covertMil    men knocked out, posts that don't answer, false radio calls that were found out
+     loudMil      gunfights and robberies with body armour or a helmet, stolen vehicles
+     fuel         trouble at fuel stations and with the power of their pumps
+     underworld   bribes that were found out, and what is missing when somebody checks the books
+     jailhouse    breakouts, guards knocked out at a jailhouse, stopped transports
+     contactHeat  caught couriers and what leads to smugglers and the resistance */
+EOT_fnc_createAdaptation = {
+	createHashMapFromArray (EOT_adaptationCategories apply {
+		[_x, createHashMapFromArray [["level", 0], ["lastAt", -1], ["expiresAt", -1]]]
+	})
+};
+
+// Time lowers the levels one by one
+EOT_fnc_fadeAdaptation = {
+	params ["_record", "_currentTime"];
+	{
+		while {(_x get "level") > 0 && {_currentTime >= (_x get "expiresAt")}} do {
+			_x set ["level", (_x get "level") - 1];
+			_x set ["expiresAt", (_x get "expiresAt") + EOT_adaptationTime];
+		};
+	} forEach (values _record);
+};
+
+// Several people tell about one fight. That makes it last longer, and not worse
+EOT_fnc_raiseCategory = {
+	params ["_record", "_category", "_currentTime"];
+	[_record, _currentTime] call EOT_fnc_fadeAdaptation;
+	private _entry = _record get _category;
+	private _isSameIncident = (_entry get "level") > 0 && {(_currentTime - (_entry get "lastAt")) < EOT_adaptationPause};
+	if (!_isSameIncident) then {
+		_entry set ["level", ((_entry get "level") + 1) min 2];
+	};
+	_entry set ["lastAt", _currentTime];
+	_entry set ["expiresAt", _currentTime + EOT_adaptationTime];
+};
+
+// What a loud offence counts as follows from the armour that was reported. "" when nobody saw who it was
+EOT_fnc_loudCategory = {
+	params ["", ["_vest", ""], ["_helmet", ""]];
+	if (_this isEqualTo []) exitWith {
+		""
+	};
+	["loudMil", "loudCiv"] select ([_vest, _helmet] isEqualTo ["", ""])
+};
+
+// Each army learns for itself. Civilians tell the one of their own country
+EOT_fnc_adaptationKey = {
+	params ["_position", "_side"];
+	format ["%1/%2", [_side] call EOT_fnc_headquartersOf, [_position] call EOT_fnc_districtName]
+};
+
+/* [category, transmission] call EOT_fnc_adaptDistrict, in onSent of the report. This is the only way to raise a
+   level: a report that did not get through does nothing. The district is that of the place in the report,
+   unless another place is given. */
+EOT_fnc_adaptDistrict = {
+	params ["_category", "_transmission", ["_place", []]];
+	// Without a category the report does not tell what kind of people to look out for
+	if ((_transmission get "status") != "SENT" || {_category == ""}) exitWith {};
+	private _position = [_place, _transmission get "position"] select (_place isEqualTo []);
+	private _key = [_position, _transmission get "side"] call EOT_fnc_adaptationKey;
+	private _districts = EOT_memory get "districtAdaptation";
+	if !(_key in _districts) then {
+		_districts set [_key, call EOT_fnc_createAdaptation];
+	};
+	[_districts get _key, _category, time] call EOT_fnc_raiseCategory;
+};
+
+// One level less, and never less than none. The rest of the time until the next step stays as it was
+EOT_fnc_lowerCategory = {
+	params ["_record", "_category", "_currentTime"];
+	[_record, _currentTime] call EOT_fnc_fadeAdaptation;
+	private _entry = _record get _category;
+	_entry set ["level", ((_entry get "level") - 1) max 0];
+};
+
+/* [position, side] call EOT_fnc_calmDistrict: nobody there knows any more what the man they look for wears.
+   This concerns people only, so the other categories stay. */
+EOT_fnc_calmDistrict = {
+	params ["_position", "_side"];
+	private _record = (EOT_memory get "districtAdaptation") getOrDefault [[_position, _side] call EOT_fnc_adaptationKey, createHashMap];
+	if (count _record == 0) exitWith {};
+	{
+		[_record, _x, time] call EOT_fnc_lowerCategory;
+	} forEach ["loudCiv", "loudMil", "covertCiv"];
+};
+
+// 0, 1 or 2
+EOT_fnc_adaptationLevel = {
+	params ["_category", "_position", ["_side", A3E_VAR_Side_Ind]];
+	private _key = [_position, _side] call EOT_fnc_adaptationKey;
+	private _record = (EOT_memory get "districtAdaptation") getOrDefault [_key, createHashMap];
+	if (count _record == 0) exitWith {
+		0
+	};
+	[_record, time] call EOT_fnc_fadeAdaptation;
+	(_record get _category) get "level"
 };
 
 // A full map drops its oldest entry. _timeKey names the field that tells the age
@@ -114,17 +226,25 @@ EOT_fnc_isVehicleWanted = {
 	(_entry getOrDefault ["expiresAt", -1]) > _currentTime
 };
 
+// What headquarters was told about somebody dressed like this, wherever that was
+EOT_fnc_alertsAbout = {
+	params ["_headquarters", "_look", "_currentTime"];
+	if (_look isEqualTo []) exitWith {
+		[]
+	};
+	(EOT_memory get "alerts") select {
+		(_x get "headquarters") == _headquarters
+		&& {(_x get "look") isEqualTo _look}
+		&& {(_x get "expiresAt") > _currentTime}
+	}
+};
+
 // True when headquarters looks for somebody dressed like this, near this place
 EOT_fnc_isLookWanted = {
 	params ["_headquarters", "_look", "_position", "_currentTime"];
-	_look isNotEqualTo [] && {
-		(EOT_memory get "alerts") findIf {
-			(_x get "headquarters") == _headquarters
-			&& {(_x get "look") isEqualTo _look}
-			&& {(_x get "expiresAt") > _currentTime}
-			&& {((_x get "position") distance2D _position) < ([_x, _currentTime] call EOT_fnc_alertReach)}
-		} >= 0
-	}
+	([_headquarters, _look, _currentTime] call EOT_fnc_alertsAbout) findIf {
+		((_x get "position") distance2D _position) < ([_x, _currentTime] call EOT_fnc_alertReach)
+	} >= 0
 };
 
 // How far from its place an alert still matters. A runner gets further with every second

@@ -11,4 +11,6 @@ private _spawnVehicle = {
 	[_crew] spawn A3E_fnc_CivilianCommuter;
 	_crew
 };
+// Escape Duo: some of the cars drive along the road a player is on. The rest drives about as before
+_maximum = [_maximum] call EOT_fnc_updateTraffic;
 ["A3E_CivilianCommuterGroups", _maximum, "ROAD", {true}, _spawnVehicle] call A3E_fnc_maintainRoamingGroups;

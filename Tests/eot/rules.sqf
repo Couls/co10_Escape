@@ -6,10 +6,15 @@ if (isNil "EOT_gridSize") then {
 	{
 		call compile preprocessFileLineNumbers _x;
 	} forEach [
-		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioChatter.sqf",
+		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioNets.sqf", "EOT\Radio\fn_radioChatter.sqf",
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
-		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf",
-		"EOT\UI\fn_uiStrips.sqf"
+		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf", "EOT\Custody\fn_custodyClothing.sqf",
+		"EOT\UI\fn_uiStrips.sqf",
+		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyCans.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
+		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Operations\fn_opsPatrol.sqf", "EOT\Operations\fn_opsDistrict.sqf", "EOT\Combat\fn_combatReactions.sqf",
+		"EOT\Operations\fn_opsMap.sqf", "EOT\Operations\fn_opsLeads.sqf", "EOT\Economy\fn_economyDrivers.sqf",
+		"EOT\Economy\fn_economyRides.sqf", "EOT\Economy\fn_economyBuses.sqf", "EOT\Economy\fn_economyBrawls.sqf",
+		"EOT\Economy\fn_economyTraffic.sqf"
 	];
 };
 
@@ -36,6 +41,12 @@ private _check = {
 ["small_talk_is_dropped_when_busy", ([1000, 1, 1, 3] call EOT_fnc_mayCallOut) == "NEVER"] call _check;
 ["polo_is_civilian", ["U_C_Poloshirt_blue"] call EOT_fnc_isCivilianUniform] call _check;
 ["combat_uniform_is_not_civilian", !(["U_B_CombatUniform_mcam"] call EOT_fnc_isCivilianUniform)] call _check;
+["uniform_alone_alarms_nobody", [["", ""], false] call EOT_fnc_looksHarmless] call _check;
+["armour_helmet_or_weapon_does", !([["V_PlateCarrier1_rgr", ""], false] call EOT_fnc_looksHarmless) && {!([["", "H_HelmetB"], false] call EOT_fnc_looksHarmless)} && {!([["", ""], true] call EOT_fnc_looksHarmless)}] call _check;
+["changing_unseen_shakes_them_off", ([false, true, false] call EOT_fnc_judgeChange) == "LOST"] call _check;
+["changing_in_view_gains_nothing", ([true, true, false] call EOT_fnc_judgeChange) == "SEEN"] call _check;
+["changing_into_a_wanted_look_gains_nothing", ([false, true, true] call EOT_fnc_judgeChange) == "NOTHING"] call _check;
+["nobody_hunted_has_nothing_to_gain", ([false, false, false] call EOT_fnc_judgeChange) == "NOTHING"] call _check;
 ["plate_is_the_same_everywhere", (["2:45"] call EOT_fnc_makePlate) == (["2:45"] call EOT_fnc_makePlate)] call _check;
 ["plate_differs_between_vehicles", (["2:45"] call EOT_fnc_makePlate) != (["2:46"] call EOT_fnc_makePlate)] call _check;
 ["place_is_rounded", ([[1013, 1037, 9]] call EOT_fnc_quantizePosition) isEqualTo [1025, 1025, 0]] call _check;
@@ -77,4 +88,323 @@ private _check = {
 ["split_team_is_described", ([[0, 5, 90]] call EOT_fnc_describeSpread) == "two north, one east"] call _check;
 ["team_in_one_place_is_not_split", ([[20, 25, 30]] call EOT_fnc_describeSpread) == ""] call _check;
 ["several_enemies_allow_earlier_repeats", ([15, 15, 2, 2, EOT_callRepeatTimeMany] call EOT_fnc_mayCallOut) == "NOW"] call _check;
+
+// --- Places, power and fuel ---
+private _road = [[[0, 0, 0], [20, 0, 0], 6]];
+["pad_on_a_road_is_refused", !([[10, 2, 0], 1, _road] call EOT_fnc_isClearOfRoads)] call _check;
+["pad_reaching_onto_the_shoulder_is_refused", !([[10, 4, 0], 2, _road] call EOT_fnc_isClearOfRoads)] call _check;
+["pad_beside_the_road_is_fine", [[10, 9, 0], 2, _road] call EOT_fnc_isClearOfRoads] call _check;
+["road_ends_where_it_ends", [[32, 0, 0], 2, _road] call EOT_fnc_isClearOfRoads] call _check;
+["running_generator_burns_fuel", (["RUNNING", 100, 180, 40] call EOT_fnc_stepPower) isEqualTo ["RUNNING", 60, 180]] call _check;
+["battery_takes_over_when_fuel_runs_out", (["RUNNING", 30, 180, 90] call EOT_fnc_stepPower) isEqualTo ["NOFUEL", 0, 120]] call _check;
+["battery_lasts_three_minutes", ((["OFF", 500, 180, 179] call EOT_fnc_stepPower) # 2) == 1 && {((["OFF", 500, 180, 181] call EOT_fnc_stepPower) # 2) == 0}] call _check;
+["battery_charges_a_fifth_as_fast", (["RUNNING", 500, 0, 100] call EOT_fnc_stepPower) isEqualTo ["RUNNING", 400, 20]] call _check;
+["every_generator_can_be_inspected", ["RUNNING", "OFF", "NOFUEL", "FAULTY", "DESTROYED"] findIf {!("INSPECT" in ([_x] call EOT_fnc_generatorVerbs))} < 0] call _check;
+["broken_generator_offers_a_repair", "REPAIR" in (["FAULTY"] call EOT_fnc_generatorVerbs) && {!("REPAIR" in (["DESTROYED"] call EOT_fnc_generatorVerbs))}] call _check;
+["fuel_is_limited_by_the_wallet", ([50, 1000, 31, 2] call EOT_fnc_litresForSale) == 15] call _check;
+["fuel_is_limited_by_the_tank", ([50, 12, 500, 2] call EOT_fnc_litresForSale) == 12] call _check;
+["free_fuel_needs_no_money", ([50, 1000, 0, 0] call EOT_fnc_litresForSale) == 50] call _check;
+["can_reads_as_it_was_filled", ([0, 1, 2, 7, 13, 19, 20] apply {[[_x, 30] call EOT_fnc_roundsOfLitres, 30] call EOT_fnc_litresOfRounds}) isEqualTo [0, 1, 2, 7, 13, 19, 20]] call _check;
+["full_can_has_every_round", ([20, 30] call EOT_fnc_roundsOfLitres) == 30 && {([1, 30] call EOT_fnc_roundsOfLitres) > 0}] call _check;
+["packing_cans_together_creates_no_fuel", ([3 * ([1, 30] call EOT_fnc_roundsOfLitres), 30] call EOT_fnc_litresOfRounds) <= 3 && {([2 * ([7, 30] call EOT_fnc_roundsOfLitres), 30] call EOT_fnc_litresOfRounds) <= 14}] call _check;
+private _litres = 7;
+for "_number" from 1 to 200 do {
+	_litres = [[_litres + 5, 30] call EOT_fnc_roundsOfLitres, 30] call EOT_fnc_litresOfRounds;
+	_litres = [[_litres - 5, 30] call EOT_fnc_roundsOfLitres, 30] call EOT_fnc_litresOfRounds;
+};
+["filling_and_pouring_creates_no_fuel", _litres == 7] call _check;
+["full_tank_leaves_the_rest_in_the_can", ([20, 1, 7.9] call EOT_fnc_litresPoured) == 7 && {([20, 1, 0.4] call EOT_fnc_litresPoured) == 0}] call _check;
+["breaking_off_keeps_the_rest_in_the_can", ([20, 0.5, 100] call EOT_fnc_litresPoured) == 10 && {([20, 0, 100] call EOT_fnc_litresPoured) == 0}] call _check;
+["part_of_a_litre_is_neither_sold_nor_paid", ([9.7, 1000, 100, 2] call EOT_fnc_litresForSale) == 9 && {([9.7, 1000, 1, 2] call EOT_fnc_litresForSale) == 0}] call _check;
+["broken_generator_takes_no_fuel", (["FAULTY", 0] call EOT_fnc_generatorRoom) == 0 && {(["NOFUEL", 0] call EOT_fnc_generatorRoom) == 20} && {(["RUNNING", 1350] call EOT_fnc_generatorRoom) == 10}] call _check;
+["blown_pump_gives_nothing", ([true, true, true, false] call EOT_fnc_pumpMode) == "BROKEN"] call _check;
+["pump_without_power_is_worked_by_hand", ([false, false, true, false] call EOT_fnc_pumpMode) == "HAND"] call _check;
+["attendant_wants_money", ([false, true, true, false] call EOT_fnc_pumpMode) == "PAID"] call _check;
+["unstaffed_pump_is_locked", ([false, true, false, false] call EOT_fnc_pumpMode) == "LOCKED"] call _check;
+["forced_pump_is_free", ([false, true, true, true] call EOT_fnc_pumpMode) == "FREE"] call _check;
+["near_place_wakes", ([[["a", 340, false], ["b", 360, false]], [350, 500], [8, 10]] call EOT_fnc_chooseAwake) isEqualTo ["a"]] call _check;
+["place_stays_awake_for_a_while", ([[["a", 490, true], ["b", 510, true]], [350, 500], [8, 10]] call EOT_fnc_chooseAwake) isEqualTo ["a"]] call _check;
+["new_places_stop_at_the_target", count ([[["a", 1, false], ["b", 2, false], ["c", 3, false]], [350, 500], [2, 3]] call EOT_fnc_chooseAwake) == 2] call _check;
+["farthest_place_is_dropped_first", ([[["d", 100, true], ["c", 200, true], ["b", 300, true], ["a", 400, true]], [350, 500], [2, 3]] call EOT_fnc_chooseAwake) isEqualTo ["d", "c", "b"]] call _check;
+["one_hub_for_each_district", count ([[[[100, 100, 0], 0, "RECTANGLE", [30, 30]], [[200, 100, 0], 0, "RECTANGLE", [90, 30]], [[3100, 100, 0], 0, "RECTANGLE", [10, 10]]]] call EOT_fnc_groupDistricts) == 2] call _check;
+
+// --- Shops, jobs and tasks ---
+["wanted_customer_is_sent_away", ([true, false, true] call EOT_fnc_shopAnswer) == "REFUSED"] call _check;
+["closed_shop_serves_nobody", ([true, true, false] call EOT_fnc_shopAnswer) == "CLOSED"] call _check;
+["till_does_not_tell_its_contents", ([false] call EOT_fnc_describeTill) == "Till: locked (unknown)"] call _check;
+["deadline_goes_on_in_a_cell", (["TAKEN", 100, 101] call EOT_fnc_jobState) == "EXPIRED"] call _check;
+["offer_does_not_run_out", (["OPEN", -1, 5000] call EOT_fnc_jobState) == "OPEN"] call _check;
+["half_the_time_is_half_the_work", ([5, 10] call EOT_fnc_taskShare) == 0.5] call _check;
+["message_may_arrive_a_little_early", ([9.5, 10] call EOT_fnc_taskShare) == 1] call _check;
+
+// --- Papers and ferries ---
+private _paper = {
+	params ["_kind", "_origin", "_quality", ["_expiresAt", -1], ["_port", ""]];
+	createHashMapFromArray [["kind", _kind], ["origin", _origin], ["quality", _quality], ["expiresAt", _expiresAt], ["port", _port], ["revokedAt", -1]]
+};
+private _genuine = ["ID", "legit", ""] call _paper;
+private _stolen = ["ID", "borrowed", ""] call _paper;
+private _fake = ["ID", "forged", "clean"] call _paper;
+private _pass = ["PASS", "legit", "", 1000] call _paper;
+private _ticket = ["TICKET", "legit", "", -1, "PORT1"] call _paper;
+["genuine_papers_have_no_flaw", ([_genuine] call EOT_fnc_paperTells) isEqualTo []] call _check;
+["rough_forgery_shows", ([["ID", "forged", "rough"] call _paper] call EOT_fnc_paperTells) isNotEqualTo []] call _check;
+["genuine_id_passes", (([[_genuine], ["ID"], false, false, 0, ""] call EOT_fnc_judgePapers) # 0) == "PASS"] call _check;
+["known_face_beats_genuine_papers", (([[_genuine], ["ID"], true, false, 0, ""] call EOT_fnc_judgePapers) # 0) == "FAIL"] call _check;
+["rough_forgery_fails_at_a_glance", (([[["ID", "forged", "rough"] call _paper], ["ID"], false, false, 0, ""] call EOT_fnc_judgePapers) # 0) == "FAIL"] call _check;
+["clean_forgery_passes_a_glance", (([[_fake], ["ID"], false, false, 0, ""] call EOT_fnc_judgePapers) # 0) == "PASS"] call _check;
+["alert_post_checks_the_serial", (([[_fake], ["ID"], false, true, 0, ""] call EOT_fnc_judgePapers) # 0) == "SERIAL"] call _check;
+["borrowed_id_is_always_checked", (([[_stolen], ["ID"], false, false, 0, ""] call EOT_fnc_judgePapers) # 0) == "SERIAL"] call _check;
+["forged_serial_is_unknown", !([_fake, 0] call EOT_fnc_isSerialGood) && {[_stolen, 0] call EOT_fnc_isSerialGood}] call _check;
+["reported_id_is_revoked", !([createHashMapFromArray [["origin", "borrowed"], ["revokedAt", 50]], 60] call EOT_fnc_isSerialGood)] call _check;
+["missing_paper_is_named", ([[_genuine, _pass], ["ID", "PASS", "TICKET"], false, false, 0, "PORT1"] call EOT_fnc_judgePapers) isEqualTo ["MISSING", "TICKET"]] call _check;
+["ticket_for_another_port_is_no_ticket", (([[_genuine, _ticket], ["ID", "TICKET"], false, false, 0, "PORT2"] call EOT_fnc_judgePapers) # 0) == "MISSING"] call _check;
+["old_pass_fails", (([[_genuine, _pass], ["ID", "PASS"], false, false, 1001, ""] call EOT_fnc_judgePapers) # 0) == "FAIL"] call _check;
+["all_papers_get_you_on_board", (([[_genuine, _pass, _ticket], ["ID", "PASS", "TICKET"], false, false, 0, "PORT1"] call EOT_fnc_judgePapers) # 0) == "PASS"] call _check;
+["boat_waits_twenty_seconds", ([100, 110, true] call EOT_fnc_shouldCastOff) isEqualTo false && {[100, 121, true] call EOT_fnc_shouldCastOff} && {[100, 101, false] call EOT_fnc_shouldCastOff}] call _check;
+["line_moves_up_when_somebody_leaves", ([["a", "me"], "a"] call EOT_fnc_leaveLine) isEqualTo ["me"]] call _check;
+["pushing_in_puts_you_first", ([["a", "b", "me"], "me"] call EOT_fnc_pushIn) isEqualTo ["me", "a", "b"]] call _check;
+
+// --- Contacts and pursuit ---
+["trust_has_a_floor_and_a_ceiling", ([3, 2] call EOT_fnc_addTrust) == 4 && {([-3, -4] call EOT_fnc_addTrust) == -4}] call _check;
+["stranger_is_met_with_caution", ([0, "CLEAN", false] call EOT_fnc_contactAnswer) == "WARY"] call _check;
+["enemy_is_turned_away", ([-2, "CLEAN", false] call EOT_fnc_contactAnswer) == "REFUSED"] call _check;
+["trusted_friend_is_trusted", ([3, "WATCHED", false] call EOT_fnc_contactAnswer) == "TRUSTED"] call _check;
+["hot_car_at_the_door_ends_the_talk", ([4, "CLEAN", true] call EOT_fnc_contactAnswer) == "HOT"] call _check;
+["burned_contact_is_gone", ([4, "BURNED", false] call EOT_fnc_contactAnswer) == "GONE"] call _check;
+["contact_gets_worse_step_by_step", (["CLEAN"] call EOT_fnc_nextCompromise) == "WATCHED" && {(["BURNED"] call EOT_fnc_nextCompromise) == "BURNED"}] call _check;
+["friend_pays_less_for_the_passage", ([1, "CLEAN"] call EOT_fnc_passagePrice) < ([0, "CLEAN"] call EOT_fnc_passagePrice) && {([1, "WATCHED"] call EOT_fnc_passagePrice) > ([1, "CLEAN"] call EOT_fnc_passagePrice)}] call _check;
+["first_report_sends_nobody", (["LAND", false, 1] call EOT_fnc_choosePursuit) isEqualTo []] call _check;
+["second_report_closes_the_road", (["LAND", false, 2] call EOT_fnc_choosePursuit) isEqualTo ["SPIKES"]] call _check;
+["third_report_sends_a_chase", "RAMMER" in (["LAND", false, 3] call EOT_fnc_choosePursuit)] call _check;
+["armed_vehicle_meets_launchers", "LAUNCHERS" in (["LAND", true, 1] call EOT_fnc_choosePursuit)] call _check;
+["boat_is_hunted_by_boats", (["SEA", false, 1] call EOT_fnc_choosePursuit) isEqualTo ["BOAT"]] call _check;
+["aircraft_is_hunted_from_the_air", (["AIR", false, 1] call EOT_fnc_choosePursuit) isEqualTo ["AIRCRAFT"]] call _check;
+
+// --- Dealers and bribes ---
+["hot_goods_are_refused", ([100, "ARMY", true, 2] call EOT_fnc_fenceOffer) == 0] call _check;
+["army_goods_bring_less_than_clean_ones", ([100, "ARMY", false, 0] call EOT_fnc_fenceOffer) < ([100, "CLEAN", false, 0] call EOT_fnc_fenceOffer)] call _check;
+["nervous_dealer_pays_a_fifth_less", ([100, "CLEAN", true, 0] call EOT_fnc_fenceOffer) == 40] call _check;
+["dealer_never_pays_the_full_price", ([100, "CLEAN", false, 0] call EOT_fnc_fenceOffer) == 50] call _check;
+["honest_guard_takes_offence", ([false, false, false, 500, 100] call EOT_fnc_judgeBribe) == "REPORTED"] call _check;
+["nobody_takes_money_in_front_of_a_colleague", ([true, true, false, 500, 100] call EOT_fnc_judgeBribe) == "WITNESSED"] call _check;
+["known_face_cannot_be_bought", ([true, false, true, 500, 100] call EOT_fnc_judgeBribe) == "REPORTED"] call _check;
+["greedy_guard_wants_more", ([true, false, false, 50, 100] call EOT_fnc_judgeBribe) == "TOO_LITTLE"] call _check;
+["enough_money_buys_a_favour", ([true, false, false, 100, 100] call EOT_fnc_judgeBribe) == "TAKEN"] call _check;
+["second_bribe_costs_more", (["MINOR", 1, 0] call EOT_fnc_bribePrice) > (["MINOR", 0, 0] call EOT_fnc_bribePrice) && {(["MINOR", 0, 2] call EOT_fnc_bribePrice) > (["MINOR", 0, 0] call EOT_fnc_bribePrice)}] call _check;
+
+// --- Yard, shifts and false radio calls ---
+["yard_is_for_quiet_days", [true, false, false] call EOT_fnc_mayUseYard && {!([false, false, false] call EOT_fnc_mayUseYard)} && {!([true, true, false] call EOT_fnc_mayUseYard)} && {!([true, false, true] call EOT_fnc_mayUseYard)}] call _check;
+private _fence = call EOT_fnc_layFence;
+private _sideLength = {
+	params ["_direction"];
+	private _length = 0;
+	{
+		if ((_x # 4) == _direction) then {
+			_length = _length + (_x # 1);
+		};
+	} forEach _fence;
+	_length
+};
+["fence_closes_every_side", [0, 90, 180, 270] findIf {([_x] call _sideLength) < 2 * EOT_yardHalf - 0.6} < 0] call _check;
+["fence_has_one_gate", {(_x # 0) == "GATE"} count _fence == 1] call _check;
+["corner_of_a_turned_yard_is_inside", [[7, 7, 0], [0, 0, 0], 0] call EOT_fnc_isInYard && {!([[9.8, 0, 0], [0, 0, 0], 0] call EOT_fnc_isInYard)} && {[[9.8, 0, 0], [0, 0, 0], 45] call EOT_fnc_isInYard}] call _check;
+["denial_against_a_fact_is_a_lie", (["DENY", true] call EOT_fnc_judgeStory) == "CAUGHT"] call _check;
+["silence_gives_nothing_away", (["SILENT", true] call EOT_fnc_judgeStory) == "HOLDS" && {(["DENY", false] call EOT_fnc_judgeStory) == "HOLDS"}] call _check;
+["shift_changes_at_dusk_and_dawn", [true, false, true, 2] call EOT_fnc_isShiftDue && {!([true, true, true, 2] call EOT_fnc_isShiftDue)}] call _check;
+["no_shift_change_in_a_fight", !([true, false, false, 2] call EOT_fnc_isShiftDue)] call _check;
+["garrison_does_not_grow_back", !([true, false, true, 0] call EOT_fnc_isShiftDue)] call _check;
+["missing_envelope_is_noticed", [2, 1] call EOT_fnc_isLogWrong && {!([1, 1] call EOT_fnc_isLogWrong)}] call _check;
+["dead_post_can_be_played", (["KNOWN", false, false, false, 0] call EOT_fnc_judgeSpoof) == "BELIEVED"] call _check;
+["living_post_protests", (["KNOWN", true, false, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
+["fresh_sighting_beats_the_radio", (["KNOWN", false, true, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
+["unknown_station_is_asked_back", (["UNKNOWN", false, false, false, 0] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
+["third_call_of_a_shift_is_asked_back", (["KNOWN", false, false, false, 2] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
+["no_mast_no_bearing", ([0] call EOT_fnc_bearingError) < 0 && {([1] call EOT_fnc_bearingError) == 40} && {([3] call EOT_fnc_bearingError) == 22}] call _check;
+
+// --- Support and what is said about the suspect ---
+["suspect_on_foot_is_described", (["a military uniform", [], "", false, ""] call EOT_fnc_phraseSuspect) == "Prison escapee wearing a military uniform"] call _check;
+["suspect_in_a_car_is_described", (["civilian clothes", ["a weapon"], "white pickup truck", true, "north"] call EOT_fnc_phraseSuspect) == "Escapee is driving a white pickup truck north"] call _check;
+["passenger_is_not_the_driver", (["civilian clothes", [], "armoured car", false, ""] call EOT_fnc_phraseSuspect) == "Escapee is in an armoured car"] call _check;
+["what_he_carries_is_mentioned", (["civilian clothes", ["a backpack", "a weapon"], "", false, "west"] call EOT_fnc_phraseSuspect) == "Prison escapee wearing civilian clothes, with a backpack and a weapon, moving west"] call _check;
+["armour_and_helmet_are_mentioned", (["a military uniform", ["body armour", "a helmet", "a weapon"], "", false, ""] call EOT_fnc_phraseSuspect) == "Prison escapee wearing a military uniform, with body armour, a helmet and a weapon"] call _check;
+["patrol_car_comes_first", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, false] call EOT_fnc_supportStep) isEqualTo [["PATROL", 35]]] call _check;
+["nothing_else_comes_while_it_answers", ([[["PATROL", 35], ["TRUCK", 35]], true, false] call EOT_fnc_supportStep) isEqualTo []] call _check;
+["silence_brings_the_rest", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, true] call EOT_fnc_supportStep) isEqualTo [["TRUCK", 35], ["GUNSHIP", 95]]] call _check;
+
+// --- The click of an empty gun ---
+["click_far_away_is_not_heard", ([25, true, true] call EOT_fnc_judgeClick) == ""] call _check;
+["wall_swallows_the_click", ([15, false, true] call EOT_fnc_judgeClick) == "" && {([5, false, true] call EOT_fnc_judgeClick) != ""}] call _check;
+["squad_in_a_fight_rushes_the_empty_gun", ([15, true, true] call EOT_fnc_judgeClick) == "EMPTY"] call _check;
+["unaware_squad_wonders_about_the_noise", ([15, true, false] call EOT_fnc_judgeClick) == "CLICK"] call _check;
+
+// --- Channels ---
+private _nets = call EOT_fnc_createNets;
+private _oldChannel = (_nets get "LOCAL") get "channel";
+["every_net_has_the_same_channel", (values _nets) findIf {(_x get "channel") != _oldChannel} < 0] call _check;
+private _listener = createHashMapFromArray [["channel", _oldChannel], ["knownChannels", [_oldChannel, 95]]];
+[_nets, [_listener], 99] call EOT_fnc_changeChannel;
+["the_whole_army_changes_together", (values _nets) findIf {(_x get "channel") != 99} < 0] call _check;
+["old_radio_stays_on_the_dead_channel", (_listener get "channel") == _oldChannel && {(_listener get "knownChannels") isEqualTo [95]}] call _check;
+["fresh_radio_is_news", [[47], [], 47] call EOT_fnc_isFreshRadio && {[[12, 47], [12], 47] call EOT_fnc_isFreshRadio}] call _check;
+["known_channel_is_no_news", !([[47], [47], 47] call EOT_fnc_isFreshRadio)] call _check;
+["radio_from_before_the_change_is_no_news", !([[12], [47], 47] call EOT_fnc_isFreshRadio) && {!([[12], [], 47] call EOT_fnc_isFreshRadio)}] call _check;
+["body_without_a_radio_is_no_news", !([[], [], 47] call EOT_fnc_isFreshRadio)] call _check;
+
+// --- What a district has learned. One step lasts 1200 seconds, and reports within 120 seconds are about one incident ---
+private _levels = {
+	params ["_record"];
+	["loudCiv", "covertCiv", "covertMil", "loudMil", "fuel", "underworld", "jailhouse", "contactHeat"] apply {(_record get _x) get "level"}
+};
+private _district = call EOT_fnc_createAdaptation;
+["quiet_district_has_learned_nothing", count _district == 8 && {([_district] call _levels) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0]}] call _check;
+[_district, "fuel", 100] call EOT_fnc_raiseCategory;
+["report_moves_only_its_own_category", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0]] call _check;
+["record_holds_plain_values", ((_district get "fuel") get "lastAt") == 100 && {((_district get "fuel") get "expiresAt") == 1300} && {count (_district get "fuel") == 3}] call _check;
+[_district, "fuel", 150] call EOT_fnc_raiseCategory;
+["second_report_of_one_incident_only_renews", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0] && {((_district get "fuel") get "expiresAt") == 1350}] call _check;
+[_district, "fuel", 400] call EOT_fnc_raiseCategory;
+[_district, "fuel", 800] call EOT_fnc_raiseCategory;
+["level_has_a_limit", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 2, 0, 0, 0]] call _check;
+[_district, "covertMil", 1000] call EOT_fnc_raiseCategory;
+[_district, 1999] call EOT_fnc_fadeAdaptation;
+["level_lasts_until_it_runs_out", ([_district] call _levels) isEqualTo [0, 0, 1, 0, 2, 0, 0, 0]] call _check;
+[_district, 2000] call EOT_fnc_fadeAdaptation;
+["level_falls_by_one_step", ([_district] call _levels) isEqualTo [0, 0, 1, 0, 1, 0, 0, 0]] call _check;
+[_district, 2200] call EOT_fnc_fadeAdaptation;
+["each_category_fades_by_itself", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0]] call _check;
+[_district, 9000] call EOT_fnc_fadeAdaptation;
+["everything_is_forgotten_in_the_end", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0]] call _check;
+private _eachAlone = (keys _district) select {
+	private _fresh = call EOT_fnc_createAdaptation;
+	[_fresh, _x, 10] call EOT_fnc_raiseCategory;
+	private _sum = 0;
+	{
+		_sum = _sum + _x;
+	} forEach ([_fresh] call _levels);
+	_sum == 1 && {((_fresh get _x) get "level") == 1}
+};
+["no_category_leaks_into_another", count _eachAlone == 8] call _check;
+[_district, "loudCiv", 10000] call EOT_fnc_raiseCategory;
+[_district, "loudCiv", 10200] call EOT_fnc_raiseCategory;
+[_district, "fuel", 10200] call EOT_fnc_raiseCategory;
+[_district, "loudCiv", 10300] call EOT_fnc_lowerCategory;
+["change_of_clothes_lowers_by_one_step", ([_district] call _levels) isEqualTo [1, 0, 0, 0, 1, 0, 0, 0]] call _check;
+[_district, "loudCiv", 10300] call EOT_fnc_lowerCategory;
+[_district, "loudCiv", 10300] call EOT_fnc_lowerCategory;
+["level_never_falls_below_nothing", ([_district] call _levels) isEqualTo [0, 0, 0, 0, 1, 0, 0, 0]] call _check;
+["armour_tells_the_loud_ones_apart", (["U_B_CombatUniform_mcam", "", ""] call EOT_fnc_loudCategory) == "loudCiv" && {(["U_C_Poloshirt_blue", "V_PlateCarrier1_rgr", ""] call EOT_fnc_loudCategory) == "loudMil"} && {(["U_C_Poloshirt_blue", "", "H_HelmetB"] call EOT_fnc_loudCategory) == "loudMil"}] call _check;
+["attacker_nobody_saw_has_no_category", ([] call EOT_fnc_loudCategory) == ""] call _check;
+["station_is_about_fuel_and_a_shop_is_not", ([true, true, false, ["U_C_Poloshirt_blue"]] call EOT_fnc_crimeCategory) == "fuel" && {([false, true, false, ["U_C_Poloshirt_blue"]] call EOT_fnc_crimeCategory) == "loudCiv"}] call _check;
+["cut_power_is_about_fuel_where_there_are_pumps", ([false, true, true, ["U_B_CombatUniform_mcam", "V_PlateCarrier1_rgr", ""]] call EOT_fnc_crimeCategory) == "fuel" && {([false, false, true, ["U_B_CombatUniform_mcam", "V_PlateCarrier1_rgr", ""]] call EOT_fnc_crimeCategory) == "loudMil"}] call _check;
+
+// --- What a district does with its lessons ---
+// [car wanted, armed, clothes wanted, face known, reputation, station, fuel, army vehicle, loudCiv, bag or hat]
+private _customer = {
+	params ["_changes"];
+	private _facts = [false, false, false, false, 0, true, 0, false, 0, false];
+	{
+		_facts set _x;
+	} forEach _changes;
+	_facts call EOT_fnc_judgeCustomer
+};
+["quiet_station_serves_everybody", ([[]] call _customer) == "" && {([[[9, true]]] call _customer) == ""} && {([[[7, true]]] call _customer) == ""} && {([[[4, -2]]] call _customer) == ""}] call _check;
+["robbed_station_is_strict", ([[[6, 1], [7, true]]] call _customer) != "" && {([[[6, 1], [4, -1]]] call _customer) != ""} && {([[[6, 1]]] call _customer) == ""}] call _check;
+["shop_does_not_care_about_fuel", ([[[5, false], [6, 2], [7, true]]] call _customer) == ""] call _check;
+["careful_owner_wants_to_see_no_bags", ([[[8, 1], [9, true]]] call _customer) != "" && {([[[8, 1]]] call _customer) == ""}] call _check;
+["wanted_car_is_named_as_the_reason", "plate" in ([[[0, true], [1, true]]] call _customer)] call _check;
+["station_opens_when_the_district_is_calm", ([100, 900, "shut", true, 1, 0, false] call EOT_fnc_closureReason) == "shut" && {([100, 900, "shut", true, 0, 0, false] call EOT_fnc_closureReason) == ""}] call _check;
+["other_closures_run_their_time", ([100, 900, "shut", false, 0, 0, false] call EOT_fnc_closureReason) == "shut" && {([901, 900, "shut", false, 0, 0, false] call EOT_fnc_closureReason) == ""}] call _check;
+["careful_shops_close_at_night", ([100, -1, "", false, 0, 2, true] call EOT_fnc_closureReason) != "" && {([100, -1, "", false, 0, 2, false] call EOT_fnc_closureReason) == ""} && {([100, -1, "", false, 0, 1, true] call EOT_fnc_closureReason) == ""}] call _check;
+["till_without_a_key_does_not_tell_its_contents", ([false, true] call EOT_fnc_describeTill) == "Till: locked (unknown). The owner has no key."] call _check;
+["guard_at_the_station_from_the_second_level", ([false, true, 0, 1] call EOT_fnc_extraSquads) == 0 && {([false, true, 0, 2] call EOT_fnc_extraSquads) == 1} && {([false, false, 0, 2] call EOT_fnc_extraSquads) == 0}] call _check;
+["gunfights_bring_soldiers_to_towns_and_roadblocks", ([false, false, 1, 0] call EOT_fnc_extraSquads) == 1 && {([true, false, 2, 0] call EOT_fnc_extraSquads) == 2} && {([true, true, 0, 2] call EOT_fnc_extraSquads) == 0}] call _check;
+["guards_appear_only_unseen", ([false, true, true, 2, true, false] call EOT_fnc_judgeSquad) == "SPAWN" && {([false, true, true, 2, false, false] call EOT_fnc_judgeSquad) == "WAIT"}] call _check;
+["fallen_guards_do_not_come_back", ([false, true, true, 0, true, false] call EOT_fnc_judgeSquad) == "WAIT"] call _check;
+["guards_leave_when_the_level_falls", ([true, true, false, 2, true, false] call EOT_fnc_judgeSquad) == "REMOVE" && {([true, true, false, 2, false, false] call EOT_fnc_judgeSquad) == "LEAVE"}] call _check;
+["guards_sleep_with_their_place", ([true, false, true, 2, true, false] call EOT_fnc_judgeSquad) == "REMOVE" && {([true, true, true, 2, true, false] call EOT_fnc_judgeSquad) == "WAIT"}] call _check;
+["guard_with_a_prisoner_stays", ([true, false, false, 2, true, true] call EOT_fnc_judgeSquad) == "WAIT"] call _check;
+["checkpoints_get_wary_first", [1, true, 90, 0, false] call EOT_fnc_judgeWariness && {!([1, false, 10, 0, false] call EOT_fnc_judgeWariness)} && {[2, false, 10, 0, false] call EOT_fnc_judgeWariness} && {!([2, false, 90, 0, false] call EOT_fnc_judgeWariness)}] call _check;
+["guard_of_a_station_checks_its_customers", [0, false, 30, 2, true] call EOT_fnc_judgeWariness && {!([0, false, 30, 1, true] call EOT_fnc_judgeWariness)} && {!([0, false, 30, 2, false] call EOT_fnc_judgeWariness)}] call _check;
+["bags_are_searched_first", [false, 1, true, 0, false] call EOT_fnc_judgePatDown && {!([false, 1, false, 0, false] call EOT_fnc_judgePatDown)} && {!([false, 0, true, 0, false] call EOT_fnc_judgePatDown)}] call _check;
+["calls_follow_the_level", ([0, 1] call EOT_fnc_districtCallOf) == 0 && {([1, 2] call EOT_fnc_districtCallOf) == 1} && {([2, 1] call EOT_fnc_districtCallOf) == -1} && {([1, 0] call EOT_fnc_districtCallOf) == 2} && {([0, 0] call EOT_fnc_districtCallOf) == -1}] call _check;
+["work_names_all_that_it_pays", (["CASH", 60] call EOT_fnc_describePay) == "60 euros" && {(["PAPER", 30] call EOT_fnc_describePay) == "30 euros and a travel pass"}] call _check;
+
+// --- What is known, and what is on the map ---
+["hearsay_is_marked_as_such", (["AIR", "unconfirmed", "Aircraft"] call EOT_fnc_markLook) isEqualTo ["c_air", "ColorOrange", "Aircraft?"]] call _check;
+["what_was_seen_is_marked_as_sure", (["SEA", "observed", "Boat"] call EOT_fnc_markLook) isEqualTo ["c_ship", "ColorGreen", "Boat"]] call _check;
+private _ways = [createHashMapFromArray [["id", 1], ["state", "OPEN"]], createHashMapFromArray [["id", 2], ["state", "CLOSED"]], createHashMapFromArray [["id", 3], ["state", "OPEN"], ["isHeard", true]]];
+["rumours_are_about_what_is_new_and_possible", (([_ways, ["OPEN"]] call EOT_fnc_selectUnheard) apply {_x get "id"}) isEqualTo [1]] call _check;
+
+// --- Stopping cars ---
+["gun_from_the_roadside_is_a_threat", ([8, 25, 5, true, false] call EOT_fnc_judgeStop) == "THREAT"] call _check;
+["gun_that_points_elsewhere_is_not", ([8, 25, 90, true, false] call EOT_fnc_judgeStop) == ""] call _check;
+["standing_in_the_road_asks_to_stop", ([1, 20, 10, false, true] call EOT_fnc_judgeStop) == "REQUEST"] call _check;
+["crossing_the_road_does_not", ([1, 20, 10, false, false] call EOT_fnc_judgeStop) == "" && {([8, 20, 10, false, true] call EOT_fnc_judgeStop) == ""}] call _check;
+["nobody_is_stopped_from_behind", ([0, -30, 5, true, true] call EOT_fnc_judgeStop) == ""] call _check;
+["gun_close_by_leaves_little_choice", ((["THREAT", 10, false] call EOT_fnc_driverChances) # 0) > ((["THREAT", 40, false] call EOT_fnc_driverChances) # 0)] call _check;
+
+// --- Rides and brawls ---
+["drivers_take_harmless_people", ([false, true, 2] call EOT_fnc_judgeRider) == "" && {([true, true, 2] call EOT_fnc_judgeRider) != ""} && {([false, false, 2] call EOT_fnc_judgeRider) != ""}] call _check;
+["full_car_takes_nobody", ([false, true, 0] call EOT_fnc_judgeRider) != ""] call _check;
+["bus_is_cheaper_than_a_lift_and_a_taxi", (["BUS", 5000] call EOT_fnc_ridePrice) < (["HITCH", 5000] call EOT_fnc_ridePrice) && {(["HITCH", 5000] call EOT_fnc_ridePrice) < (["TAXI", 5000] call EOT_fnc_ridePrice)}] call _check;
+["ride_halts_for_a_check_and_goes_on", (["DRIVING", true, false, false] call EOT_fnc_nextRidePhase) == "HALTED" && {(["HALTED", false, false, false] call EOT_fnc_nextRidePhase) == "DRIVING"}] call _check;
+["check_comes_before_arriving", (["DRIVING", true, true, false] call EOT_fnc_nextRidePhase) == "HALTED"] call _check;
+["passenger_can_ask_to_get_out", (["DRIVING", false, false, true] call EOT_fnc_nextRidePhase) == "ARRIVED"] call _check;
+["waiting_bus_stays_where_it_is", (["WAITING", false, true, false] call EOT_fnc_nextRidePhase) == "WAITING"] call _check;
+["bus_comes_by_the_clock", ([1000, 420, 97] call EOT_fnc_nextDeparture) == 1357] call _check;
+["bus_line_goes_round", ([["A", "B", "C", "D"], "C", 2] call EOT_fnc_followLine) isEqualTo ["D", "A"] && {([["A", "B"], "A", 6] call EOT_fnc_followLine) isEqualTo ["B"]}] call _check;
+["punch_from_behind_always_works", [true, false, 0] call EOT_fnc_judgePunch && {[false, true, 0] call EOT_fnc_judgePunch} && {!([false, false, 0] call EOT_fnc_judgePunch)}] call _check;
+// --- What others make of a call ---
+["far_enemy_is_placed_less_exactly", ([100] call EOT_fnc_callErrorAt) == 40 && {([0] call EOT_fnc_callErrorAt) == 25} && {([2000] call EOT_fnc_callErrorAt) == 120}] call _check;
+["patrol_leaves_a_cold_search_for_a_call", (["ON_FOOT", false, false, false] call EOT_fnc_judgeNews) == "GO" && {(["ON_FOOT", true, false, false] call EOT_fnc_judgeNews) == "ANSWER"}] call _check;
+["patrol_turns_round_on_its_way_home", (["LEAVING", true, true, false] call EOT_fnc_judgeNews) == "GO"] call _check;
+["patrol_on_its_way_answers_once", (["INBOUND", true, false, true] call EOT_fnc_judgeNews) == "ANSWER" && {(["INBOUND", true, true, true] call EOT_fnc_judgeNews) == "STAY"}] call _check;
+["patrol_does_not_leave_one_fight_for_another", (["INBOUND", false, false, true] call EOT_fnc_judgeNews) == "STAY" && {(["ON_FOOT", false, false, true] call EOT_fnc_judgeNews) == "STAY"}] call _check;
+["patrol_follows_players_who_have_moved_on", (["INBOUND", false, true, false] call EOT_fnc_judgeNews) == "GO"] call _check;
+["fighting_patrol_has_something_to_report", !("Nothing" in (["ON_FOOT", true, true, "in Kavala"] call EOT_fnc_patrolReport)) && {"in Kavala" in (["INBOUND", true, true, "in Kavala"] call EOT_fnc_patrolReport)}] call _check;
+["patrol_on_a_cold_trail_says_so", "Nothing so far" in (["ON_FOOT", false, false, "in Kavala"] call EOT_fnc_patrolReport) && {!("Nothing" in (["ON_FOOT", false, true, "in Kavala"] call EOT_fnc_patrolReport))}] call _check;
+["helpers_count_with_those_they_help", ([3, 4] call EOT_fnc_combinedStrength) == 7 && {([1, 6] call EOT_fnc_combinedStrength) == 1}] call _check;
+
+// --- The queue of the radio strip ---
+// 128 letters are what four lines hold at 4:3, measured with the font and the longest reports of the mission
+["page_fits_the_narrow_screen", ([4 / 3] call EOT_fnc_pageLength) <= 128 && {([5 / 4] call EOT_fnc_pageLength) <= 120}] call _check;
+["long_report_fits_on_one_wide_page", ([16 / 9] call EOT_fnc_pageLength) >= 165 && {([16 / 9] call EOT_fnc_pageLength) <= 182}] call _check;
+["every_word_of_a_long_report_is_on_a_page", (((["Prison escapee wearing a military uniform. Last seen NE of Pyrgos.", 20] call EOT_fnc_paginate) joinString " ") == "Prison escapee wearing a military uniform. Last seen NE of Pyrgos.")] call _check;
+private _queued = {
+	params ["_name", "_kind", "_receivedAt"];
+	[_name, "", 5, "", "", [_name], _kind, _receivedAt]
+};
+// Which one is next out of those that wait, and which ones wait on
+private _pick = {
+	params ["_waiting", "_currentTime", ["_callsInARow", 0]];
+	([_waiting apply {_x call _queued}, _currentTime, _callsInARow] call EOT_fnc_pickMessage) params ["_next", "_remaining"];
+	[_next param [0, ""], _remaining apply {_x # 0}]
+};
+["call_goes_before_waiting_reports", ([[["report", "REPORT", 100], ["first", "CALL", 101], ["second", "CALL", 102]], 103] call _pick) isEqualTo ["first", ["report", "second"]]] call _check;
+["call_from_a_minute_ago_is_not_shown", ([[["old", "CALL", 40], ["new", "CALL", 99]], 100] call _pick) isEqualTo ["new", []]] call _check;
+["report_outlasts_a_busy_minute", ([[["report", "REPORT", 40]], 100] call _pick) isEqualTo ["report", []]] call _check;
+["queue_never_runs_minutes_behind", ([[["old", "REPORT", 100], ["new", "REPORT", 290]], 300] call _pick) isEqualTo ["new", []]] call _check;
+["calls_do_not_lock_out_a_report", ([[["report", "REPORT", 100], ["call", "CALL", 101]], 103, 2] call _pick) isEqualTo ["report", ["call"]]] call _check;
+["calls_go_on_when_no_report_waits", ([[["call", "CALL", 101]], 103, 5] call _pick) isEqualTo ["call", []]] call _check;
+["own_radio_answers_first_and_always", ([[["call", "CALL", 299], ["answer", "ANSWER", 100]], 300] call _pick) isEqualTo ["answer", ["call"]]] call _check;
+["empty_queue_shows_nothing", ([[], 100] call _pick) isEqualTo ["", []]] call _check;
+
+// --- Cars on the road a player is on ---
+["a_third_of_the_cars_passes_players", ([9] call EOT_fnc_splitTraffic) isEqualTo [6, 3] && {([14] call EOT_fnc_splitTraffic) isEqualTo [9, 5]} && {([0] call EOT_fnc_splitTraffic) isEqualTo [0, 0]}] call _check;
+["cars_come_less_often_in_the_wild", ([10, true] call EOT_fnc_passFactor) > ([10, false] call EOT_fnc_passFactor) && {([120, false] call EOT_fnc_passFactor) > 1}] call _check;
+["no_car_without_a_road", ([EOT_passRoadReach + 1, false] call EOT_fnc_passFactor) == 0] call _check;
+["who_waited_longest_gets_the_next_car", ([[90, 40, 200], 100] call EOT_fnc_longestWaiting) == 1 && {([[190, 140], 100] call EOT_fnc_longestWaiting) == -1} && {([[], 100] call EOT_fnc_longestWaiting) == -1}] call _check;
+["car_never_appears_in_sight", !([500, false, 0] call EOT_fnc_mayAppear) && {[500, true, 0] call EOT_fnc_mayAppear} && {[EOT_passOpen, false, 0] call EOT_fnc_mayAppear}] call _check;
+["car_never_appears_close_by", !([300, true, 0] call EOT_fnc_mayAppear) && {!([500, true, 25] call EOT_fnc_mayAppear)}] call _check;
+["car_goes_straight_on_at_a_crossing", ([350, "TRACK", [[80, "TRACK"], [5, "TRACK"], [270, "TRACK"]]] call EOT_fnc_chooseRoad) == 1] call _check;
+["track_goes_on_as_a_track", ([0, "TRACK", [[10, "MAIN ROAD"], [30, "TRACK"]]] call EOT_fnc_chooseRoad) == 1] call _check;
+["nobody_turns_round_at_a_dead_end", ([0, "TRACK", [[175, "TRACK"]]] call EOT_fnc_chooseRoad) == -1 && {([0, "TRACK", []] call EOT_fnc_chooseRoad) == -1}] call _check;
+["trucks_stay_on_wide_roads", !([true, ["ROAD", "TRACK"], 8] call EOT_fnc_fitsRoad) && {!([true, ["ROAD"], 4] call EOT_fnc_fitsRoad)} && {[true, ["ROAD", "MAIN ROAD"], 8] call EOT_fnc_fitsRoad} && {[false, ["TRACK"], 3] call EOT_fnc_fitsRoad}] call _check;
+["route_keeps_its_end", ([[[0, 0, 0], [0, 50, 0], [0, 130, 0], [0, 160, 0]], 100] call EOT_fnc_thinRoute) isEqualTo [[0, 130, 0], [0, 160, 0]]] call _check;
+["driver_slows_down_for_people", ([1, 15, false] call EOT_fnc_passSpeed) < ([6, 50, false] call EOT_fnc_passSpeed) && {([6, 50, false] call EOT_fnc_passSpeed) < ([0, 300, false] call EOT_fnc_passSpeed)} && {([0, -10, false] call EOT_fnc_passSpeed) == ([0, 300, false] call EOT_fnc_passSpeed)}] call _check;
+["driver_takes_a_track_slowly", ([0, 300, true] call EOT_fnc_passSpeed) < ([0, 300, false] call EOT_fnc_passSpeed)] call _check;
+["way_is_measured_along_its_bends", ([[10, 100, 0], [[0, 0, 0], [0, 100, 0], [500, 100, 0]]] call EOT_fnc_distanceToWay) == 0] call _check;
+["car_that_has_passed_vanishes_unseen", [600, 0, true, true] call EOT_fnc_mayVanish && {!([600, 0, true, false] call EOT_fnc_mayVanish)} && {!([300, 0, true, true] call EOT_fnc_mayVanish)}] call _check;
+["car_on_its_way_to_players_stays", !([1000, 200, false, true] call EOT_fnc_mayVanish) && {[1000, EOT_wayTooFar + 100, false, true] call EOT_fnc_mayVanish}] call _check;
 diag_log "EOT_RULE|DONE|";

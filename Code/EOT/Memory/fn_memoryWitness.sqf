@@ -10,7 +10,10 @@ EOT_witnessInsignia = ["111thID", "GryffinRegiment", "TFAegis"];
 // The zone a guard belongs to, which is his post
 EOT_fnc_postOf = {
 	params ["_guard"];
-	(group _guard) getVariable ["a3e_homeMarker", format ["group %1", netId group _guard]]
+	private _group = group _guard;
+	// The crew and the passengers of a patrol car go by one name
+	private _groupPost = _group getVariable ["EOT_postId", _group getVariable ["a3e_homeMarker", format ["group %1", netId _group]]];
+	_guard getVariable ["EOT_postId", _groupPost]
 };
 
 // This guard has learned the face of a player. Only he knows it, until he dies
@@ -73,6 +76,23 @@ EOT_fnc_doesWitnessKnow = {
 	params ["_guard", "_playerId"];
 	private _witness = (EOT_memory get "witnesses") getOrDefault [_guard getVariable ["EOT_witnessId", ""], createHashMap];
 	_playerId in (_witness getOrDefault ["knownPlayers", []])
+};
+
+// The guards around the cell of the start have seen everybody in it
+EOT_fnc_knowsPrisoner = {
+	params ["_guard", "_playerId"];
+	private _postId = [_guard] call EOT_fnc_postOf;
+	_postId == "PRISON" && {!([_postId, _playerId, time] call EOT_fnc_isClearedAtPost)}
+};
+
+// Who walks about inside may pass as harmless. Outside, they see that one of their prisoners is leaving
+EOT_fnc_isMissedInPrison = {
+	params ["_player", "_playerId", "_witnesses"];
+	(_player distance A3E_StartPos) > EOT_prisonRadius && {
+		_witnesses findIf {
+			(_x distance _player) < EOT_challengeDistance && {[_x, _playerId] call EOT_fnc_knowsPrisoner}
+		} >= 0
+	}
 };
 
 EOT_fnc_guardName = {

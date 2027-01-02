@@ -20,6 +20,7 @@ EOT_fnc_createRadio = {
      isBase       true for a base station, which nobody can silence
      duration     seconds it takes, if not as long as a report
      isShout      true for a call in a fight, which goes on under fire and is shown at once
+     isBroken     code that gets [transmission] and returns true when something else breaks it off
      onSent       code that runs with [transmission] when the message is through
      onCancelled  code that runs with [transmission] when it is not
    Returns the transmission, whose "status" is WAITING, TRANSMITTING, SENT, CANCELLED or DROPPED */
@@ -57,15 +58,66 @@ EOT_fnc_startTransmission = {
 	_transmission set ["startedAt", time];
 	_transmission set ["seenAt", time];
 	(EOT_radio get "transmitting") pushBack _transmission;
-	private _net = (EOT_radio get "nets") get (_transmission get "net");
-	_net set ["lastCarrier", time];
-	_net set ["lastSpeaker", [_transmission] call EOT_fnc_speakerPosition];
 
 	private _speaker = _transmission get "speaker";
 	if (!isNull _speaker) then {
+		[_speaker] call EOT_fnc_putGrenadesAway;
+		if !(_transmission getOrDefault ["isShout", false]) then {
+			[_speaker] spawn EOT_fnc_coverWhileSpeaking;
+		};
 		[_speaker, ["RadioAmbient2", 60]] remoteExec ["say3D", 0];
 		[_speaker, true] remoteExec ["setRandomLip", 0];
 	};
+};
+
+EOT_fnc_isSpeaking = {
+	params ["_soldier"];
+	!isNil "EOT_radio" && {(EOT_radio get "transmitting") findIf {(_x get "speaker") isEqualTo _soldier} >= 0}
+};
+
+// What can be thrown by hand, with the grenades that mods add
+EOT_fnc_throwableMagazines = {
+	if (isNil "EOT_throwables") then {
+		EOT_throwables = [];
+		{
+			EOT_throwables append ((getArray (_x >> "magazines")) apply {toLowerANSI _x});
+		} forEach ("true" configClasses (configFile >> "CfgWeapons" >> "Throw"));
+	};
+	EOT_throwables
+};
+
+/* A soldier with the radio in his hand does not throw anything. Arma has no switch for that, so he has no
+   grenades until he is done. He may still shoot. */
+EOT_fnc_putGrenadesAway = {
+	params ["_speaker"];
+	if (isPlayer _speaker || {!alive _speaker}) exitWith {};
+	private _throwables = call EOT_fnc_throwableMagazines;
+	private _grenades = (magazines _speaker) select {
+		(toLowerANSI _x) in _throwables
+	};
+	{
+		_speaker removeMagazineGlobal _x;
+	} forEach _grenades;
+	// He may still have some put away for another call
+	_speaker setVariable ["EOT_grenadesAway", (_speaker getVariable ["EOT_grenadesAway", []]) + _grenades];
+};
+
+EOT_fnc_takeGrenadesBack = {
+	params ["_speaker"];
+	private _grenades = _speaker getVariable ["EOT_grenadesAway", []];
+	if (_grenades isEqualTo [] || {alive _speaker && {[_speaker] call EOT_fnc_isSpeaking}}) exitWith {};
+	_speaker setVariable ["EOT_grenadesAway", []];
+	if (alive _speaker) exitWith {
+		{
+			_speaker addMagazineGlobal _x;
+		} forEach _grenades;
+	};
+	// Whoever searches his body finds them where they were
+	private _pockets = ([vestContainer _speaker, uniformContainer _speaker] select {!isNull _x}) param [0, objNull];
+	if (isNull _pockets) exitWith {};
+	{
+		_pockets addMagazineCargoGlobal [_x, 1];
+	} forEach _grenades;
 };
 
 EOT_fnc_speakerPosition = {
@@ -100,9 +152,13 @@ EOT_fnc_findFault = {
 	if !([_transmission get "net", getPosATL _speaker] call EOT_fnc_hasUplink) exitWith {
 		"NO UPLINK"
 	};
+	if ([_transmission] call (_transmission getOrDefault ["isBroken", {false}])) exitWith {
+		"BROKEN OFF"
+	};
 	private _target = _transmission getOrDefault ["target", objNull];
+	// On his way into cover he does not have to look back
 	if (!isNull _target) then {
-		if ([_speaker, _target] call EOT_fnc_hasSightline) then {
+		if (_speaker getVariable ["EOT_isInRadioCover", false] || {[_speaker, _target] call EOT_fnc_hasSightline}) then {
 			_transmission set ["seenAt", time];
 		};
 	};
@@ -122,6 +178,7 @@ EOT_fnc_endTransmission = {
 	private _speaker = _transmission get "speaker";
 	if (!isNull _speaker) then {
 		[_speaker, false] remoteExec ["setRandomLip", 0];
+		[_speaker] call EOT_fnc_takeGrenadesBack;
 	};
 
 	private _callback = "onCancelled";
@@ -212,10 +269,16 @@ EOT_fnc_reportSilence = {
 		["isBase", true],
 		["side", _side],
 		["position", [_position] call EOT_fnc_quantizePosition],
+		["post", _position],
+		["onHeard", {
+			params ["_transmission"];
+			[_transmission get "post", "Radio"] call EOT_fnc_revealPostAt;
+		}],
 		["onSent", {
 			params ["_transmission"];
 			["MISSED", _transmission get "position", 0, 300, 600, createHashMapFromArray [["side", _transmission get "side"]]] call EOT_fnc_raiseAlert;
-			["SECTOR", false] call EOT_fnc_requestShift;
+			["covertMil", _transmission] call EOT_fnc_adaptDistrict;
+			[false] call EOT_fnc_requestShift;
 		}]
 	]] call EOT_fnc_transmit;
 };

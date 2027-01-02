@@ -357,6 +357,29 @@ class CfgFunctions
 			class coreAI {};
 			class coreClock {};
 			class corePlacement {};
+			class coreServices {};
+		};
+		class Economy
+		{
+			file = "EOT\Economy";
+			class economyHubs {};
+			class economyPower {};
+			class economyCans {};
+			class economyShops {};
+			class economyJobs {};
+			class economyDrivers {};
+			class economyRides {};
+			class economyBuses {};
+			class economyBrawls {};
+			class economyTraffic {};
+			class economyUnderworld {};
+		};
+		class Papers
+		{
+			file = "EOT\Papers";
+			class papersPouch {};
+			class papersInspection {};
+			class papersFerries {};
 		};
 		class Radio
 		{
@@ -364,9 +387,11 @@ class CfgFunctions
 			class radioRules {};
 			class radioQueue {};
 			class radioNets {};
+			class radioCover {};
 			class radioReceiver {};
 			class radioRequests {};
 			class radioChatter {};
+			class radioSpoof {};
 		};
 		class Combat
 		{
@@ -390,8 +415,14 @@ class CfgFunctions
 			file = "EOT\Operations";
 			class opsSites {};
 			class opsLeads {};
+			class opsMap {};
 			class opsPickup {};
 			class opsExits {};
+			class opsContacts {};
+			class opsPursuit {};
+			class opsSupport {};
+			class opsPatrol {};
+			class opsDistrict {};
 		};
 		class Custody
 		{
@@ -402,6 +433,9 @@ class CfgFunctions
 			class custodyJail {};
 			class custodyBreakout {};
 			class custodyClothing {};
+			class custodyYard {};
+			class custodyShift {};
+			class custodyTransport {};
 		};
 		class UI
 		{
@@ -411,6 +445,9 @@ class CfgFunctions
 			class uiActions {};
 			class uiHolds {};
 			class uiRadioPanel {};
+			class uiDrawer {};
+			class uiGenerator {};
+			class uiPlate {};
 			class uiInput {};
 		};
 	};
