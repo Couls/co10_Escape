@@ -47,6 +47,10 @@ for "_squadNumber" from 1 to _squadCount do {
 	private _squad = [_position, _side, [] call A3E_fnc_getDynamicSquadSize] call A3E_fnc_spawnPatrol;
 	_groups pushBack _squad;
 	[_squad, _marker] call A3E_fnc_Patrol;
+	// Escape Duo: let the server process this squad before creating another one.
+	if (EOT_isActive && {canSuspend}) then {
+		uiSleep 0.001;
+	};
 };
 
 // Civilians follow the size of the village, not the number of squads

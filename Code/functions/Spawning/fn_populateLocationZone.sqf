@@ -26,6 +26,10 @@ for "_squadNumber" from 1 to _squadCount do {
 	_groups pushBack _squad;
 	// Half of them start inside a building
 	[_squad, "GUARD", _marker, 50] call A3E_fnc_followRoutine;
+	// Escape Duo: spread an entire post's first visit over several server frames.
+	if (EOT_isActive && {canSuspend}) then {
+		uiSleep 0.001;
+	};
 };
 if ((_zone get "type") == "COMCENTER") then {
 	_groups append ([getMarkerPos _marker] call A3E_fnc_addCentreArmour);
