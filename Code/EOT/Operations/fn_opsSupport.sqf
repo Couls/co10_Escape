@@ -152,6 +152,22 @@ EOT_fnc_announceSupport = {
 	]] call EOT_fnc_transmit;
 };
 
+EOT_fnc_dispatchRoad = {
+	params ["_reported"];
+	private _minimum = missionNamespace getVariable ["MinSpawnDistance", 1500];
+	private _distance = missionNamespace getVariable ["MaxSpawnDistance", 2000];
+	private _start = random 360;
+	private _road = objNull;
+	for "_offset" from 0 to 330 step 30 do {
+		private _centre = _reported getPos [_distance, _start + _offset];
+		private _choices = [_centre, [], 0, _minimum] call EOT_fnc_roadblockRoads;
+		if (_choices isNotEqualTo [] && {((_choices # 0) nearEntities ["LandVehicle", 12]) isEqualTo []}) exitWith {
+			_road = _choices # 0;
+		};
+	};
+	_road
+};
+
 // --- The patrol car, as headquarters sees it. What the patrol does is in fn_opsPatrol.sqf ---
 EOT_fnc_sendPatrol = {
 	params ["_headquarters", "_sighting"];
