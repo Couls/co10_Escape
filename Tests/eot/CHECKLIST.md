@@ -213,6 +213,10 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Fire at somebody next to the road: no new cars drive into the fight. Two players 2 km apart each get their own.
 
 **Papers, ferries and people**
+- [ ] Open wallet with Ctrl+Shift+I and through ACE. Check the tucked banknote, document sleeve, legible details, scrolling and two selectable IDs at 4:3 and 16:9. With no display, cash and details reach chat and choices reach the action menu.
+- [ ] At a staffed roadblock and a ferry desk, watch two to four civilians, join, step out and cut in twice. Check that a known face can still be recognised.
+- [ ] Raise hands in a stopped car. Check engine shutdown, the five-second exit warning, voluntary exit with hands up, then the door pull-out on a second try. Check the RPT for an undefined hands flag.
+- [ ] Reserve a ferry, miss departure, then board the next sailing of that kind. Only boarding and sailing costs cash. Lose the ferry en route and verify one refund.
 - [ ] At a check [3] shows your papers and [4] offers money. Running still works while a guard searches you.
 - [ ] Kill the guard who asks for a number: nobody answers. Let a teammate answer by radio instead.
 - [ ] Ferry: wait in line, board, and escape without doing anything else. The trip along the coast ends on dry land.

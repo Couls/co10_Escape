@@ -98,7 +98,7 @@ EOT_fnc_givePaper = {
 	if ((_paper get "kind") == "ID" && {_pouch findIf {(_x get "kind") == "ID" && {_x get "isShown"}} < 0}) then {
 		_paper set ["isShown", true];
 	};
-	[_player, format ["%1: %2. See What you carry.", EOT_paperNames get (_paper get "kind"), _paper get "name"]] call EOT_fnc_informPlayer;
+	[_player, format ["%1: %2. Open wallet (Ctrl+Shift+I) to inspect it.", EOT_paperNames get (_paper get "kind"), _paper get "name"]] call EOT_fnc_informPlayer;
 };
 
 // What he puts on the desk: one identity card, and everything else of use there
@@ -120,20 +120,34 @@ EOT_fnc_takePaper = {
 	};
 };
 
+// The owner knows how he got it. The inspector only sees the physical tells.
+EOT_fnc_walletTells = {
+	params ["_paper", "_currentTime"];
+	private _tells = [_paper, _currentTime] call EOT_fnc_paperTells;
+	if ((_paper get "origin") == "forged") then {
+		if ((_paper get "quality") == "clean") then {
+			_tells pushBack "the forgery looks clean but fails a serial check";
+		};
+	};
+	if ((_paper get "origin") == "borrowed") then {
+		_tells pushBack (["the registry has revoked it", "a report of the holder's death can cancel it"] select ([_paper, _currentTime] call EOT_fnc_isSerialGood));
+	};
+	if (_tells isEqualTo []) exitWith {
+		"Nothing looks wrong."
+	};
+	format ["Look closely: %1.", _tells joinString ", "]
+};
+
 EOT_fnc_describePaper = {
 	params ["_paper"];
-	private _tells = [_paper, time] call EOT_fnc_paperTells;
 	private _text = format ["%1, %2, no. %3", EOT_paperNames get (_paper get "kind"), _paper get "name", _paper get "serial"];
 	if ((_paper get "expiresAt") > time) then {
 		_text = format ["%1, good for %2 more minutes", _text, ceil (((_paper get "expiresAt") - time) / 60)];
 	};
-	if (_tells isEqualTo []) exitWith {
-		_text + ". Nothing looks wrong."
-	};
-	format ["%1. Look closely: %2.", _text, _tells joinString ", "]
+	format ["%1. %2", _text, [_paper, time] call EOT_fnc_walletTells]
 };
 
-// --- The papers in the page "What you carry" ---
+// --- Documents in the wallet ---
 // [lines, rows]. A picked paper is described, and what can be done with it is offered
 EOT_fnc_listPapers = {
 	params ["_player"];
@@ -141,7 +155,7 @@ EOT_fnc_listPapers = {
 	private _picked = ([_player] call EOT_fnc_playerState) getOrDefault ["pickedPaper", ""];
 	private _lines = ["You carry no papers."];
 	if (_pouch isNotEqualTo []) then {
-		_lines = ["Pick a paper to look at it. At a check you show the card that is marked. A search finds all of them."];
+		_lines = ["Pick a paper to inspect it. Guards see the marked ID. A search finds every card."];
 	};
 	private _rows = _pouch apply {
 		private _mark = ["", "shown"] select (_x get "isShown");

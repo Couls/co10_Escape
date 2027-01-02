@@ -238,6 +238,10 @@ EOT_fnc_updatePrisoner = {
 				[_player] call EOT_fnc_endCustody;
 				([_player] call EOT_fnc_playerState) set ["hostileUntil", time + EOT_hostileTime];
 			};
+			if (_custody getOrDefault ["isSearching", false] && {!([_guard distance _player, [_guard, _player] call EOT_fnc_hasSightline] call EOT_fnc_canSearchHere)}) then {
+				_custody set ["isSearching", false];
+				_custody set ["decideAt", time - 1];
+			};
 			if (time > (_custody get "decideAt")) then {
 				[_player, _custody getOrDefault ["answer", "silence"]] call EOT_fnc_endIdCheck;
 			};

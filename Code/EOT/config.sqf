@@ -88,6 +88,7 @@ EOT_clearedTime = 600;                 // seconds that a clean ID check counts a
 EOT_warningTime = 3;                   // seconds until the last warning...
 EOT_refusalTime = 5;                   // ...and from there until standing still counts as refusing
 EOT_reachDistance = 2;                 // metres from the side of a vehicle at which a guard can open its door
+EOT_exitGrace = 5;                     // seconds to step out before the guard pulls the occupant out
 EOT_approachPatience = 15;             // seconds until he reaches over from where he is, if something is in his way
 EOT_changingTime = 4;                  // seconds to change clothes
 EOT_arrestDistance = 3.5;              // metres
@@ -306,6 +307,7 @@ EOT_jobDistance = [1200, 7000];        // metres between the two places
 
 // --- Papers and ferries --------------------------------------------------------------------
 EOT_patDownTime = 5;                   // seconds
+EOT_patDownReach = 2;                  // metres within which a guard can search somebody
 // How Arma simulates what goes off. The same in every mod, other than the names of the things themselves
 EOT_explosiveKinds = ["shotgrenade", "shotmine", "shotdirectionalbomb", "shottimebomb", "shotboundingmine", "shotrocket", "shotmissile"];
 EOT_portCount = 4;

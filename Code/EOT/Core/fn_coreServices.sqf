@@ -5,6 +5,7 @@
 
 EOT_fnc_createServices = {
 	EOT_services = createHashMap;
+	EOT_roadLines = createHashMap;
 	EOT_stops = [];
 	EOT_rides = [];
 	EOT_rideGroups = [];
@@ -75,7 +76,7 @@ EOT_fnc_findService = {
 	{
 		if ((isNull _target || {(_y get "object") == _target}) && {[_player, _y] call EOT_fnc_isServiceReady}) then {
 			private _distance = (_y get "object") distance _player;
-			// A can often stands at the pump or generator that somebody wants to use, and "What you carry" has its rows too
+			// A can often stands at the pump or generator that somebody wants to use. Its rows also appear in the wallet.
 			if ((_y get "kind") == "CAN") then {
 				_distance = _distance + EOT_serviceReach;
 			};
