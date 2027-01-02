@@ -160,6 +160,8 @@ A prisoner is booked for 12 seconds and asked three questions. Good papers and n
 
 **False calls.** They are judged by what the enemy knows, never by chance: a living post protests, somebody who sees you contradicts, an unknown name or a third call under the same one is asked for the code word. What they make of it you only hear on that net, and in a blind spot you hear nothing. Masts give a direction that is 22 to 40 degrees off.
 
+**Deliveries.** A parcel can travel in your pocket or in a vehicle. Arrest puts only carried parcels in evidence. The delivery deadline still runs while you are inside.
+
 **RHS and ACE.** Dealers sell, and pursuers drive, what the lists of the loaded version contain. ACE Refuel has a hose at every pump of the map that never runs dry, so those are closed for ACE as well. ACE would kill soldiers who are knocked out, because this mission lets no wounded ones lie around, so it is allowed for that one soldier only. Shops sell ACE's bandages and water when ACE is loaded, and the actions are also in ACE's self-interaction menu.
 
 **Controls.** Hands can also be raised in a vehicle that stands still. The engine goes off, and the guard comes to your door and pulls you out. The radio is a window for listening and for speaking, everything else with choices is a drawer at the right, and what takes time is a key you hold.

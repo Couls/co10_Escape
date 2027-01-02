@@ -114,6 +114,12 @@
   "closed_shop_serves_nobody",
   "till_does_not_tell_its_contents",
   "deadline_goes_on_in_a_cell",
+  "owner_can_finish_before_deadline",
+  "arrest_blocks_work_but_not_the_deadline",
+  "unassigned_player_cannot_cash_in",
+  "parcel_can_be_stowed_from_pocket",
+  "parcel_in_locker_cannot_be_stowed",
+  "parcel_stays_in_the_same_vehicle",
   "offer_does_not_run_out",
   "half_the_time_is_half_the_work",
   "message_may_arrive_a_little_early",
@@ -435,6 +441,9 @@
   "papers_ferry_spoof": [
    "ports_are_in_deep_water",
    "arrest_takes_money_and_papers",
+   "vehicle_parcel_stays_with_car",
+   "locker_returns_only_carried_parcel",
+   "only_unexpired_delivery_pays_once",
    "locker_gives_them_back",
    "codebook_dies_with_the_channel"
   ],

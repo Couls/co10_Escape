@@ -164,6 +164,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] With ACE: the can on the ground gives no free fuel through ACE's own refuel actions. Can ACE carry it?
 - [ ] Hold up the owner: the till says "locked (unknown)" before. Look away, and he calls. Look back in time, and he stops.
 - [ ] One job of each kind, with the passenger getting in and out by himself.
+- [ ] Take two delivery jobs. Stand by a stopped unlocked car and use Ctrl+Shift+I to stow one parcel. After arrest, recover one parcel from the evidence locker and one from the same car. Only deliveries made before their deadlines should pay.
 - [ ] With ACE: the self-interaction menu has "Escape 2.0" with the same entries. Bought bandages are those of ACE.
 - [ ] Frame rate near a large town, with and without shops awake.
 

@@ -503,6 +503,7 @@ EOT_fnc_viewCarry = {
 		["What you carry", _lines, _paperRows]
 	};
 	private _rows = [_player] call EOT_fnc_listCanRows;
+	_rows append (([_player] call EOT_fnc_parcelOffers) apply {_x # 0});
 	private _teammate = [_player] call EOT_fnc_findTeammate;
 	if (!isNull _teammate) then {
 		_rows pushBack ["GIVECASH", format ["Give %1 half of your money", name _teammate], "", (_pocket get "cash") > 1];
@@ -519,6 +520,9 @@ EOT_fnc_findTeammate = {
 
 EOT_fnc_useCarry = {
 	params ["_player", "", "_row"];
+	if ((_row select [0, 7]) == "PARCEL:") exitWith {
+		[_player, _row] call EOT_fnc_moveParcel;
+	};
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	private _teammate = [_player] call EOT_fnc_findTeammate;
 	switch (_row) do {
