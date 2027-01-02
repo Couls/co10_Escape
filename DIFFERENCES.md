@@ -169,7 +169,7 @@ An intercept jet can replace the search helicopter on a repeat aircraft report. 
 
 **Pursuit.** Once a patrol has been outpaced or lost, the second report of a vehicle can put wire across its route. The third can bring a pursuit car. Armed and armoured vehicles can meet a launcher team. The driver aims ahead only while seeing the reported car. Losing sight leaves the last observed route. Wire and launcher teams have regional limits. Aircraft and pursuit cars have island-wide limits. Failed deployments release their reservations.
 
-**False calls.** They are judged by what the enemy knows, never by chance: a living post protests, somebody who sees you contradicts, an unknown name or a third call under the same one is asked for the code word. What they make of it you only hear on that net, and in a blind spot you hear nothing. Masts give a direction that is 22 to 40 degrees off.
+**False calls.** A living post protests. Fresh eyewitness reports contradict false sightings and clearances. Control can demand a code word, and each name allows two calls per channel across the whole team. Control answers only over the radio. In a blind spot you hear nothing. A single mast gives a bearing within 40 degrees, and two or more narrow it to 22 degrees.
 
 **Deliveries.** A parcel can travel in your pocket or in a vehicle. Arrest puts only carried parcels in evidence. The delivery deadline still runs while you are inside.
 

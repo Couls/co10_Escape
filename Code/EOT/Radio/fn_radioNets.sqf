@@ -154,6 +154,7 @@ EOT_fnc_changeChannel = {
 	} forEach (values _nets);
 	{
 		_x set ["knownChannels", (_x get "knownChannels") - [_oldChannel, _newChannel]];
+		_x deleteAt "callback";
 	} forEach _playerStates;
 };
 
@@ -203,6 +204,9 @@ EOT_fnc_deliverIntercept = {
 				private _packet = [_callIndex, _net get "name", _net get "channel", _text, _bars, _origin, _state get "radioMode", _transmission getOrDefault ["isShout", false]];
 				[_listener, "EOT_fnc_receiveIntercept", _packet] call EOT_fnc_sendToPlayer;
 				_reached pushBack _listener;
+				if ("spoof" in _transmission && {((_transmission get "spoof") get "speaker") == _listener}) then {
+					_transmission set ["questionHeard", true];
+				};
 				if (_readability == "CLEAR") then {
 					[_state, _transmission] call EOT_fnc_learnCallsign;
 				};

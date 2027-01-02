@@ -64,6 +64,13 @@ EOT_fnc_sendSearch = {
 	private _targetGrid = _alert get "position";
 	private _sides = (DUO_headquarters # (_alert get "headquarters")) get "sides";
 	private _candidates = [[_sides] call DUO_fnc_enemyGroups, _targetGrid] call DUO_fnc_findHunterCandidates;
+	// A squad that still sees its target keeps fighting, regardless of what somebody says over the radio.
+	if (_alert getOrDefault ["isSpoof", false]) then {
+		_candidates = _candidates select {
+			private _soldiers = [_x] call DUO_fnc_ableSoldiers;
+			isNull (([_x, leader _x, _soldiers] call DUO_fnc_findKnownPlayer) # 0)
+		};
+	};
 	if (_candidates isEqualTo []) exitWith {
 		false
 	};
