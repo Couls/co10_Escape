@@ -215,14 +215,16 @@ EOT_fnc_roadblockScore = {
 
 // Keep the random sector of co10, but put the checkpoint on the best through road there.
 EOT_fnc_roadblockRoads = {
-	params ["_centre", "_existing", "_spacing", "_minimumDistance"];
+	params ["_centre", "_existing", "_spacing", "_minimumDistance", "_maximumDistance"];
 	private _best = [];
 	private _bestScore = 0;
+	private _players = call A3E_fnc_GetPlayers;
 	{
 		private _road = _x;
 		private _info = getRoadInfo _road;
 		private _score = [_info # 0, _info # 1, count roadsConnectedTo _road, _info # 2, _info # 8] call EOT_fnc_roadblockScore;
 		if (_score > _bestScore
+			&& {_players findIf {(_road distance2D _x) <= _maximumDistance} >= 0}
 			&& {_existing findIf {(_road distance2D _x) < _spacing} < 0}
 			&& {[getPosATL _road, _minimumDistance] call EOT_fnc_isUnseen}) then {
 			_best = [_road];
@@ -232,9 +234,54 @@ EOT_fnc_roadblockRoads = {
 	_best
 };
 
+EOT_fnc_roamingDelay = {
+	params ["_groups", "_fps"];
+	[0, EOT_roamingDelay] select (_groups >= 2 && {_fps < EOT_roamingFps})
+};
+
 EOT_fnc_needsArmourPatrol = {
 	params ["_allowed", "_hasArmour"];
 	_allowed && {!_hasArmour}
+};
+
+EOT_fnc_trafficNeed = {
+	params ["_hasCar", "_hasArmour", "_canFieldArmour"];
+	if (!_hasCar) exitWith {
+		"CAR"
+	};
+	["", "ARMOUR"] select ([_canFieldArmour, _hasArmour] call EOT_fnc_needsArmourPatrol)
+};
+
+// Keep a light patrol and an armoured crew in ordinary traffic. The rest use co10's weighted lists.
+EOT_fnc_trafficChoice = {
+	params ["_traffic", "_side"];
+	private _headquarters = [_side] call DUO_fnc_findHeadquarters;
+	private _patrolSide = [_headquarters] call EOT_fnc_patrolSide;
+	private _cars = [_headquarters] call EOT_fnc_patrolTypes;
+	private _vehicles = (_traffic select {
+		(side _x) in (_headquarters get "sides") && {!(_x getVariable ["DUO_exempt", false])}
+	}) apply {_x getVariable ["A3E_groupVehicle", objNull]};
+	_vehicles = _vehicles select {canMove _x && {alive driver _x}};
+	private _hasCar = _cars isEqualTo [] || {_vehicles findIf {(typeOf _x) in _cars} >= 0};
+	private _hasArmour = _vehicles findIf {_x isKindOf "Tank" || {_x isKindOf "Wheeled_APC_F"}} >= 0;
+	private _canFieldArmour = A3E_VAR_Side_Opfor in (_headquarters get "sides") && {call DUO_fnc_isArmourAllowed};
+	private _need = [_hasCar, _hasArmour, _canFieldArmour] call EOT_fnc_trafficNeed;
+	if (_need == "CAR" && {_cars isNotEqualTo []}) exitWith {
+		[_patrolSide, selectRandom _cars]
+	};
+	if (_need == "ARMOUR") then {
+		private _types = ["APC"] call EOT_fnc_armourClasses;
+		if (A3E_Param_EnemyFrequency >= 2) then {
+			_types append (["TANK"] call EOT_fnc_armourClasses);
+		};
+		private _class = [_types] call EOT_fnc_pickClass;
+		if (_class != "") exitWith {
+			[A3E_VAR_Side_Opfor, _class]
+		};
+		[_side, ""]
+	} else {
+		[_side, ""]
+	}
 };
 
 EOT_fnc_airfieldDefence = {

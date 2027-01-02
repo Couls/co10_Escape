@@ -15,7 +15,9 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 
 **Squads have roles.** One follows your trail, one gets ahead of you and lies in wait, one sweeps the other side. They search likely hiding places, not your real position.
 
-**Helicopters and trucks come because of you, not on a timer.** When somebody has seen you and lives to report it, the commander calls for help. The more alarmed the enemy is, the heavier the help: a drone or a truck of soldiers first, then a search helicopter, a squad dropped ahead of you or an armoured vehicle. They search where the enemy thinks you are, follow new reports and go home when the trail is cold. Shoot one down and that kind stays away for half an hour.
+**Patrols are already out.** A search helicopter circles the airfield between refuelling breaks. Drones and jets cross the island. After a report, the commander calls on free crews nearby first. Soldiers guarding a post stay on duty. When no suitable patrol can answer, reinforcements can come from farther away.
+
+**A pursuit follows the reports.** A patrol car takes the first ground call. If a later sighting puts you well beyond its reach, listen for wire across the road, a car coming to ram you or an anti-tank team ahead of an armed vehicle. A reported aircraft gets an air response. A second report can bring an intercept jet. Change direction after breaking sight and they will search along the old heading.
 
 - Aircrews can really spot you, but only in clear view. Lying down, keeping still, staying under trees and moving at night all help.
 - Attack helicopters come only at the highest alert and never in the first half hour. The lobby setting "Attack helicopters" can limit them to teams of four or more, or turn them off.
@@ -26,9 +28,9 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 
 **Clever does not mean deadly.** Aim and tactics are set separately, so a higher difficulty does not turn everyone into a sniper.
 
-**Tuned for two, scales to ten.** Two players meet fewer and smaller groups, no new patrols in the middle of a fight or just after one, and no roaming armour early on unless somebody carries a launcher. With every player who joins, squads get bigger, more of them roam and hunt, and reinforcements come sooner. A team that splits up is hunted in several places. It adapts during the game when somebody joins or leaves. ACE treatment is open to everybody.
+**Tuned for two, scales to ten.** More players bring bigger squads, more hunters and faster reinforcements. A team that splits up is hunted in several places. The mission adapts when somebody joins or leaves. ACE treatment is open to everybody.
 
-**On Altis, watch the main roads.** The army favours through roads for checkpoints. After the early grace period, a vacant patrol slot can bring an APC or tank even where the local troops have only trucks. The main airfield has an armoured guard from the start. The smaller strip is more lightly defended.
+**On Altis, watch the main roads.** Up to 15 squads roam on foot, and three to five military vehicles patrol the roads. Checkpoints favour through roads. Even at the start you can run into a light patrol car, an APC or a tank. The main airfield has an armoured guard. The smaller strip is more lightly defended.
 
 **On Altis, Escape 2.0 adds more ways out and ways to hide.**
 

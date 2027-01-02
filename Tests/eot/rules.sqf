@@ -88,6 +88,8 @@ private _check = {
 ["day_lasts_45_minutes", ([12, 6, 18] call EOT_fnc_clockSpeed) == 16] call _check;
 ["night_lasts_15_minutes", ([2, 6, 18] call EOT_fnc_clockSpeed) == 48] call _check;
 ["small_squad_does_not_assault", ([true, 60, 3, 0] call EOT_fnc_chooseAssault) == ""] call _check;
+["entry_proceeds_without_stuck_soldier", ([3, 2, 8] call EOT_fnc_entryReady) isEqualTo true && {([3, 2, 1] call EOT_fnc_entryReady) isEqualTo false}] call _check;
+["no_door_call_until_arrival", ([3, 0, 90] call EOT_fnc_entryReady) isEqualTo false && {([3, 3, 0] call EOT_fnc_entryReady) isEqualTo true}] call _check;
 ["house_is_cleared_and_not_rushed", ([true, 60, 6, 0] call EOT_fnc_chooseAssault) == "HOUSE"] call _check;
 ["far_house_is_left_alone", ([true, 300, 6, 0] call EOT_fnc_chooseAssault) == ""] call _check;
 ["open_ground_is_crossed_in_turns", ([false, 120, 6, 0] call EOT_fnc_chooseAssault) == "BOUND"] call _check;
@@ -349,6 +351,12 @@ private _zoneShape = [[900, 1200, 0], 35, "RECTANGLE", [75, 100]];
 ["light_setting_keeps_the_apc", (["AIRFIELD", 1] call EOT_fnc_airfieldDefence) isEqualTo ["APC"]] call _check;
 ["secondary_strip_stays_light", (["AIRSTRIP", 3] call EOT_fnc_airfieldDefence) isEqualTo []] call _check;
 ["no_armoured_patrol_during_grace", !([false, false] call EOT_fnc_needsArmourPatrol)] call _check;
+["empty_traffic_starts_with_patrol_car", ([false, false, true] call EOT_fnc_trafficNeed) isEqualTo "CAR"] call _check;
+["next_traffic_slot_adds_armour", ([true, false, true] call EOT_fnc_trafficNeed) isEqualTo "ARMOUR"] call _check;
+["traffic_keeps_random_vehicle_mix", ([true, true, true] call EOT_fnc_trafficNeed) isEqualTo ""] call _check;
+["war_torn_traffic_respects_local_army", ([true, false, false] call EOT_fnc_trafficNeed) isEqualTo ""] call _check;
+["roaming_pressure_preserves_light_and_heavy_traffic", ([1, 18] call EOT_fnc_roamingDelay) isEqualTo 0] call _check;
+["roaming_pressure_slows_replacements_without_stopping", ([3, 22] call EOT_fnc_roamingDelay) isEqualTo 15 && {([3, 30] call EOT_fnc_roamingDelay) isEqualTo 0}] call _check;
 ["free_patrol_slot_can_bring_armour", [true, false] call EOT_fnc_needsArmourPatrol] call _check;
 ["no_second_armour_preference", !([true, true] call EOT_fnc_needsArmourPatrol)] call _check;
 

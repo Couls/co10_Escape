@@ -26,7 +26,7 @@ Compared with co10's `master` at commit `f006a4c` (21 December 2026). "co10" bel
 
 The way through co10's mission still works: break out of the prison, find a map, call for pickup from a communications centre, reach the landing zone and throw smoke. Ammo depots, motor pools, mortar sites, crash sites, roadblocks, patrol boats, intel, traps, civilians, weather and local statistics are all still there.
 
-On Altis the server checks all teams together every five seconds to wake nearby garrisons. Roadblocks favour main roads with two approaches. Once roaming armour is allowed, the next free military traffic slot favours armour if none is patrolling. The main airfield has an APC and, at normal or high enemy frequency, a tank. Both use the loaded army's vehicle lists.
+On Altis the server checks all teams together every five seconds to wake nearby garrisons. Up to 15 roadblocks favour through roads 1.5 to 2 km away and at least 1.5 km apart. Military traffic favours a light patrol car and an armoured vehicle before drawing other vehicles from the loaded armies' usual lists. The main airfield has an APC and, at normal or high enemy frequency, a tank.
 
 ## How the enemy finds you
 
@@ -59,7 +59,7 @@ No squad or aircraft is given your real position. In co10, the leaflet drone and
 | Drone | First after 5 to 35 minutes | Medium alert |
 | Truck of soldiers | First after 10 to 40 minutes, then again after up to 45 | Medium alert |
 | Armoured vehicle | First after 20 to 80 minutes | High alert |
-| Search helicopter | Flies whenever there is a report to search, with breaks to refuel | High alert |
+| Search helicopter | Orbits at home between assignments and refuels between searches | On Altis the commander can redirect the standing flight. A report of an aircraft can bring it immediately |
 | Attack helicopter | First after 45 to 75 minutes, whatever the team size | Highest alert only, never in the first 30 minutes. The host can limit or switch it off |
 | Leaflet drone | Follows a random player | Removed |
 | Civilian car with enemies inside | Drives around near you | Drives ordinary roads, or towards your last reported position |
@@ -67,7 +67,8 @@ No squad or aircraft is given your real position. In co10, the leaflet drone and
 
 In co10, most of these wait for a report once their time has come, and the airdrops don't even do that. In Escape Duo:
 
-- On Altis an unarmed patrol car with a few soldiers comes first. It goes wherever a squad calls out a contact that it can hear, even on its way home. All of them get out short of the place. They join a fight, or look around on foot for some minutes when there is none, and then go back to their car and leave together. Headquarters calls it about once a minute. When it stays silent for two calls, or has lost its car to fire or a thief, everything else in this table may come for 15 minutes. Until then nothing does.
+- On Altis a ground report normally goes to an unarmed car first. The commander checks military traffic and flights already on duty before calling fresh support. Groups on other orders, groups fighting, garrisons and vehicles with players aboard are unavailable. The traffic scheduler refills vacancies. Borrowed crews can resume a road patrol when a slot is free.
+- Two missed replies, a lost car or a later report at least 700 m away after 35 seconds can open a 15-minute escalation window. A reported boat or aircraft releases the road patrol immediately. HQ stops checking in with the released crew.
 - Each call for support goes over the radio and says what the witness saw: "Prison escapee wearing civilian clothes, with body armour and a weapon", "Escapee is driving a white pickup truck north". It also is in your radio log.
 - Only one comes at a time for two players, up to three for ten.
 - They search where the enemy thinks you are, follow new reports and leave when the trail is cold.
@@ -116,7 +117,7 @@ They drive the whole way. When a guard challenges a passenger, the driver halts 
 
 **Traffic.** Up to 9 civilian cars drive around two players (14 around ten), where co10 has 4, and up to 3 military vehicles (5 with ten players). A third of the civilian cars (3 of 9) is kept for the road you are on, side roads and tracks included: about every two to three minutes one drives along it past you, from the front or from behind. It comes half as often more than 1.5 km from a village, and not at all when no road is within 200 m or during a fight close by. It appears at least 450 m away out of sight, or 900 m away in the open. Trucks and vans stay off tracks. Of the other civilian drivers, about two in three pick a goal beyond a player. Cars that have passed, or that come nowhere near anybody, are removed earlier than in co10, out of sight or from 1.2 km. This works on every map.
 
-**Radio.** The whole army speaks on one channel, so you hear everything once you have it. Calls from man to man carry 3.5 km. When one says where you are, whoever of their side hears it acts on that: the patrol car, one or two squads close by, and headquarters if a mast stands within range. They learn a rough place and nothing about what you look like. Reports and orders go through the masts at the communications centres, and blowing one up leaves a blind spot. A radio holds the channel that was in use when its owner died, and so does the set of an army vehicle from the moment you take it. After a change you hear nothing until you have a fresh one from a body, an army vehicle or a dealer. The warning never gives away the replacement channel. There is no way to look for the new channel. When you open the inventory of a body or a pile, a radio with the channel that you lack is yellow and says [NEW CHANNEL]. The army changes its channel only for a reason, such as a captured radio, and warns twice before it does. A speaker lets teammates listen, and guards within 12 m as well.
+**Radio.** One channel carries all army traffic. Calls between squads carry 3.5 km. Nearby squads and a patrol can respond to a rough place, but headquarters only gets it if a patrol completes a relay. Standard reports and orders go through communications masts. Destroying a mast leaves a blind spot. A fallen soldier's radio keeps the channel it had at death. A stolen vehicle set keeps the channel it had at theft. After a change, take a fresh radio from a body, military vehicle or dealer. A yellow [NEW CHANNEL] label marks a useful set during looting. The army warns twice without revealing the replacement frequency. Speaker mode lets nearby teammates and guards within 12 m hear the set.
 
 **What a district learns.** Each part of the island, 3 km wide, adapts to what is reported from it, and only to that. It keeps eight kinds of trouble apart: robbery and violence by people who look harmless, false papers, silent attacks and false radio calls, fights and robberies with body armour or a helmet, fuel, bribes, jailhouses, and smuggling. Each has a level from 0 to 2, rises by one with a report, and falls by one after 20 minutes without another. Reports within two minutes count as one incident. So false papers make them ask for numbers, and not search people. What nobody reports changes nothing.
 
@@ -166,7 +167,7 @@ A smuggler owes you a passage after a favour. At trust 3 a cell you worked for o
 
 An intercept jet can replace the search helicopter on a repeat aircraft report. The pilot sweeps ahead of the reported heading. Losing the jet rules out a replacement for 30 minutes.
 
-**Pursuit.** The second report of a vehicle brings wire across a road ahead, the third one cars that ram, and an armed vehicle soldiers with launchers. Each has a limit for each quarter of the map and a pause of 7 to 10 minutes.
+**Pursuit.** Once a patrol has been outpaced or lost, the second report of a vehicle can put wire across its route. The third can bring a pursuit car. Armed and armoured vehicles can meet a launcher team. The driver aims ahead only while seeing the reported car. Losing sight leaves the last observed route. Wire and launcher teams have regional limits. Aircraft and pursuit cars have island-wide limits. Failed deployments release their reservations.
 
 **False calls.** A living post protests. Fresh eyewitness reports contradict false sightings and clearances. Control can demand a code word, and each name allows two calls per channel across the whole team. Control answers only over the radio. In a blind spot you hear nothing. A single mast gives a bearing within 40 degrees, and two or more narrow it to 22 degrees.
 
@@ -192,15 +193,15 @@ Both versions match squad size to the team by default. co10 keeps everything els
 
 | | co10 | 2 players | 10 players |
 |---|---|---|---|
-| Roaming squads | 15 | 6 | 12 |
-| Military vehicles on the roads | 3 | 2 | 4 |
+| Roaming squads on Altis | 15 | 15 | 15 |
+| Military vehicles on the roads | 3 | 3 | 5 |
 | Squads hunting at once | No fixed limit | 3 | 7 |
 | Places the enemy keeps track of | No limit | 3 | 5 |
 | Support at once | No limit | 1 | 3 |
-| Break after a fight without new roaming squads | None | 4 minutes | 1 minute |
-| Before armour roams, unless somebody carries a launcher | No wait | 20 minutes | 10 minutes |
+| Break after a fight without new roaming squads on Altis | None | None | None |
+| Before armour roams on Altis | No wait | No wait | No wait |
 
-Villages hold at most two squads, where co10 adds more the larger the village is.
+On Altis, roaming patrols normally spawn 800 to 1,500 metres away. Villages follow the lobby density and their area. Communications centres have six squads, ammunition depots four, motor pools five and roadblocks two. Below 30 server FPS the scheduler spaces new patrols at least 15 seconds apart in each pool once two groups are out, and newly visited villages start with at most two squads. Other maps keep the smaller patrol budgets and early armour grace period.
 
 ## RHS
 
