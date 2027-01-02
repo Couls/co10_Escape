@@ -5,10 +5,16 @@ params ["_headquarters", "_type", "_vehicleType", "_contact", ["_side", sideUnkn
 if (_side == sideUnknown) then {
 	_side = (_headquarters get "sides") # 0;
 };
-private _road = call A3E_fnc_FindSpawnRoad;
+// Escape Duo: dispatch on a through road near the report, even if the players have since split up.
+if (EOT_isActive && {[_headquarters, _type, _contact] call EOT_fnc_divertTraffic}) exitWith {true};
+private _road = if (EOT_isActive) then {
+	[_contact get "position"] call EOT_fnc_dispatchRoad
+} else {
+	[] call A3E_fnc_FindSpawnRoad
+};
 if (isNull _road) exitWith {false};
 
-([getPosATL _road, random 360, _vehicleType, _side] call BIS_fnc_spawnVehicle) params ["_vehicle", "_crew", "_crewGroup"];
+([getPosATL _road, _road getDir (_contact get "position"), _vehicleType, _side] call BIS_fnc_spawnVehicle) params ["_vehicle", "_crew", "_crewGroup"];
 [_vehicle] call A3E_fnc_onVehicleSpawn;
 {
 	[_x] call A3E_fnc_onEnemySoldierSpawn;

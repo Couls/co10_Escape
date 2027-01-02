@@ -9,6 +9,8 @@ EOT_fnc_createDrawer = {
 	EOT_task = [];
 	EOT_taskAction = -1;
 	EOT_hubLights = createHashMap;
+	EOT_serviceTarget = objNull;
+	EOT_seenPrompts = [];
 };
 
 // --- What is there to deal with ---
@@ -17,13 +19,36 @@ EOT_fnc_serviceLabel = {
 	if (time > (missionNamespace getVariable ["EOT_serviceCheckedAt", -1]) + 0.5) then {
 		EOT_serviceCheckedAt = time;
 		EOT_foundService = "";
+		EOT_serviceTarget = objNull;
 		if (isNull objectParent player) then {
-			private _objects = nearestObjects [player, [], EOT_serviceReach];
-			private _index = _objects findIf {
-				(_x getVariable ["EOT_service", ""]) != "" || {(typeOf _x) in EOT_pumpTypes}
+			private _objects = (nearestObjects [player, [], EOT_serviceReach]) select {
+				((_x getVariable ["EOT_service", ""]) != "" || {(typeOf _x) in EOT_pumpTypes})
+				&& {!(_x isKindOf "CAManBase") || {alive _x && {lifeState _x != "INCAPACITATED"}}}
 			};
-			if (_index >= 0) then {
-				EOT_foundService = (_objects # _index) getVariable ["EOT_service", "Fuel pump"];
+			if (_objects isNotEqualTo []) then {
+				private _index = _objects findIf {(_x getVariable ["EOT_service", ""]) != "Fuel can"};
+				EOT_serviceTarget = _objects # (_index max 0);
+				if (cursorObject in _objects) then {
+					EOT_serviceTarget = cursorObject;
+				};
+				EOT_foundService = EOT_serviceTarget getVariable ["EOT_service", "Fuel pump"];
+				if (!isNil "EOT_dealAction" && {EOT_foundService != (missionNamespace getVariable ["EOT_dealTitle", ""])}) then {
+					EOT_dealTitle = EOT_foundService;
+					player setUserActionText [EOT_dealAction, format ["<t color='#e0b050'>%1</t>   Ctrl+E", EOT_dealTitle]];
+				};
+				private _prompt = switch (EOT_foundService) do {
+					case "Shop directions": {"Ctrl+E on the sign for directions to the counter and bus stop."};
+					case "Shop counter";
+					case "Owner";
+					case "Goods": {"Ctrl+E to open the shop and look for work."};
+					case "Bus timetable": {"Ctrl+E for the timetable. Wait here and pay at the bus."};
+					case "Bus": {"Ctrl+E at the bus to choose a stop and pay."};
+					default {""};
+				};
+				if (_prompt != "" && {!(_prompt in EOT_seenPrompts)} && {call EOT_fnc_isFree}) then {
+					EOT_seenPrompts pushBack _prompt;
+					[_prompt] call EOT_fnc_inform;
+				};
 			};
 		};
 	};
@@ -72,9 +97,23 @@ EOT_fnc_showDrawer = {
 		call EOT_fnc_showDrawerInMenu;
 	};
 
+	private _wallet = _id == "CARRY";
+	(_display displayCtrl 7310) ctrlShow _wallet;
+	(_display displayCtrl 7312) ctrlShow _wallet;
+	(_display displayCtrl 7302) ctrlShow (!_wallet);
 	(_display displayCtrl 7301) ctrlSetText toUpperANSI _title;
-	private _text = (_lines apply {[_x] call EOT_fnc_escapeMarkup}) joinString "<br/>";
-	(_display displayCtrl 7302) ctrlSetStructuredText parseText _text;
+	(_display displayCtrl 7304) ctrlSetText (["DO IT", "SELECT"] select _wallet);
+	if (_wallet) then {
+		(_display displayCtrl 7311) ctrlSetText (_lines param [0, ""]);
+		private _text = ((_lines select [1]) apply {[_x] call EOT_fnc_escapeMarkup}) joinString "<br/>";
+		private _details = _display displayCtrl 7313;
+		_details ctrlSetStructuredText parseText format ["<t color='#322716'>%1</t>", _text];
+		_details ctrlSetPositionH ((ctrlTextHeight _details) max ((ctrlPosition (_display displayCtrl 7312)) # 3));
+		_details ctrlCommit 0;
+	} else {
+		private _text = (_lines apply {[_x] call EOT_fnc_escapeMarkup}) joinString "<br/>";
+		(_display displayCtrl 7302) ctrlSetStructuredText parseText _text;
+	};
 	private _list = _display displayCtrl 7303;
 	lbClear _list;
 	{

@@ -26,6 +26,8 @@ Compared with co10's `master` at commit `f006a4c` (21 December 2026). "co10" bel
 
 The way through co10's mission still works: break out of the prison, find a map, call for pickup from a communications centre, reach the landing zone and throw smoke. Ammo depots, motor pools, mortar sites, crash sites, roadblocks, patrol boats, intel, traps, civilians, weather and local statistics are all still there.
 
+On Altis the server checks all teams together every five seconds to wake nearby garrisons. Up to 15 roadblocks favour through roads 1.5 to 2 km away and at least 1.5 km apart. Military traffic favours a light patrol car and an armoured vehicle before drawing other vehicles from the loaded armies' usual lists. The main airfield has an APC and, at normal or high enemy frequency, a tank.
+
 ## How the enemy finds you
 
 | | co10 Escape | Escape Duo |
@@ -57,7 +59,7 @@ No squad or aircraft is given your real position. In co10, the leaflet drone and
 | Drone | First after 5 to 35 minutes | Medium alert |
 | Truck of soldiers | First after 10 to 40 minutes, then again after up to 45 | Medium alert |
 | Armoured vehicle | First after 20 to 80 minutes | High alert |
-| Search helicopter | Flies whenever there is a report to search, with breaks to refuel | High alert |
+| Search helicopter | Orbits at home between assignments and refuels between searches | On Altis the commander can redirect the standing flight. A report of an aircraft can bring it immediately |
 | Attack helicopter | First after 45 to 75 minutes, whatever the team size | Highest alert only, never in the first 30 minutes. The host can limit or switch it off |
 | Leaflet drone | Follows a random player | Removed |
 | Civilian car with enemies inside | Drives around near you | Drives ordinary roads, or towards your last reported position |
@@ -65,7 +67,8 @@ No squad or aircraft is given your real position. In co10, the leaflet drone and
 
 In co10, most of these wait for a report once their time has come, and the airdrops don't even do that. In Escape Duo:
 
-- On Altis an unarmed patrol car with a few soldiers comes first. It goes wherever a squad calls out a contact that it can hear, even on its way home. All of them get out short of the place. They join a fight, or look around on foot for some minutes when there is none, and then go back to their car and leave together. Headquarters calls it about once a minute. When it stays silent for two calls, or has lost its car to fire or a thief, everything else in this table may come for 15 minutes. Until then nothing does.
+- On Altis a ground report normally goes to an unarmed car first. The commander checks military traffic and flights already on duty before calling fresh support. Groups on other orders, groups fighting, garrisons and vehicles with players aboard are unavailable. The traffic scheduler refills vacancies. Borrowed crews can resume a road patrol when a slot is free.
+- Two missed replies, a lost car or a later report at least 700 m away after 35 seconds can open a 15-minute escalation window. A reported boat or aircraft releases the road patrol immediately. HQ stops checking in with the released crew.
 - Each call for support goes over the radio and says what the witness saw: "Prison escapee wearing civilian clothes, with body armour and a weapon", "Escapee is driving a white pickup truck north". It also is in your radio log.
 - Only one comes at a time for two players, up to three for ten.
 - They search where the enemy thinks you are, follow new reports and leave when the trail is cold.
@@ -106,13 +109,15 @@ Altis only. Other maps in the repository play without it.
 | Taxi | 10, and 8 a kilometre | From a payphone that still has power. The closest towns and fuel stations, and ports you have heard of |
 | Bus | 4, and 1 a kilometre | Every 7 minutes at the stop of a town. The next six towns round the island |
 
+Ctrl+E at a shop board gives directions to the counter and bus shelter. Ground-floor shops and outdoor stalls display the meals left to buy. Use Ctrl+E at the shelter for the timetable, then at the stopped bus for fares. Buses use a base-game truck unless the host enables Laws of War vehicles and units.
+
 They drive the whole way. When a guard challenges a passenger, the driver halts and goes on after the check. A passenger who shows a weapon or is hunted is put out. Half of the drivers report a passenger the army is looking for, with the place where he got out. If a car is stuck it tries again, is put back onto the road a little further on, and in the end you get your money back.
 
 **Knocking civilians down.** From behind it always works. From the front, with bare hands, about three in ten get away. He sleeps for two to three minutes and then calls the police, without a description if he did not see you. A civilian within 40 m who sees it calls as well.
 
 **Traffic.** Up to 9 civilian cars drive around two players (14 around ten), where co10 has 4, and up to 3 military vehicles (5 with ten players). A third of the civilian cars (3 of 9) is kept for the road you are on, side roads and tracks included: about every two to three minutes one drives along it past you, from the front or from behind. It comes half as often more than 1.5 km from a village, and not at all when no road is within 200 m or during a fight close by. It appears at least 450 m away out of sight, or 900 m away in the open. Trucks and vans stay off tracks. Of the other civilian drivers, about two in three pick a goal beyond a player. Cars that have passed, or that come nowhere near anybody, are removed earlier than in co10, out of sight or from 1.2 km. This works on every map.
 
-**Radio.** The whole army speaks on one channel, so you hear everything once you have it. Calls from man to man carry 3.5 km. When one says where you are, whoever of their side hears it acts on that: the patrol car, one or two squads close by, and headquarters if a mast stands within range. They learn a rough place and nothing about what you look like. Reports and orders go through the masts at the communications centres, and blowing one up leaves a blind spot. A radio holds the channel that was in use when its owner died, and so does the set of an army vehicle from the moment you take it. After a change you hear nothing until you have a fresh one from a body, an army vehicle or a dealer, unless you caught the warning. There is no way to look for the new channel. When you open the inventory of a body or a pile, a radio with the channel that you lack is yellow and says [NEW CHANNEL]. The army changes its channel only for a reason, such as a captured radio, and warns twice before it does. A speaker lets teammates listen, and guards within 12 m as well.
+**Radio.** One channel carries all army traffic. Calls between squads carry 3.5 km. Nearby squads and a patrol can respond to a rough place, but headquarters only gets it if a patrol completes a relay. Standard reports and orders go through communications masts. Destroying a mast leaves a blind spot. A fallen soldier's radio keeps the channel it had at death. A stolen vehicle set keeps the channel it had at theft. After a change, take a fresh radio from a body, military vehicle or dealer. A yellow [NEW CHANNEL] label marks a useful set during looting. The army warns twice without revealing the replacement frequency. Speaker mode lets nearby teammates and guards within 12 m hear the set.
 
 **What a district learns.** Each part of the island, 3 km wide, adapts to what is reported from it, and only to that. It keeps eight kinds of trouble apart: robbery and violence by people who look harmless, false papers, silent attacks and false radio calls, fights and robberies with body armour or a helmet, fuel, bribes, jailhouses, and smuggling. Each has a level from 0 to 2, rises by one with a report, and falls by one after 20 minutes without another. Reports within two minutes count as one incident. So false papers make them ask for numbers, and not search people. What nobody reports changes nothing.
 
@@ -124,7 +129,7 @@ They drive the whole way. When a guard challenges a passenger, the driver halts 
 
 Headquarters says on the radio what has changed, and also when it is over. Extra soldiers only appear and disappear where nobody sees them. When their time is up and you are watching, they walk away first. Those who have fallen do not come back.
 
-**Calls in a fight.** They carry 3.5 km: contact, pinning, flanking with the direction they come from, smoke, falling back and regrouping, losses, losing you, and searching. Soldiers also call out what they see you do: going into a house, taking cover, running, getting into a vehicle, smoke, grenades, somebody going down. They count you: "Three of them are running, heading north!", "One of them is down, two left!", "They have split up: two north, one east!". A squad also says when somebody raises his hands. Only a soldier who sees it can call it. These calls tell you something, and those with a place in them tell their friends too.
+**Calls in a fight.** They carry 3.5 km. A squad normally leaves five seconds between calls. Urgent calls can interrupt. Soldiers need a fresh sighting to describe you running, entering a house or riding in a vehicle. They call the direction you travel, even when you aim another way. They announce pinning only when someone gets the order to fire. Calls about a place also tell their friends where to look.
 
 **Squads in a fight.** Besides pinning and flanking, a squad of four or more can:
 
@@ -146,17 +151,35 @@ What guards remember is clothes, armour, faces and vehicles, not you. A change o
 
 **Custody.** Arrest comes after a challenge, and an ID check can still get you out of it. A jailhouse within 150 m is walked to, with the guard behind you. For one farther away a vehicle comes. With a free teammate within a kilometre it drives the whole way, so that he can stop it, and otherwise the ride is cut short. Loosening the cuffs takes 24 seconds in which no guard looks, one for each notch of the circle. The notches stay when you stop, so you can leave the last one for the right moment. If teammates within 150 m start a fight, it goes five times as fast. A free teammate next to you cuts them off in two seconds.
 
+Stopping a transport leaves the captive cuffed and the unbooked gear beside the vehicle. A completed ambush report adds two armed vehicles on later transfers into the same district for up to 20 minutes. With no surviving caller, the overdue check uses the planned route. Jailhouse reports restrict tools and bring the evening lockup forward an hour.
+
+At handover the incoming guard checks the physical locker against its written inventory. The post log also lists booked names, flagged serials and open local alerts for that headquarters. Personal recognition stays with the outgoing guard.
+
 A prisoner is booked for 12 seconds and asked three questions. Good papers and no evidence get him out, and a lie against something they know keeps him in the cell. By day he goes into a fenced yard without cuffs, 15 m wide, with two to four other prisoners who walk about. A hole in the wire takes 30 seconds with bare hands and 10 with a tool. The guards have the key of the gate, and one who takes money opens it. Caught at the wire, he is warned once. If he leaves it unseen, nobody reports it. Guards change at dusk and dawn from a reserve of three, which does not grow back. The gear of a prisoner travels with him in the vehicle and only reaches the locker at the jailhouse.
 
 **Towns and fuel.** One town in each of the 43 districts of 3 km, and every fuel station. Each has one stock and one till for buying, robbing and working. Things appear at 350 m and people at 600 m, at 8 places at once and never more than 10. Fuel costs 2 euros a litre, and pumps of the map give none for free any more. A fuel can holds 20 litres and is a thing in the inventory, which can be dropped, handed over and found on a body. Arma lets a mission add no items, so it is the butane canister of the base game, and its rounds are the fuel. On the ground it stands as a fuel can. An empty one cannot be carried, only filled where it stands. Without power pumps are worked by hand, three times as slowly. Lamps and pumps go out with the generator, and phones last three more minutes. A call for help takes eight seconds on the phone and names the place and the clothes, never where you are.
 
-**Papers and ferries.** Guards ask for a number by radio when a card is borrowed or their district is on alert, and then they also search people. A known face is never helped by papers. Up to four ports sail: off the island every 45 to 60 minutes for a card, a pass and a ticket, and along the coast every 15 to 25 minutes.
+**Papers and ferries.** The wallet holds euros and documents. Guards check borrowed cards by radio and tighten checks after reports about papers. A known face is never helped by papers. Queues form at staffed roadblocks and ferry desks. Up to four ports serve off-island routes every 45 to 60 minutes and coastal hops every 15 to 25 minutes. Unused tickets roll over. The fare is collected at departure and refunded if the ferry is lost.
 
 **Contacts.** Four smugglers, three cells of the resistance and five dealers. Trust goes from -4 to 4 for each player. Dealers pay 50 percent for ordinary goods and 40 for those of the army, a fifth less when they are nervous, and nothing for army goods while the district is on alert. One guard in five takes money, never in front of another one within 12 m.
 
-**Pursuit.** The second report of a vehicle brings wire across a road ahead, the third one cars that ram, and an armed vehicle soldiers with launchers. Each has a limit for each quarter of the map and a pause of 7 to 10 minutes.
+Inspectors sell their own active callsign and the next scheduled patrol check-in. The cash stays on the guard. Reports about corruption bring another guard to inspection points and can put him in charge. An exposed dealer's successor can move towns. Back-room goods depend on local power and the shop's finite stock.
 
-**False calls.** They are judged by what the enemy knows, never by chance: a living post protests, somebody who sees you contradicts, an unknown name or a third call under the same one is asked for the code word. What they make of it you only hear on that net, and in a blind spot you hear nothing. Masts give a direction that is 22 to 40 degrees off.
+A smuggler owes you a passage after a favour. At trust 3 a cell you worked for or rescued can arrange an allied pickup. A report of seized courier papers tightens local checks and sends soldiers to sweep the shore. Only a current codebook or radio can compromise the army channel.
+
+An intercept jet can replace the search helicopter on a repeat aircraft report. The pilot sweeps ahead of the reported heading. Losing the jet rules out a replacement for 30 minutes.
+
+An aircraft or boat report authorises pursuit of that vehicle only. A road patrol needs a later report showing it has fallen behind before the commander upgrades a ground chase. Each sector can field one anti-tank team. Losing the whole team buys 30 minutes without a replacement. A pursuit car breaks off if its crew sees that the driver is down.
+
+**Pursuit.** Once a patrol has been outpaced or lost, the second report of a vehicle can put wire across its route. The third can bring a pursuit car. Armed and armoured vehicles can meet a launcher team. The driver aims ahead only while seeing the reported car. Losing sight leaves the last observed route. Wire and launcher teams have regional limits. Aircraft and pursuit cars have island-wide limits. Failed deployments release their reservations.
+
+**False calls.** A living post protests. Fresh eyewitness reports contradict false sightings and clearances. Control can demand a code word, and each name allows two calls per channel across the whole team. Control answers only over the radio. In a blind spot you hear nothing. A single mast gives a bearing within 40 degrees, and two or more narrow it to 22 degrees.
+
+**Concealment.** Guards look for a gun in your hands. Putting it away with 0 or storing it in your inventory conceals it. Pat-downs find stowed long guns but miss hidden pistols. The inspector checks high and low while the player can move or draw. Ferry inspections, checkpoint searches and searches before yard time share these rules.
+
+**Shops after a robbery.** For 90 seconds the shelves are open for looting. A meal, a lead over dinner, paid work and personal favours require a willing owner.
+
+**Deliveries.** A parcel can travel in your pocket or in a vehicle. Arrest puts only carried parcels in evidence. The delivery deadline still runs while you are inside.
 
 **RHS and ACE.** Dealers sell, and pursuers drive, what the lists of the loaded version contain. ACE Refuel has a hose at every pump of the map that never runs dry, so those are closed for ACE as well. ACE would kill soldiers who are knocked out, because this mission lets no wounded ones lie around, so it is allowed for that one soldier only. Shops sell ACE's bandages and water when ACE is loaded, and the actions are also in ACE's self-interaction menu.
 
@@ -178,15 +201,15 @@ Both versions match squad size to the team by default. co10 keeps everything els
 
 | | co10 | 2 players | 10 players |
 |---|---|---|---|
-| Roaming squads | 15 | 6 | 12 |
-| Military vehicles on the roads | 3 | 2 | 4 |
+| Roaming squads on Altis | 15 | 15 | 15 |
+| Military vehicles on the roads | 3 | 3 | 5 |
 | Squads hunting at once | No fixed limit | 3 | 7 |
 | Places the enemy keeps track of | No limit | 3 | 5 |
 | Support at once | No limit | 1 | 3 |
-| Break after a fight without new roaming squads | None | 4 minutes | 1 minute |
-| Before armour roams, unless somebody carries a launcher | No wait | 20 minutes | 10 minutes |
+| Break after a fight without new roaming squads on Altis | None | None | None |
+| Before armour roams on Altis | No wait | No wait | No wait |
 
-Villages hold at most two squads, where co10 adds more the larger the village is.
+On Altis, roaming patrols normally spawn 800 to 1,500 metres away. Villages follow the lobby density and their area. Communications centres have six squads, ammunition depots four, motor pools five and roadblocks two. Below 30 server FPS the scheduler spaces new patrols at least 15 seconds apart in each pool once two groups are out, and newly visited villages start with at most two squads. Other maps keep the smaller patrol budgets and early armour grace period.
 
 ## RHS
 
@@ -227,7 +250,7 @@ Villages hold at most two squads, where co10 adds more the larger the village is
 
 - Towns, fuel, papers, ferries, contacts, pursuit, the yard and false radio calls are new and have only been checked by reading the code and running their rules outside the game. Nobody has played them yet, with or without RHS and ACE.
 - Whether fuel cans behave in the inventory as they should, and what ACE makes of them, has only been worked out from the reference. ACE's repacking may add up to a litre when it is broken off half way.
-- Terminals of the communications centres do not depend on a generator yet. The dealers' lists, the ACE parts and the ground for shops in steep villages need a look in the game first.
+- A communications centre uses a generator wherever a safe pad exists. The terminal has three minutes of backup when charged. The mast still relays radio calls during a blackout. The dealers' lists, the ACE parts and the ground for shops in steep villages need a look in the game first.
 - The earlier parts of Escape 2.0 have run on a dedicated server, with and without LAMBS, where 39 of 41 checks passed. The other two need a headless client, which didn't connect. The checks with a human player, alone and in a team, are not complete.
 - Only the two Altis missions are built and tested. Files for other maps and mods are still in the repository, but haven't been played with the new code.
 - As of 1 January 2027, a hosted game has been tested with one real player and the normal mode. The war-torn mode has only been tested automatically, and a game with two real players hasn't been tested.

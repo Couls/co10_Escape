@@ -74,11 +74,6 @@ EOT_combatCalls = createHashMapFromArray [
 		["One of them is in the house, %1 of us!", "One went inside, %1! Watch the windows!"],
 		["%3 of them are taking cover in the house, %1 of us!", "%3 in the building, %1! Watch the windows!"]
 	]],
-	["IN_COVER", [1,
-		["He's behind cover. I have no shot!", "He's keeping his head down."],
-		["One is behind cover, %1. No shot!", "One of them keeps his head down, %1."],
-		["%3 of them are behind cover, %1. No shot!", "They're keeping their heads down, %1."]
-	]],
 	["RUNNING", [2,
 		["He's running, heading %1!", "He's on the move, going %1!"],
 		["One of them is running, heading %1!", "One breaks away, going %1!"],
@@ -175,7 +170,7 @@ EOT_fnc_callSignOf = {
 /* Players whom the squad has seen or been shot at by just now, each with the place where: [[player, place], ...].
    Players who have surrendered, are down or pass for civilians are no targets and do not count. */
 EOT_fnc_seenPlayers = {
-	params ["_group"];
+	params ["_group", ["_visualOnly", false]];
 	private _observers = ([_group] call DUO_fnc_ableSoldiers) select [0, 6];
 	private _seen = [];
 	{
@@ -184,13 +179,13 @@ EOT_fnc_seenPlayers = {
 		private _place = [];
 		{
 			(_x targetKnowledge vehicle _player) params ["", "", "_lastSeen", "_lastThreatened", "", "", "_position"];
-			private _noticedAt = _lastSeen max _lastThreatened;
+			private _noticedAt = [_lastSeen max _lastThreatened, _lastSeen] select _visualOnly;
 			if (_noticedAt > _latest) then {
 				_latest = _noticedAt;
 				_place = ASLToAGL _position;
 			};
 		} forEach _observers;
-		if (_latest > 0 && {(time - _latest) < EOT_callMemory}) then {
+		if (_latest > 0 && {(time - _latest) < ([EOT_callMemory, EOT_callSightAge] select _visualOnly)}) then {
 			_seen pushBack [_player, _place];
 		};
 	} forEach ((call A3E_fnc_GetPlayers) select {!captive _x});
@@ -209,7 +204,7 @@ EOT_fnc_callOut = {
 	};
 	// Reports to headquarters always find room
 	private _isNetFull = count (EOT_radio get "transmitting") >= EOT_maxTransmitting / 2;
-	if (!alive _speaker || {isPlayer _speaker} || {_isNetFull}) exitWith {};
+	if (!alive _speaker || {lifeState _speaker == "INCAPACITATED"} || {isPlayer _speaker} || {_isNetFull}) exitWith {};
 
 	(EOT_combatCalls get _event) params ["_priority", "_forOne", ["_forOneOfMany", []], ["_forMany", []]];
 	private _lastCalls = _group getVariable "EOT_lastCalls";
@@ -222,16 +217,19 @@ EOT_fnc_callOut = {
 	// With several enemies the same thing happens more often, each time to somebody else
 	private _repeatTime = [EOT_callRepeatTime, EOT_callRepeatTimeMany] select (_count > 0 && {_known > 1});
 	private _answer = [_sinceSameCall, time - _lastTime, _priority, _lastPriority, _repeatTime] call EOT_fnc_mayCallOut;
-	if (_answer == "WAIT" && {!(_group getVariable ["EOT_isCallWaiting", false])}) exitWith {
+	// A fleeting sight or a grenade warning is useless by the end of the pause.
+	if (_answer == "WAIT" && {_event in ["FLANK", "CLEARING", "BOUND", "CHECK_HOUSE"]} && {!(_group getVariable ["EOT_isCallWaiting", false])}) exitWith {
 		// A squad often sees the enemy and sends out its flankers in the same moment. Both are worth a call
 		_group setVariable ["EOT_isCallWaiting", true];
-		[_lastTime + EOT_callPause - time, _this] spawn {
-			params ["_delay", "_call"];
+		[_lastTime + EOT_callPause - time, _this, [_group, EOT_callPause + 1] call EOT_fnc_tacticTicket] spawn {
+			params ["_delay", "_call", "_ticket"];
 			_call params ["_group"];
 			sleep _delay;
 			if (!isNull _group) then {
 				_group setVariable ["EOT_isCallWaiting", false];
-				_call call EOT_fnc_callOut;
+				if !([_group, _ticket] call EOT_fnc_isTacticOver) then {
+					_call call EOT_fnc_callOut;
+				};
 			};
 		};
 	};
@@ -347,27 +345,32 @@ EOT_fnc_callOutLoss = {
 EOT_fnc_callOutEnemy = {
 	params ["_group", "_ableSoldiers"];
 	if (!EOT_isActive) exitWith {};
-	private _seen = [_group] call EOT_fnc_seenPlayers;
+	private _seen = [_group, true] call EOT_fnc_seenPlayers;
 	if (_seen isEqualTo []) exitWith {};
 	private _leader = leader _group;
-	private _spread = [_seen apply {_leader getDir (_x # 1)}] call EOT_fnc_describeSpread;
-	if (_spread != "") then {
-		[_group, "SPLIT", _spread] call EOT_fnc_callOut;
-	};
-
+	private _bearings = [];
 	private _deeds = createHashMap;
 	{
 		_x params ["_player", "_place"];
 		// Somebody who is not where he was seen does things that the squad knows nothing about
 		if ((_player distance2D _place) < 15) then {
 			([_player, _ableSoldiers] call EOT_fnc_deedOf) params ["_event", "_direction", "_spotter"];
+			if (!isNull _spotter) then {
+				_bearings pushBack (_leader getDir _place);
+			};
 			if (_event != "") then {
-				private _deed = _deeds getOrDefault [_event + _direction, [0, _event, _direction, _spotter], true];
+				private _deed = _deeds getOrDefault [_event + _direction, [0, _event, _direction, _spotter, _place], true];
 				_deed set [0, (_deed # 0) + 1];
 			};
 		};
 	} forEach _seen;
 
+	if (count _bearings > 1) then {
+		private _spread = [_bearings] call EOT_fnc_describeSpread;
+		if (_spread != "") then {
+			[_group, "SPLIT", _spread] call EOT_fnc_callOut;
+		};
+	};
 	private _lastCalls = _group getVariable ["EOT_lastCalls", createHashMap];
 	private _repeatTime = [EOT_callRepeatTime, EOT_callRepeatTimeMany] select (count _seen > 1);
 	private _news = (values _deeds) select {
@@ -375,8 +378,26 @@ EOT_fnc_callOutEnemy = {
 	};
 	if (_news isEqualTo []) exitWith {};
 	_news = [_news, [], {((EOT_combatCalls get (_x # 1)) # 0) * 100 + (_x # 0)}, "DESCEND"] call BIS_fnc_sortBy;
-	(_news # 0) params ["_count", "_event", "_direction", "_spotter"];
-	[_group, _event, _direction, _spotter, _count, count _seen] call EOT_fnc_callOut;
+	(_news # 0) params ["_count", "_event", "_direction", "_spotter", "_place"];
+	[_group, _event, _direction, _spotter, _count, count _bearings, _place] call EOT_fnc_callOut;
+};
+
+EOT_fnc_observedDeed = {
+	params ["_visible", "_inVehicle", "_inHouse", "_velocity", "_bearing"];
+	if (!_visible) exitWith {
+		["", ""]
+	};
+	_velocity params ["_east", "_north"];
+	private _event = switch (true) do {
+		case (_inVehicle): {"IN_VEHICLE"};
+		case (_inHouse): {"IN_HOUSE"};
+		case ((_east * _east + _north * _north) > (12 / 3.6)^2): {
+			_bearing = (360 + (_east atan2 _north)) mod 360;
+			"RUNNING"
+		};
+		default {""};
+	};
+	[_event, [_bearing] call EOT_fnc_directionName]
 };
 
 // What one player is doing: [event or "", direction, who sees it]
@@ -385,16 +406,12 @@ EOT_fnc_deedOf = {
 	private _spotters = _ableSoldiers select {
 		[_x, _player] call EOT_fnc_hasSightline
 	};
-	private _spotter = _spotters param [0, _ableSoldiers # 0];
-	private _event = switch (true) do {
-		case (!isNull objectParent _player): {"IN_VEHICLE"};
-		case ([_player] call EOT_fnc_isInHouse): {"IN_HOUSE"};
-		case (_spotters isEqualTo []): {"IN_COVER"};
-		case (speed _player > 12): {"RUNNING"};
-		default {""};
+	private _spotter = _spotters param [0, objNull];
+	if (isNull _spotter) exitWith {
+		["", "", objNull]
 	};
-	private _direction = [_spotter getDir _player, getDir _player] select (_event == "RUNNING");
-	[_event, [_direction] call EOT_fnc_directionName, _spotter]
+	private _deed = [true, !isNull objectParent _player, [_player] call EOT_fnc_isInHouse, velocity _player, _spotter getDir _player] call EOT_fnc_observedDeed;
+	_deed + [_spotter]
 };
 
 /* The squad has nobody to fight any more. Somebody who stands there with raised hands or in cuffs is not lost,

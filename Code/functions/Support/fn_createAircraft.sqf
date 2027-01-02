@@ -1,8 +1,10 @@
 /* Creates a crewed aircraft in the air, away from the players: [aircraft, group].
    Its crew fights for one of the given sides. */
-params ["_aircraftType", ["_sides", DUO_enemySides]];
-
-private _startPosition = call DUO_fnc_findAircraftBase;
+// Escape Duo: an intercept can use a clear approach to a reported flight path.
+params ["_aircraftType", ["_sides", DUO_enemySides], ["_startPosition", []]];
+if (_startPosition isEqualTo []) then {
+	_startPosition = call DUO_fnc_findAircraftBase;
+};
 private _aircraft = createVehicle [_aircraftType, _startPosition vectorAdd [0, 0, 150], [], 0, "FLY"];
 private _group = createVehicleCrew _aircraft;
 if !(side _group in _sides) then {

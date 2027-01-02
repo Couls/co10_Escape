@@ -115,7 +115,8 @@ diag_log format ["[PatrolBoats] Initializing %1 patrol zones", count a3e_patrolB
 
                 _boat = createVehicle [_boatClass, _spawnPos, [], 0, "NONE"];
                 _boat setDir (random 360);
-                _boat setPosASL _spawnPos;
+                // Escape Duo: findSafePos often returns only easting and northing.
+                _boat setPosASL [_spawnPos # 0, _spawnPos # 1, 0];
 
                 clearItemCargoGlobal _boat;
                 clearWeaponCargoGlobal _boat;

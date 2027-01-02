@@ -8,6 +8,34 @@ EOT_fnc_mayUseYard = {
 	_isDay && {!_isAlert} && {!_isStrict}
 };
 
+EOT_fnc_yardHours = {
+	params ["_level", "_now", "_sunset"];
+	_level == 0 || {_level == 1 && {_now < _sunset - EOT_yardEarlyClose}}
+};
+
+EOT_fnc_hasYardTool = {
+	params ["_level", "_willing"];
+	_level == 0 && {_willing}
+};
+
+EOT_fnc_yardOpen = {
+	params ["_jail", "_custody"];
+	private _position = _jail get "position";
+	private _side = _custody getOrDefault ["arrestingSide", A3E_VAR_Side_Ind];
+	private _level = ["jailhouse", _position, _side] call EOT_fnc_adaptationLevel;
+	private _sunset = (date call BIS_fnc_sunriseSunsetTime) # 1;
+	[_level, dayTime, _sunset] call EOT_fnc_yardHours
+	&& {[[] call EOT_fnc_isDaylight, [_position, "jailhouse", _side] call EOT_fnc_isPostAlert, _custody getOrDefault ["isStrict", false]] call EOT_fnc_mayUseYard}
+};
+
+EOT_fnc_canQuestion = {
+	params ["_player", "_custody"];
+	private _jail = _custody get "jail";
+	!(_jail getOrDefault ["handingOver", false])
+	&& {[_custody get "guard", _player] call EOT_fnc_isGuardPresent}
+	&& {!([_player] call EOT_fnc_isFightNear)}
+};
+
 // Lying only matters when they know better
 EOT_fnc_judgeStory = {
 	params ["_answer", "_hasFact"];
@@ -26,7 +54,9 @@ EOT_fnc_layFence = {
 		["WIRE", _half, _half, -_quarter, 90],
 		["WIRE", _half, _quarter, -_half, 180],
 		["WIRE", _half, -_quarter, -_half, 180],
-		["SHORT", 5, -_half, 2.5 - _half, 270],
+		["WIRE", _half, -_half, -_quarter, 270],
+		// The stock gate has an open centre in GEOM even with both door actions disabled.
+		["LEAF", _half, 0.35 - _half, _quarter, 270],
 		["GATE", 10, -_half, 2.5, 270]
 	]
 };
@@ -50,10 +80,21 @@ EOT_fnc_updateStay = {
 		false
 	};
 	private _guard = _custody get "guard";
-	private _isWatched = [_guard, _player] call EOT_fnc_isGuardPresent && {!([_player] call EOT_fnc_isFightNear)};
+	private _isWatched = [_player, _custody] call EOT_fnc_canQuestion;
 	// Without a guard who looks at him the booking and the questions wait
 	if (!_isWatched) exitWith {
+		_custody deleteAt "yardSearchAt";
+		if !("pausedAt" in _custody) then {
+			_custody set ["pausedAt", time];
+		};
 		false
+	};
+	if ("pausedAt" in _custody) then {
+		private _duration = time - (_custody deleteAt "pausedAt");
+		if ((_custody getOrDefault ["beat", 0]) in [1, 2, 3]) then {
+			_custody set ["beatUntil", (_custody get "beatUntil") + _duration];
+			[_player, [_player, "QUESTIONS"] call EOT_fnc_personalService] call EOT_fnc_sendView;
+		};
 	};
 	private _booked = _custody getOrDefault ["booked", 0];
 	if (_booked < EOT_bookingTime) exitWith {
@@ -74,8 +115,34 @@ EOT_fnc_updateStay = {
 		true
 	};
 	private _jail = _custody get "jail";
-	private _mayGoOut = [[] call EOT_fnc_isDaylight, [_jail get "position", "jailhouse"] call EOT_fnc_isPostAlert, _custody getOrDefault ["isStrict", false]] call EOT_fnc_mayUseYard;
+	private _mayGoOut = [_jail, _custody] call EOT_fnc_yardOpen;
 	if (_mayGoOut && {([_jail] call EOT_fnc_yardOf) isNotEqualTo []}) exitWith {
+		private _side = _custody getOrDefault ["arrestingSide", A3E_VAR_Side_Ind];
+		private _search = (["jailhouse", _jail get "position", _side] call EOT_fnc_adaptationLevel) > 0;
+		if (_search && {(_guard distance _player) > EOT_patDownReach}) exitWith {
+			if !(_custody getOrDefault ["askedToApproach", false]) then {
+				_custody set ["askedToApproach", true];
+				[_player, _guard, "Come within arm's reach for a search before yard time."] call EOT_fnc_sayToPlayer;
+			};
+			_custody deleteAt "yardSearchAt";
+			false
+		};
+		if (_search && {!("yardSearchAt" in _custody)}) exitWith {
+			_custody deleteAt "askedToApproach";
+			[_player, _guard, "Hold still. A quick search before yard time."] call EOT_fnc_sayToPlayer;
+			_custody set ["yardSearchAt", time];
+			[_player, _guard, _custody, "YARD"] call EOT_fnc_animatePatDown;
+			true
+		};
+		if (_search && {time < (_custody get "yardSearchAt") + EOT_patDownTime}) exitWith {
+			true
+		};
+		_custody deleteAt "yardSearchAt";
+		if (_search && {([_player] call EOT_fnc_findContraband) isNotEqualTo []}) exitWith {
+			_custody set ["isStrict", true];
+			[_player, _guard, "Where did you get that? Back inside."] call EOT_fnc_sayToPlayer;
+			true
+		};
 		[_player, _custody] call EOT_fnc_goToYard;
 		true
 	};
@@ -121,6 +188,7 @@ EOT_fnc_viewQuestions = {
 EOT_fnc_useQuestions = {
 	params ["_player", "", "_row"];
 	private _custody = ([_player] call EOT_fnc_playerState) get "custody";
+	if !([_player, _custody] call EOT_fnc_canQuestion) exitWith {};
 	[_player, _custody, _row] call EOT_fnc_answerQuestion;
 };
 
@@ -258,7 +326,8 @@ EOT_fnc_raiseFence = {
 	private _pieces = [];
 	{
 		_x params ["_what", "", "_right", "_ahead", "_direction"];
-		private _type = [EOT_fenceTypes get _what] call EOT_fnc_pickClass;
+		private _kind = [_what, "WIRE"] select (_what == "LEAF");
+		private _type = [EOT_fenceTypes get _kind] call EOT_fnc_pickClass;
 		if (_type == "") then {
 			continue;
 		};
@@ -271,8 +340,12 @@ EOT_fnc_raiseFence = {
 		_piece setDir (_yardDirection + _direction);
 		_piece setPosATL _position;
 		_piece setVectorUp (surfaceNormal _position);
-		private _label = ["Fence", "Gate"] select (_what == "GATE");
-		[_piece, "WIRE", _label, createHashMapFromArray [["jail", _jail], ["isGate", _what == "GATE"]]] call EOT_fnc_addService;
+		private _isGate = _what in ["GATE", "LEAF"];
+		private _label = ["Fence", "Gate"] select _isGate;
+		[_piece, "WIRE", _label, createHashMapFromArray [["jail", _jail], ["isGate", _isGate]]] call EOT_fnc_addService;
+		if (_what == "LEAF") then {
+			_jail set ["gateLeaf", _piece];
+		};
 		if (_what == "GATE") then {
 			_jail set ["gate", _piece];
 			_jail set ["isGateOpen", false];
@@ -305,6 +378,11 @@ EOT_fnc_openGate = {
 	private _gate = _jail getOrDefault ["gate", objNull];
 	if (isNull _gate) exitWith {};
 	_jail set ["isGateOpen", true];
+	private _leaf = _jail getOrDefault ["gateLeaf", objNull];
+	if (!isNull _leaf) then {
+		[_leaf] call EOT_fnc_removePiece;
+		_jail deleteAt "gateLeaf";
+	};
 	[_gate, false] call EOT_fnc_lockGate;
 	private _doors = (animationNames _gate) select {
 		"door" in toLowerANSI _x && {"rot" in toLowerANSI _x || {"move" in toLowerANSI _x}}
@@ -445,7 +523,7 @@ EOT_fnc_updateYard = {
 		[_player, _custody, _isArmed] call EOT_fnc_leaveYard;
 	};
 	[_player, _custody] call EOT_fnc_watchWork;
-	private _isStillAllowed = [[] call EOT_fnc_isDaylight, [_jail get "position", "jailhouse"] call EOT_fnc_isPostAlert, _custody getOrDefault ["isStrict", false]] call EOT_fnc_mayUseYard;
+	private _isStillAllowed = [_jail, _custody] call EOT_fnc_yardOpen;
 	private _hasGuard = [_custody get "guard", _player] call EOT_fnc_isGuardPresent;
 	if (!_isStillAllowed && _hasGuard) then {
 		[_player, _custody] call EOT_fnc_goToCell;
@@ -572,7 +650,7 @@ EOT_fnc_viewInmate = {
 		["NEWS", "What do people say outside?", ["", "he has told you"] select _hasTalked, !_hasTalked],
 		["ENLIST", "Run with me when I go", ["", "he is in"] select _isEnlisted, !_isEnlisted],
 		["DISTRACT", "Keep the guard busy for a moment", "", (_service get "temper") != "OPPORTUNIST"],
-		["TOOL", "Do you have something heavy?", "", _isInside && {(_service get "temper") == "WILLING"}],
+		["TOOL", "Do you have something heavy?", "", _isInside && {[["jailhouse", (_service get "jail") get "position"] call EOT_fnc_adaptationLevel, (_service get "temper") == "WILLING"] call EOT_fnc_hasYardTool}],
 		["BRIBE", "Who of them takes money?", "", _isInside && {(_service get "temper") != "INFORMANT"}]
 	];
 	[_service get "name", [_line], _rows]

@@ -5,9 +5,10 @@ private _zone = A3E_Zones select _zoneIndex;
 private _marker = _zone get "marker";
 private _side = _zone getOrDefault ["side", A3E_VAR_Side_Ind];
 private _squadCounts = createHashMapFromArray [
-	["COMCENTER", 4],
-	["AMMODEPOT", 3],
-	["MOTORPOOL", 3],
+	// Escape Duo: use co10's regular garrisons on Altis.
+	["COMCENTER", [4, 6] select EOT_isActive],
+	["AMMODEPOT", [3, 4] select EOT_isActive],
+	["MOTORPOOL", [3, 5] select EOT_isActive],
 	["MORTAR", 2],
 	["ROADBLOCK", 2],
 	["AIRFIELD", 4],
@@ -25,8 +26,18 @@ for "_squadNumber" from 1 to _squadCount do {
 	_groups pushBack _squad;
 	// Half of them start inside a building
 	[_squad, "GUARD", _marker, 50] call A3E_fnc_followRoutine;
+	// Escape Duo: spread an entire post's first visit over several server frames.
+	if (EOT_isActive && {canSuspend}) then {
+		uiSleep 0.001;
+	};
 };
 if ((_zone get "type") == "COMCENTER") then {
 	_groups append ([getMarkerPos _marker] call A3E_fnc_addCentreArmour);
+};
+// Escape Duo: the main runway has armoured sentries. The smaller strip stays lightly held.
+if (EOT_isActive) then {
+	{
+		_groups append ([_zone, _x] call EOT_fnc_postArmour);
+	} forEach ([_zone get "type", A3E_Param_EnemyFrequency] call EOT_fnc_airfieldDefence);
 };
 _zone set ["groups", _groups];

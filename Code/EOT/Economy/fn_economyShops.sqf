@@ -35,6 +35,11 @@ EOT_fnc_findItemClass = {
 EOT_fnc_fillStock = {
 	params ["_hub"];
 	private _stock = _hub get "stock";
+	if (_hub getOrDefaultCall ["hasBackRoom", {random 1 < EOT_backRoomShare}, true]) then {
+		_stock set ["AMMO", 3];
+		_stock set ["BACKPAPER", 2];
+		_stock set ["PUMPKEY", 1];
+	};
 	{
 		_x params ["_name", "", "", "_classNames", "_range"];
 		if (([_classNames] call EOT_fnc_findItemClass) != "") then {
@@ -55,15 +60,127 @@ EOT_fnc_fillStock = {
 
 // [name, label, price] of everything a shop can sell
 EOT_fnc_listGoods = {
+	params ["_isLoot"];
 	private _list = EOT_goods apply {
 		[_x # 0, _x # 1, _x # 2]
 	};
-	_list + [
+	_list append [
 		["CLOTHES", "Civilian clothes", EOT_clothesPrice],
-		["MEAL", "A hot meal and the talk of the town", EOT_mealPrice],
 		["EMPTYCAN", "Fuel can, empty", EOT_canPrice],
 		["SPARE", "Spare part for a generator", EOT_sparePrice]
-	]
+	];
+	if (!_isLoot) then {
+		_list pushBack ["MEAL", "A hot meal and the talk of the town", EOT_mealPrice];
+	};
+	_list
+};
+
+// Two standing places under the same roof with room for a table and no wall between them.
+EOT_fnc_indoorCounter = {
+	params ["_street"];
+	private _houses = nearestObjects [_street, ["House"], 28];
+	private _result = [];
+	{
+		private _house = _x;
+		private _rooms = (_house buildingPos -1) select {
+			([_x] call EOT_fnc_floorOf) == 0 && {!surfaceIsWater _x} && {!isOnRoad _x}
+		};
+		{
+			private _seller = _x;
+			private _eyes = (AGLToASL _seller) vectorAdd [0, 0, 1.5];
+			private _roof = lineIntersectsSurfaces [_eyes, _eyes vectorAdd [0, 0, 5], objNull, objNull, true, 1, "GEOM", "NONE"];
+			if (_roof isEqualTo [] || {((_roof # 0) # 2) != _house}) then {
+				continue;
+			};
+			{
+				private _buyer = _x;
+				private _distance = _seller distance2D _buyer;
+				if (_distance < 2.1 || {_distance > 4} || {abs ((_buyer # 2) - (_seller # 2)) > 0.15}) then {
+					continue;
+				};
+				private _across = _seller getDir _buyer;
+				private _middle = (AGLToASL _seller) getPos [1.1, _across];
+				_middle set [2, (_eyes # 2) - 0.8];
+				private _side = [0.9 * cos _across, -0.9 * sin _across, 0];
+				private _floor = lineIntersectsSurfaces [_middle, _middle vectorAdd [0, 0, -0.9], objNull, objNull, true, 1, "GEOM", "NONE"];
+				if (_floor isNotEqualTo [] && {((_floor # 0) # 2) == _house}
+					&& {(lineIntersectsSurfaces [_eyes, (AGLToASL _buyer) vectorAdd [0, 0, 1.2], objNull, objNull, true, 1, "VIEW", "GEOM"]) isEqualTo []}
+					&& {(lineIntersectsSurfaces [_middle vectorDiff _side, _middle vectorAdd _side, objNull, objNull, true, 1, "GEOM", "NONE"]) isEqualTo []}) exitWith {
+					_result = [ASLToATL (AGLToASL _seller), ASLToATL (AGLToASL _buyer), (_floor # 0) # 0];
+				};
+			} forEach _rooms;
+			if (_result isNotEqualTo []) exitWith {};
+		} forEach (_rooms select [0, 6]);
+		if (_result isNotEqualTo []) exitWith {};
+	} forEach (_houses select [0, 8]);
+	_result
+};
+
+// The display uses the same five portions that the owner has for sale.
+EOT_fnc_stockCounter = {
+	params ["_hub"];
+	private _pad = (_hub get "plan") getOrDefault ["COUNTER", []];
+	if (_pad isEqualTo []) exitWith {};
+	_pad params ["_seller", "_buyer"];
+	private _direction = _seller getDir _buyer;
+	private _base = _pad param [2, ATLToASL (_seller getPos [1.1, _direction])];
+	private _tableType = [["Land_WoodenTable_small_F", "Land_CampingTable_F"]] call EOT_fnc_pickClass;
+	if (_tableType == "") exitWith {};
+	private _table = createVehicle [_tableType, ASLToATL _base, [], 0, "CAN_COLLIDE"];
+	_table enableSimulationGlobal false;
+	_table setDir _direction;
+	_table setVectorUp [0, 0, 1];
+	(boundingBoxReal _table) params ["_low", "_high"];
+	_table setPosWorld (_base vectorAdd [0, 0, -(_low # 2)]);
+	(_hub get "objects") pushBack _table;
+	[_table, "SHOP", "Shop counter", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
+	private _food = [];
+	private _portions = (_hub get "stock") getOrDefault ["MEAL", 0];
+	for "_index" from 1 to _portions do {
+		private _type = [["Land_BakedBeans_F", "Land_Can_V2_F", "Land_BottlePlastic_V2_F"]] call EOT_fnc_pickClass;
+		if (_type == "") exitWith {};
+		private _item = createVehicle [_type, ASLToATL _base, [], 0, "CAN_COLLIDE"];
+		_item enableSimulationGlobal false;
+		_item setVectorUp [0, 0, 1];
+		private _bottom = ((boundingBoxReal _item) # 0) # 2;
+		_item setPosWorld (_table modelToWorldWorld [(_index - 3) * 0.16, 0.08 * (-1)^_index, (_high # 2) - _bottom]);
+		_food pushBack _item;
+		(_hub get "objects") pushBack _item;
+	};
+	_hub set ["food", _food];
+};
+
+EOT_fnc_counterNotice = {
+	params ["_answer", "_inside", "_distance", "_direction"];
+	private _location = ["outside", "inside"] select _inside;
+	if (_answer in ["CLOSED", "ALONE"]) exitWith {
+		format ["No seller on duty. Goods %1, %2 m %3.", _location, _distance, _direction]
+	};
+	format ["Shop %1, %2 m %3. Use Ctrl+E at the counter.", _location, _distance, _direction]
+};
+
+EOT_fnc_viewShopSign = {
+	params ["_player", "_service"];
+	private _hub = _service get "hub";
+	private _plan = _hub get "plan";
+	private _counter = _plan getOrDefault ["COUNTER", []];
+	private _lines = [];
+	if (_counter isNotEqualTo []) then {
+		private _position = _counter # 0;
+		private _direction = [_player getDir _position] call EOT_fnc_directionName;
+		_lines pushBack ([[_player, _hub] call EOT_fnc_readShop, "inside" in _plan, round (_player distance2D _position), _direction] call EOT_fnc_counterNotice);
+	} else {
+		_lines pushBack "No counter here today.";
+	};
+	private _closure = [_hub] call EOT_fnc_closureOf;
+	if (_closure != "") then {
+		_lines pushBack _closure;
+	};
+	private _stop = _hub getOrDefault ["busStop", objNull];
+	if (!isNull _stop) then {
+		_lines pushBack format ["Bus shelter %1 m %2. Ctrl+E for the timetable.", round (_player distance2D _stop), [_player getDir _stop] call EOT_fnc_directionName];
+	};
+	[_hub get "place", _lines, []]
 };
 
 // --- The counter ---
@@ -87,7 +204,7 @@ EOT_fnc_viewShop = {
 		default {trim format ["Nobody is here. %1", [_hub] call EOT_fnc_closureOf]};
 	};
 	if (_isFree) then {
-		_greeting = "Take it! Take what you want!";
+		_greeting = ["Take it! Take what you want!", "The store is unattended."] select (_answer == "ALONE");
 	};
 	private _lines = [_greeting, format ["Your money: %1 euros.", _pocket get "cash"], [(_hub get "till") == 0, [_hub] call EOT_fnc_isMoneyLockedAway] call EOT_fnc_describeTill];
 	private _rows = [];
@@ -101,9 +218,9 @@ EOT_fnc_viewShop = {
 			if (_count > 0) then {
 				_rows pushBack [_name, _label, format ["%1 euros, %2 left", _price, _count], (_pocket get "cash") >= _price];
 			};
-		} forEach (call EOT_fnc_listGoods);
+		} forEach ([_isFree] call EOT_fnc_listGoods);
 	};
-	if (_answer == "SERVE") then {
+	if (_answer == "SERVE" && {!_isFree}) then {
 		_rows append ([_player, _hub] call EOT_fnc_listJobs);
 		if (_hub get "isLarge") then {
 			_rows append ([_player, _hub] call EOT_fnc_listRegistry);
@@ -165,12 +282,14 @@ EOT_fnc_sellGoods = {
 	params ["_player", "_hub", "_name"];
 	private _stock = _hub get "stock";
 	private _pocket = [_player] call EOT_fnc_pocketOf;
-	private _goods = (call EOT_fnc_listGoods) select {
+	private _isLoot = time < (_hub get "freeUntil");
+	if (!_isLoot && {([_player, _hub] call EOT_fnc_readShop) != "SERVE"}) exitWith {};
+	private _goods = ([_isLoot] call EOT_fnc_listGoods) select {
 		(_x # 0) == _name
 	};
 	if (_goods isEqualTo [] || {(_stock getOrDefault [_name, 0]) < 1}) exitWith {};
 	private _price = (_goods # 0) # 2;
-	if (time < (_hub get "freeUntil")) then {
+	if (_isLoot) then {
 		_price = 0;
 	};
 	if ((_pocket get "cash") < _price) exitWith {};
@@ -185,6 +304,12 @@ EOT_fnc_sellGoods = {
 			[_player] call EOT_fnc_layOutClothes;
 		};
 		case "MEAL": {
+			private _food = _hub getOrDefault ["food", []];
+			if (_food isNotEqualTo []) then {
+				private _item = _food deleteAt (count _food - 1);
+				_hub set ["objects", (_hub get "objects") - [_item]];
+				deleteVehicle _item;
+			};
 			[_player, _hub] call EOT_fnc_tellRumour;
 		};
 		case "EMPTYCAN": {
@@ -251,6 +376,16 @@ EOT_fnc_robShop = {
 		[_clerk, "AmovPercMstpSsurWnonDnon"] remoteExec ["switchMove", 0];
 	};
 	[_player, _loot] call EOT_fnc_changeCash;
+	if (_hub getOrDefault ["hasBackRoom", false] && {alive _clerk} && {[_clerk, _player] call EOT_fnc_hasSightline}) exitWith {
+		(_hub get "knownFaces") pushBackUnique (([_player] call EOT_fnc_playerState) get "id");
+		[_hub get "position", -1] call EOT_fnc_changeReputation;
+		{
+			if ((_x get "kind") == "FENCE") then {
+				[_x, ([_player] call EOT_fnc_playerState) get "id", -2] call EOT_fnc_changeTrust;
+			};
+		} forEach (values EOT_contacts);
+		[_player, _clerk, "My friends will hear about this."] call EOT_fnc_sayToPlayer;
+	};
 	// Without a witness it is only found out, and nobody knows who it was
 	if !([_hub, _player, _offence] call EOT_fnc_reportCrime) then {
 		[_hub, "Closed after the trouble."] call EOT_fnc_closeHub;
@@ -277,7 +412,9 @@ EOT_fnc_requestSearch = {
 	if (_isSoldier && {rankId _body >= 3}) then {
 		_range = EOT_officerCash;
 	};
-	[_player, round (_range call EOT_fnc_randomBetween)] call EOT_fnc_changeCash;
+	private _cash = [round (_range call EOT_fnc_randomBetween), _body getVariable ["EOT_bribeCash", 0]] call EOT_fnc_bodyCash;
+	_body setVariable ["EOT_bribeCash", 0];
+	[_player, _cash] call EOT_fnc_changeCash;
 	[_player, _body, _isSoldier] call EOT_fnc_searchPapers;
 	if (_isSoldier) then {
 		[_player, _body] call EOT_fnc_takeRadio;

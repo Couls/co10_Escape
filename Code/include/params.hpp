@@ -65,7 +65,7 @@ class Params
 		title="Attack helicopters";
 		values[]={0,1,2};
 		texts[]={"Never","Teams of four or more","Everyone, but rare"};
-		default = 2;
+		default = 1;
 	};
 	class A3E_Param_Spacer2
     {
@@ -245,10 +245,10 @@ class Params
 	};*/
 	class A3E_Param_UseDLCLaws
 	{
-		title="Allow usage of units from Laws of War DLC";
+		title="Allow Laws of War DLC vehicles (including buses) and units";
 		values[]={0,1};
 		texts[]={"No", "Yes"};
-		default = 1;
+		default = 0;
 	};
 	class A3E_Param_UseDLCTanks
 	{

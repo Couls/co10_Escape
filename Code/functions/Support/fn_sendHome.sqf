@@ -2,6 +2,11 @@
 params ["_support"];
 
 private _vehicle = _support get "vehicle";
+// Escape Duo: a borrowed crew can resume its route if the traffic slot is still free.
+if (EOT_isActive && {_support getOrDefault ["fromTraffic", false]} && {[_support get "group", _vehicle] call EOT_fnc_resumeTraffic}) exitWith {
+	_support set ["state", "LEAVING"];
+	_support set ["isFinished", true];
+};
 private _home = _support get "home";
 private _behaviour = "SAFE";
 if (_vehicle isKindOf "Air") then {

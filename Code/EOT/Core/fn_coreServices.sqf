@@ -5,6 +5,7 @@
 
 EOT_fnc_createServices = {
 	EOT_services = createHashMap;
+	EOT_roadLines = createHashMap;
 	EOT_stops = [];
 	EOT_rides = [];
 	EOT_rideGroups = [];
@@ -16,6 +17,7 @@ EOT_fnc_createServices = {
 		["PUMP", [EOT_fnc_viewPump, EOT_fnc_usePump, [""]]],
 		["CAN", [EOT_fnc_viewCan, EOT_fnc_useCan, [""]]],
 		["SHOP", [EOT_fnc_viewShop, EOT_fnc_useShop, [""]]],
+		["SHOP_SIGN", [EOT_fnc_viewShopSign, {}, [""]]],
 		["CONTACT", [EOT_fnc_viewContact, EOT_fnc_useContact, [""]]],
 		["LOCKER", [EOT_fnc_viewLocker, EOT_fnc_useLocker, [""]]],
 		["DRIVER", [EOT_fnc_viewDriver, EOT_fnc_useDriver, [""]]],
@@ -68,13 +70,13 @@ EOT_fnc_isServiceReady = {
 };
 
 EOT_fnc_findService = {
-	params ["_player"];
+	params ["_player", ["_target", objNull]];
 	private _found = createHashMap;
 	private _closestDistance = 1e9;
 	{
-		if ([_player, _y] call EOT_fnc_isServiceReady) then {
+		if ((isNull _target || {(_y get "object") == _target}) && {[_player, _y] call EOT_fnc_isServiceReady}) then {
 			private _distance = (_y get "object") distance _player;
-			// A can often stands at the pump or generator that somebody wants to use, and "What you carry" has its rows too
+			// A can often stands at the pump or generator that somebody wants to use. Its rows also appear in the wallet.
 			if ((_y get "kind") == "CAN") then {
 				_distance = _distance + EOT_serviceReach;
 			};
@@ -127,9 +129,9 @@ EOT_fnc_sendView = {
 
 // --- Requests ---
 EOT_fnc_requestService = {
-	params [["_player", objNull, [objNull]]];
+	params [["_player", objNull, [objNull]], ["_target", objNull, [objNull]]];
 	if !([_player, "service"] call EOT_fnc_acceptRequest) exitWith {};
-	private _service = [_player] call EOT_fnc_findService;
+	private _service = [_player, _target] call EOT_fnc_findService;
 	if (count _service == 0 || {!isNull objectParent _player}) exitWith {
 		[_player, "There is nobody here to deal with."] call EOT_fnc_informPlayer;
 	};
@@ -202,6 +204,10 @@ EOT_fnc_isTaskPossible = {
 	private _hasStarted = (_task get "startedAt") >= 0;
 	private _isStill = !_hasStarted || {(_player distance (_task get "position")) < EOT_taskLeash};
 	private _isCalm = !(_task get "isHonest") || {!([_player] call EOT_fnc_hasVisibleWeapon)};
+	if (_task getOrDefault ["patDown", false] && {_hasStarted}) then {
+		_isCalm = alive _anchor && {lifeState _anchor != "INCAPACITATED"}
+			&& {[_anchor distance _player, [_anchor, _player] call EOT_fnc_hasSightline] call EOT_fnc_canSearchHere};
+	};
 	alive _player
 	&& {!([_player] call EOT_fnc_isDown)}
 	&& {(_player getVariable ["EOT_custody", ""]) == (_task get "custody")}
@@ -240,6 +246,12 @@ EOT_fnc_requestTaskStart = {
 	if (count _task == 0 || {(_task get "number") != _number} || {(_task get "startedAt") >= 0}) exitWith {};
 	_task set ["position", getPosATL _player];
 	_task set ["startedAt", time];
+	if (_task getOrDefault ["patDown", false]) then {
+		if !([_player, _task] call EOT_fnc_isTaskPossible) exitWith {
+			[_player, [_player] call EOT_fnc_playerState] call EOT_fnc_endTask;
+		};
+		[_player, _task get "anchor", _task, "FERRY"] call EOT_fnc_animatePatDown;
+	};
 };
 
 // The key was released, or the circle is full. The server's own clock says which

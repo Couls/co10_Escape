@@ -52,6 +52,7 @@ lambs_main_radioDisabled = true;
 	EOT_fnc_opsContacts,
 	EOT_fnc_opsPursuit,
 	EOT_fnc_opsSupport,
+	EOT_fnc_opsTraffic,
 	EOT_fnc_opsPatrol,
 	EOT_fnc_opsDistrict,
 	EOT_fnc_custodyChallenge,
@@ -157,6 +158,7 @@ EOT_fnc_startServer = {
 			call EOT_fnc_updateSpoofs;
 		}] call EOT_fnc_repeat;
 		[5, {
+			call EOT_fnc_updateZones;
 			call EOT_fnc_updateHubs;
 			call EOT_fnc_updateExtraGuards;
 			call EOT_fnc_updateJobs;

@@ -43,6 +43,17 @@ EOT_fnc_passagePrice = {
 	_price
 };
 
+EOT_fnc_helpedCell = {
+	params ["_id", "_contact"];
+	// An AI stand-in has an empty UID. An absent rescue record cannot identify its rescuer.
+	_id in (_contact get "favours") || {"freedBy" in _contact && {_id != ""} && {_id == (_contact get "freedBy")}}
+};
+
+EOT_fnc_mayHandOver = {
+	params ["_trust", "_hasHelped", "_pickupState", "_cooldownUntil", "_now"];
+	_trust >= 3 && {_hasHelped} && {_pickupState == "IDLE"} && {_now >= _cooldownUntil}
+};
+
 // --- Who and where ---
 EOT_fnc_createContacts = {
 	EOT_contacts = createHashMap;
@@ -88,6 +99,7 @@ EOT_fnc_addContact = {
 		["name", selectRandom EOT_contactNames],
 		["state", "CLEAN"],
 		["trust", createHashMap],
+		["favours", []],
 		["isRumoured", false],
 		["isMet", false],
 		["person", objNull],
@@ -195,6 +207,10 @@ EOT_fnc_replaceContact = {
 	_contact set ["name", selectRandom (EOT_contactNames - [_contact get "name"])];
 	_contact set ["state", "CLEAN"];
 	_contact set ["trust", createHashMap];
+	_contact deleteAt "stingRoll";
+	_contact deleteAt "hasStung";
+	_contact set ["favours", []];
+	_contact deleteAt "freedBy";
 	_contact set ["goneAt", -1];
 	_contact set ["isRumoured", false];
 	_contact set ["isMet", false];
@@ -229,6 +245,25 @@ EOT_fnc_updateContacts = {
 		private _person = _y get "person";
 		if (!isNull _person && {!alive _person}) then {
 			[_y] call EOT_fnc_loseContact;
+		};
+		private _hub = EOT_hubs get (_y get "hub");
+		private _level = ["underworld", _hub get "position"] call EOT_fnc_adaptationLevel;
+		if ([_y get "kind", _y get "state", _level] call EOT_fnc_shouldRelocate && {isNull _person || {[getPosATL _person] call EOT_fnc_isUnseen}}) then {
+			private _district = [_hub get "position"] call EOT_fnc_districtName;
+			private _safe = (values EOT_hubs) select {
+				!(_x get "isStation") && {!(_x get "hasPeople")} && {([_x get "position"] call EOT_fnc_districtName) != _district}
+				&& {([_x] call EOT_fnc_contactsOf) isEqualTo []}
+			};
+			if (_safe isNotEqualTo []) then {
+				[_y] call EOT_fnc_loseContact;
+				if (!isNull _person) then {
+					[_person] call EOT_fnc_removeService;
+					deleteVehicle _person;
+				};
+				_y set ["hub", (selectRandom _safe) get "id"];
+				_y set ["person", objNull];
+				_y set ["pad", []];
+			};
 		};
 	} forEach EOT_contacts;
 	call EOT_fnc_updatePassages;
@@ -274,6 +309,9 @@ EOT_fnc_viewContact = {
 		default {"Who sent you?"};
 	};
 	private _lines = [_greeting];
+	if ((_contact get "kind") == "FENCE") then {
+		_lines pushBack [(_contact get "till") == 0] call EOT_fnc_describeTill;
+	};
 	// What can be seen is all the warning there is
 	if (_state == "WATCHED") then {
 		_lines pushBack "There is a fresh chalk mark on the wall. He keeps his voice down.";
@@ -316,6 +354,10 @@ EOT_fnc_listSmuggling = {
 		["ROUGH", "An identity card, quick work", "180 euros", _cash >= 180],
 		["CLEAN", "An identity card, good work", ["not for strangers", "420 euros"] select (_trust >= 1), _trust >= 1 && {_cash >= 420}]
 	];
+	private _id = ([_player] call EOT_fnc_playerState) get "id";
+	if (_id in (_contact get "favours")) then {
+		_rows pushBack ["OWED", "Collect the passage you owe me", "one favour", true];
+	};
 	_rows + ([_player, _contact] call EOT_fnc_listFavours)
 };
 
@@ -328,11 +370,19 @@ EOT_fnc_listResistance = {
 	if (_trust >= 1) then {
 		_rows pushBack ["RUMOUR", "What do you hear?", "", true];
 	};
+	private _id = ([_player] call EOT_fnc_playerState) get "id";
+	private _helped = [_id, _contact] call EOT_fnc_helpedCell;
+	private _pickup = EOT_ops get "pickup";
+	private _ready = [_trust, _helped, _pickup get "state", _pickup get "cooldownUntil", time] call EOT_fnc_mayHandOver;
+	private _hint = switch (true) do {
+		case (!_helped): {"finish a favour or rescue this contact first"};
+		case (_trust < 3): {"earn more trust first"};
+		case (!_ready): {"allied pickup unavailable"};
+		default {"choose a landing zone and signal with smoke"};
+	};
+	_rows pushBack ["HANDOVER", "Arrange an allied pickup", _hint, _ready];
 	if (_trust >= 3) then {
-		_rows pushBack ["HANDOVER", "Get us off the island", "a boat, tonight", true];
 		_rows pushBack ["INTRO", "Do you know somebody else?", "a letter", true];
-	} else {
-		_rows pushBack ["HANDOVER", "Get us off the island", "not before he trusts you", false];
 	};
 	_rows
 };
@@ -391,8 +441,12 @@ EOT_fnc_useContact = {
 				[_player, "He has nothing new."] call EOT_fnc_informPlayer;
 			};
 		};
-		case "HANDOVER": {
+		case "OWED": {
+			_contact set ["favours", (_contact get "favours") - [_playerId]];
 			[_contact] call EOT_fnc_openPassage;
+		};
+		case "HANDOVER": {
+			[getPosATL (_contact get "person")] call EOT_fnc_offerPickup;
 		};
 		case "INTRO": {
 			[_player, _contact] call EOT_fnc_writeLetter;
@@ -452,11 +506,14 @@ EOT_fnc_robContact = {
 	private _person = _contact get "person";
 	[_person] call EOT_fnc_removeService;
 	_person enableAI "MOVE";
+	if ((_contact get "kind") == "FENCE") then {
+		[_contact, _player] spawn EOT_fnc_defendTill;
+	};
 	_person doMove ((getPosATL _person) getPos [200, _player getDir _person]);
 };
 
 // --- Passages off the island ---
-/* A boat of a smuggler or of the resistance: it waits at the shore for a short time, and sails with whoever
+/* A smuggler's boat waits at the shore for a short time, and sails with whoever
    is on board. Somebody who was sold out finds soldiers there. */
 EOT_fnc_openPassage = {
 	params ["_contact"];

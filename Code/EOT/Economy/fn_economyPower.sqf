@@ -40,6 +40,15 @@ EOT_fnc_litresForSale = {
 	(floor _litres) max 0
 };
 
+// Never settle an old offer on new terms, especially after a blackout or the lock closing.
+EOT_fnc_pumpDelivery = {
+	params ["_mode", "_price", "_currentOffer", "_wanted", "_share", "_room", "_tank", "_cash"];
+	if !(_mode in ["PAID", "FREE", "HAND"] && {(_currentOffer select [0, 2]) isEqualTo [_mode, _price]}) exitWith {
+		0
+	};
+	[(_wanted * (_share min 1)) min _room, _tank, _cash, _price] call EOT_fnc_litresForSale
+};
+
 // BROKEN, FREE, HAND, PAID or LOCKED
 EOT_fnc_pumpMode = {
 	params ["_isBroken", "_hasPower", "_isAttended", "_isForced"];
@@ -130,6 +139,41 @@ EOT_fnc_hasPhonePower = {
 	[_hub] call EOT_fnc_hasMainPower || {(_hub get "battery") > 0}
 };
 
+// A fixed terminal shares the battery rule of a payphone. A radio only needs the mast.
+EOT_fnc_terminalOnline = {
+	params ["_isIntact", "_isUsed", "_supply"];
+	_isIntact && {!_isUsed} && {count _supply == 0 || {[_supply] call EOT_fnc_hasPhonePower}}
+};
+
+// These sites have no shops, jobs or map marks. If there is no safe pad, leave the terminal usable.
+EOT_fnc_createTerminalPower = {
+	params ["_terminal", "_number"];
+	if (isNull _terminal) exitWith {
+		createHashMap
+	};
+	private _centre = getPosATL _terminal;
+	private _pad = [_centre, 9, 60, 1.3] call EOT_fnc_findPad;
+	if (_pad isEqualTo []) exitWith {
+		createHashMap
+	};
+	private _supply = createHashMapFromArray [
+		["id", format ["TERMINAL%1", _number]], ["position", _centre], ["isAwake", true],
+		["place", "at the communications centre"], ["isStation", false], ["pumps", []],
+		["clerk", objNull], ["isReporting", false], ["objects", []],
+		["plan", createHashMapFromArray [["GENERATOR", _pad]]],
+		["powerState", "RUNNING"], ["powerAt", time], ["battery", EOT_batteryTime],
+		["generatorFuel", EOT_generatorFuel call EOT_fnc_randomBetween]
+	];
+	private _generator = [_supply, "GENERATOR", EOT_generatorTypes] call EOT_fnc_placeProp;
+	if (isNull _generator) exitWith {
+		createHashMap
+	};
+	_supply set ["generator", _generator];
+	[_generator, "GENERATOR", "Generator", createHashMapFromArray [["hub", _supply]]] call EOT_fnc_addService;
+	(EOT_ops get "terminals") pushBack _supply;
+	_supply
+};
+
 // --- Generator ---
 EOT_fnc_mayRepair = {
 	params ["_player"];
@@ -217,6 +261,8 @@ EOT_fnc_useGenerator = {
 				params ["_player", "_task", "_share"];
 				if (_share < 1) exitWith {};
 				private _hub = _task get "hub";
+				[_hub] call EOT_fnc_updatePower;
+				if !((_hub get "powerState") in ["RUNNING", "OFF"] && {[_player] call EOT_fnc_hasToolKit} && {[_player, _task] call EOT_fnc_isTaskPossible}) exitWith {};
 				[_hub, "FAULTY"] call EOT_fnc_setPower;
 				[_hub, _player, "sabotage", true] call EOT_fnc_reportCrime;
 			}, _details] call EOT_fnc_offerTask;
@@ -227,6 +273,8 @@ EOT_fnc_useGenerator = {
 				private _pocket = [_player] call EOT_fnc_pocketOf;
 				if (_share < 1 || {(_pocket get "spares") < 1}) exitWith {};
 				private _hub = _task get "hub";
+				[_hub] call EOT_fnc_updatePower;
+				if !((_hub get "powerState") == "FAULTY" && {[_player] call EOT_fnc_mayRepair} && {[_player, _task] call EOT_fnc_isTaskPossible}) exitWith {};
 				_pocket set ["spares", (_pocket get "spares") - 1];
 				(_task get "anchor") setDamage 0;
 				[_hub, ["NOFUEL", "RUNNING"] select ((_hub get "generatorFuel") > 0)] call EOT_fnc_setPower;
@@ -369,7 +417,9 @@ EOT_fnc_usePump = {
 			[getPosATL _player, EOT_lockNoise] call DUO_fnc_reactToNoise;
 			private _hub = _task get "hub";
 			[_hub, _player, "somebody breaking into the pumps", true] call EOT_fnc_reportCrime;
-			if (_share >= 1) then {
+			[_hub] call EOT_fnc_updatePower;
+			private _mode = ([_player, _hub, _task get "anchor"] call EOT_fnc_readPump) # 0;
+			if (_share >= 1 && {_mode == "LOCKED"} && {[_hub] call EOT_fnc_hasMainPower} && {[_player, _task] call EOT_fnc_isTaskPossible}) then {
 				_hub set ["unlockedUntil", time + 300];
 			};
 		}, createHashMapFromArray [["hub", _hub]]] call EOT_fnc_offerTask;
@@ -395,16 +445,18 @@ EOT_fnc_usePump = {
 	[_player, format ["Pump %1 litres", _litres], "takeOff2", _duration max 2, _pump, EOT_fnc_endPumping, createHashMapFromArray [
 		["hub", _hub],
 		["litres", _litres],
+		["mode", _mode],
 		["price", _price],
 		["vehicle", _vehicle],
 		["can", _can],
-		["isHonest", _mode == "PAID"]
+		["isHonest", _price > 0]
 	]] call EOT_fnc_offerTask;
 };
 
 // Charges for what has really flowed, however it ended
 EOT_fnc_endPumping = {
 	params ["_player", "_task", "_share"];
+	if (_share <= 0 || {!([_player, _task] call EOT_fnc_isTaskPossible)}) exitWith {};
 	private _hub = _task get "hub";
 	private _pump = _task get "anchor";
 	private _price = _task get "price";
@@ -418,9 +470,10 @@ EOT_fnc_endPumping = {
 	} else {
 		[_vehicle] call EOT_fnc_tankRoom
 	};
-	private _litres = [((_task get "litres") * _share) min _room, _hub get "tank", _pocket get "cash", _price] call EOT_fnc_litresForSale;
-	private _isPumpWorking = damage _pump < 0.9 && {_isForCan || {(_vehicle distance _player) < EOT_pumpVehicleReach + 3}};
-	if (_litres < 1 || {!_isPumpWorking}) exitWith {};
+	[_hub] call EOT_fnc_updatePower;
+	private _offer = [_player, _hub, _pump] call EOT_fnc_readPump;
+	private _litres = [_task get "mode", _price, _offer, _task get "litres", _share, _room, _hub get "tank", _pocket get "cash"] call EOT_fnc_pumpDelivery;
+	if (_litres < 1 || {!_isForCan && {(_vehicle distance _player) > EOT_pumpVehicleReach}}) exitWith {};
 	if (_isForCan && {!([_player, _can, _litres] call EOT_fnc_changeCan)}) exitWith {};
 	if (!_isForCan) then {
 		[_vehicle, _litres] call EOT_fnc_addFuel;
@@ -435,28 +488,38 @@ EOT_fnc_endPumping = {
 };
 
 // --- What the player carries ---
+EOT_fnc_walletLines = {
+	params ["_cash", "_spares", "_papers", "_cans", "_cargo"];
+	private _lines = [format ["%1 euros", _cash]];
+	_lines append _papers;
+	_lines pushBack format ["Spare parts: %1", _spares];
+	_lines append _cans;
+	{
+		_lines pushBack format ["Goods: %1.", _x get "label"];
+	} forEach _cargo;
+	_lines
+};
+
 EOT_fnc_viewCarry = {
 	params ["_player"];
 	private _pocket = [_player] call EOT_fnc_pocketOf;
-	private _lines = [format ["%1 euros. Spare parts: %2.", _pocket get "cash", _pocket get "spares"]];
-	_lines append ([_player] call EOT_fnc_describeCans);
-	{
-		_lines pushBack format ["Goods: %1.", _x get "label"];
-	} forEach (_pocket get "cargo");
 	([_player] call EOT_fnc_listPapers) params ["_paperLines", "_paperRows"];
-	_lines append _paperLines;
-	// In front of a guard only the papers are of use
+	private _lines = [_pocket get "cash", _pocket get "spares", _paperLines, [_player] call EOT_fnc_describeCans, _pocket get "cargo"] call EOT_fnc_walletLines;
+	// At a check the officer can see your papers and any money you offer him.
 	if ((_player getVariable ["EOT_custody", ""]) != "") exitWith {
-		["What you carry", _lines, _paperRows]
+		private _guard = (([_player] call EOT_fnc_playerState) get "custody") getOrDefault ["guard", objNull];
+		_paperRows append ([_player, _guard] call EOT_fnc_officerRows);
+		["Open wallet", _lines, _paperRows]
 	};
 	private _rows = [_player] call EOT_fnc_listCanRows;
+	_rows append (([_player] call EOT_fnc_parcelOffers) apply {_x # 0});
 	private _teammate = [_player] call EOT_fnc_findTeammate;
 	if (!isNull _teammate) then {
 		_rows pushBack ["GIVECASH", format ["Give %1 half of your money", name _teammate], "", (_pocket get "cash") > 1];
 		_rows pushBack ["GIVECAN", format ["Give %1 the fuel can", name _teammate], "", ([_player] call EOT_fnc_carriedCans) findIf {_x >= 1} >= 0];
 		_rows pushBack ["GIVESPARE", format ["Give %1 a spare part", name _teammate], "", (_pocket get "spares") > 0];
 	};
-	["What you carry", _lines, _paperRows + _rows]
+	["Open wallet", _lines, _paperRows + _rows]
 };
 
 EOT_fnc_findTeammate = {
@@ -466,6 +529,13 @@ EOT_fnc_findTeammate = {
 
 EOT_fnc_useCarry = {
 	params ["_player", "", "_row"];
+	if ((_row select [0, 4]) == "TIP:") exitWith {
+		private _guard = (([_player] call EOT_fnc_playerState) get "custody") getOrDefault ["guard", objNull];
+		[_player, _guard, _row] call EOT_fnc_askOfficer;
+	};
+	if ((_row select [0, 7]) == "PARCEL:") exitWith {
+		[_player, _row] call EOT_fnc_moveParcel;
+	};
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	private _teammate = [_player] call EOT_fnc_findTeammate;
 	switch (_row) do {

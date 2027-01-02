@@ -16,6 +16,23 @@ EOT_fnc_jobState = {
 	_state
 };
 
+// A handover can come after the deadline and before the next five-second check.
+EOT_fnc_canWork = {
+	params ["_job", "_playerId", "_custody", "_currentTime"];
+	_custody == ""
+	&& {(_job get "holder") == _playerId}
+	&& {([_job get "state", _job get "deadline", _currentTime] call EOT_fnc_jobState) == "TAKEN"}
+};
+
+EOT_fnc_parcelAction = {
+	params ["_inPocket", "_stowed", "_sameVehicle"];
+	switch (true) do {
+		case (_inPocket && !_stowed): {"STOW"};
+		case (!_inPocket && _stowed && _sameVehicle): {"FETCH"};
+		default {""};
+	}
+};
+
 // [what it pays with, euros] as the owner puts it. Next to goods there is only half of the money
 EOT_fnc_describePay = {
 	params ["_reward", "_pay"];
@@ -109,7 +126,9 @@ EOT_fnc_listJobs = {
 		if (_isOffered) then {
 			_rows pushBack ["JOB:" + _x, "Work: " + (_y get "label"), [_y get "reward", _y get "pay"] call EOT_fnc_describePay, true];
 		};
-		private _isDueHere = (_y get "state") == "TAKEN" && {(_y get "target") == (_hub get "id")} && {(_y get "holder") == _playerId} && {(_y get "kind") in ["DELIVERY", "SUPPLY"]};
+		private _isDueHere = (_y get "target") == (_hub get "id")
+			&& {(_y get "kind") in ["DELIVERY", "SUPPLY"]}
+			&& {[_y, _playerId, _player getVariable ["EOT_custody", ""], time] call EOT_fnc_canWork};
 		if (_isDueHere) then {
 			private _canHandOver = [_player, _y] call EOT_fnc_hasJobGoods;
 			_rows pushBack ["DONE:" + _x, "Hand over: " + (_y get "label"), ["you don't have it", [_y get "reward", _y get "pay"] call EOT_fnc_describePay] select _canHandOver, _canHandOver];
@@ -125,6 +144,56 @@ EOT_fnc_hasJobGoods = {
 		([_player, 15, EOT_canLitres] call EOT_fnc_findCan) isNotEqualTo []
 	};
 	(_pocket get "cargo") findIf {(_x get "job") == (_job get "id")} >= 0
+};
+
+// The server keeps a stowed parcel with the job, tied to the actual vehicle. Arrest only takes the pocket.
+EOT_fnc_parcelOffers = {
+	params ["_player"];
+	if (!isNull objectParent _player) exitWith {
+		[]
+	};
+	private _vehicle = [_player, EOT_serviceReach] call EOT_fnc_findVehicleNear;
+	if (isNull _vehicle || {locked _vehicle >= 2} || {abs speed _vehicle >= 3} || {!([_player, _vehicle] call EOT_fnc_hasSightline)}) exitWith {
+		[]
+	};
+	private _state = [_player] call EOT_fnc_playerState;
+	private _cargo = (_state get "pocket") get "cargo";
+	private _offers = [];
+	{
+		private _id = _x;
+		private _job = _y;
+		if ((_job get "kind") != "DELIVERY") then {
+			continue;
+		};
+		if !([_job, _state get "id", _player getVariable ["EOT_custody", ""], time] call EOT_fnc_canWork) then {
+			continue;
+		};
+		private _index = _cargo findIf {(_x get "job") == _id};
+		private _stowed = _job getOrDefault ["stowed", []];
+		private _action = [_index >= 0, _stowed isNotEqualTo [], (_stowed param [0, objNull]) isEqualTo _vehicle] call EOT_fnc_parcelAction;
+		if (_action != "") then {
+			private _verb = ["Stow", "Retrieve"] select (_action == "FETCH");
+			private _place = (EOT_hubs get (_job get "target")) get "place";
+			private _key = format ["PARCEL:%1:%2:%3", _action, _id, netId _vehicle];
+			private _row = [_key, format ["%1 parcel for the shop %2", _verb, _place], [_vehicle] call EOT_fnc_vehicleKey, true];
+			_offers pushBack [_row, _job, _vehicle, _index];
+		};
+	} forEach EOT_jobs;
+	_offers
+};
+
+EOT_fnc_moveParcel = {
+	params ["_player", "_key"];
+	private _offers = [_player] call EOT_fnc_parcelOffers;
+	private _chosen = _offers findIf {((_x # 0) # 0) == _key};
+	if (_chosen < 0) exitWith {};
+	(_offers # _chosen) params ["", "_job", "_vehicle", "_index"];
+	private _cargo = ([_player] call EOT_fnc_pocketOf) get "cargo";
+	if (_index >= 0) then {
+		_job set ["stowed", [_vehicle, _cargo deleteAt _index]];
+	} else {
+		_cargo pushBack ((_job deleteAt "stowed") # 1);
+	};
 };
 
 // What the job needs is handed out with it, so nobody gets stuck for want of a can or a spare part
@@ -165,12 +234,17 @@ EOT_fnc_takeJob = {
 EOT_fnc_handOver = {
 	params ["_player", "_hub", "_id"];
 	private _job = EOT_jobs getOrDefault [_id, createHashMap];
-	private _isDue = count _job > 0 && {(_job get "state") == "TAKEN"} && {(_job get "target") == (_hub get "id")} && {[_player, _job] call EOT_fnc_hasJobGoods};
+	private _playerId = ([_player] call EOT_fnc_playerState) get "id";
+	private _isDue = count _job > 0 && {(_job get "target") == (_hub get "id")}
+		&& {(_job get "kind") in ["DELIVERY", "SUPPLY"]}
+		&& {[_job, _playerId, _player getVariable ["EOT_custody", ""], time] call EOT_fnc_canWork}
+		&& {[_player, _job] call EOT_fnc_hasJobGoods};
 	if (!_isDue) exitWith {};
-	if ((_job get "kind") == "SUPPLY") then {
+	if ((_job get "kind") == "SUPPLY") exitWith {
 		private _can = [_player, 15, EOT_canLitres] call EOT_fnc_findCan;
-		[_player, _can, -15] call EOT_fnc_changeCan;
+		if (_can isEqualTo [] || {!([_player, _can, -15] call EOT_fnc_changeCan)}) exitWith {};
 		_hub set ["tank", (_hub get "tank") + 15];
+		[_player, _job] call EOT_fnc_finishJob;
 	};
 	[_player, _job] call EOT_fnc_finishJob;
 };
@@ -178,6 +252,7 @@ EOT_fnc_handOver = {
 // The goods of a job that is over are worth nothing, also in the locker of a jailhouse
 EOT_fnc_dropCargo = {
 	params ["_job"];
+	_job deleteAt "stowed";
 	private _pockets = (values EOT_players) apply {_x get "pocket"};
 	{
 		_pockets append ((_x get "evidence") apply {_x get "pocket"});
@@ -219,7 +294,9 @@ EOT_fnc_finishJob = {
 	[_player, _job, _target] call EOT_fnc_giveReward;
 	[_target get "position", 1] call EOT_fnc_changeReputation;
 	if ("contact" in _job) then {
-		[EOT_contacts get (_job get "contact"), _job get "holder", [1, 2] select ((_job get "kind") == "OFFICER")] call EOT_fnc_changeTrust;
+		private _contact = EOT_contacts get (_job get "contact");
+		(_contact get "favours") pushBackUnique (_job get "holder");
+		[_contact, _job get "holder", [1, 2] select ((_job get "kind") == "OFFICER")] call EOT_fnc_changeTrust;
 	};
 	if ((_job get "reward") == "CASH" && {random 1 < 0.35}) then {
 		[_player, _target] call EOT_fnc_tellRumour;
@@ -252,11 +329,14 @@ EOT_fnc_updateJobs = {
 		private _holder = objNull;
 		if (_state == "TAKEN") then {
 			_holder = [_job get "holder"] call EOT_fnc_playerById;
+			if (!isNull _holder && {!([_job, getPlayerUID _holder, _holder getVariable ["EOT_custody", ""], time] call EOT_fnc_canWork)}) then {
+				_holder = objNull;
+			};
 		};
 		if (_state == "EXPIRED") then {
 			[_job, "too late."] call EOT_fnc_failJob;
 		};
-		if (_state == "TAKEN" && {(_job get "kind") == "DRIVE"}) then {
+		if (_state == "TAKEN" && {(_job get "kind") == "DRIVE"} && {!isNull _holder}) then {
 			[_job, _holder] call EOT_fnc_updatePassenger;
 		};
 		if (_state == "TAKEN" && {(_job get "kind") == "OFFICER"}) then {

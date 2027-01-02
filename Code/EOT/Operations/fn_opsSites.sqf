@@ -39,6 +39,8 @@ EOT_fnc_registerMasts = {
 			["position", getPosATL _mast],
 			["object", _mast],
 			["terminal", _terminal],
+			["supply", [_terminal, _forEachIndex] call EOT_fnc_createTerminalPower],
+			["terminalUsed", false],
 			["isIntact", true]
 		];
 	} forEach a3e_var_Escape_communicationCenterPositions;
@@ -104,7 +106,8 @@ EOT_fnc_createAirfield = {
 	[_ground, 120, A3E_VAR_Side_Opfor, _type] call A3E_fnc_initLocationZone;
 	if (_type == "AIRFIELD") then {
 		// A second garrison on the apron, and a launcher that makes flying off a matter of timing
-		[_ground getPos [170, random 360], 80, A3E_VAR_Side_Ind, "AIRSTRIP"] call A3E_fnc_initLocationZone;
+		// The apron and its launcher belong to the same army even during a civil war.
+		[_ground getPos [170, random 360], 80, A3E_VAR_Side_Opfor, "AIRSTRIP"] call A3E_fnc_initLocationZone;
 		private _launcherPosition = [_ground getPos [120, random 360], 80, 6] call EOT_fnc_findClearGround;
 		if (_launcherPosition isNotEqualTo []) then {
 			private _launcher = createVehicle ["O_static_AA_F", _launcherPosition, [], 0, "NONE"];

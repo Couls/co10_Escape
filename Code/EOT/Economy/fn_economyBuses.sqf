@@ -3,6 +3,11 @@
    fn_economyRides.sqf. Server only. */
 
 // --- Rules without side effects ---
+EOT_fnc_busFleet = {
+	params ["_allowLaws"];
+	[EOT_busTypes, EOT_busTypesLaws] select (_allowLaws == 1)
+};
+
 // The next time by the clock of this stop
 EOT_fnc_nextDeparture = {
 	params ["_currentTime", "_interval", "_offset"];
@@ -50,10 +55,15 @@ EOT_fnc_viewBusStop = {
 	params ["_player", "_service"];
 	private _hub = _service get "hub";
 	private _minutes = ceil ((([_hub] call EOT_fnc_busDueAt) - time) / 60);
-	private _isHere = EOT_rides findIf {(_x get "hub") == (_hub get "id")} >= 0;
-	private _line = [format ["The next bus comes in about %1 minutes. Pay the driver.", _minutes], "The bus is on its way, or already here."] select _isHere;
+	private _index = EOT_rides findIf {
+		(_x get "kind") == "BUS" && {(_x get "hub") == (_hub get "id")} && {(_x get "phase") in ["COMING", "WAITING"]}
+	};
+	private _line = format ["Next bus in about %1 min. Wait by the shelter.", _minutes];
+	if (_index >= 0) then {
+		_line = ["The bus is on its way.", "The bus is here."] select (((EOT_rides # _index) get "phase") == "WAITING");
+	};
 	private _towns = ([_hub get "id", EOT_busStops] call EOT_fnc_townsOnLine) apply {(EOT_hubs get _x) get "place"};
-	["Bus stop", [_line, "It goes to: " + (_towns joinString ", ") + "."], []]
+	["Bus timetable", [_line, "Use Ctrl+E beside the bus to choose a stop and pay. Put away guns, armour and helmets.", "Stops: " + (_towns joinString ", ") + "."], []]
 };
 
 // Every five seconds
@@ -67,7 +77,8 @@ EOT_fnc_updateBuses = {
 			// It needs about a minute and a half from where it appears
 			if (_dueAt - time < 90) then {
 				_y set ["nextBusAt", _dueAt + 30];
-				["BUS", EOT_busTypes, getPosATL _stop, _x] call EOT_fnc_sendRide;
+				private _fleet = [A3E_Param_UseDLCLaws] call EOT_fnc_busFleet;
+				["BUS", _fleet, getPosATL _stop, _x] call EOT_fnc_sendRide;
 			};
 		};
 	} forEach EOT_hubs;

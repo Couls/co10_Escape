@@ -25,7 +25,10 @@ EOT_fnc_openRadioPanel = {
 	};
 	if (!createDialog "EOT_RadioPanel") exitWith {
 		["The radio window did not open. The keys Ctrl+Shift+T and M still work."] call EOT_fnc_inform;
+		EOT_radioFallbackUntil = uiTime + 20;
+		["SPOOF"] call EOT_fnc_openPage;
 	};
+	EOT_radioFallbackUntil = -1;
 	if ([player] call EOT_fnc_hasRadio) then {
 		[player] remoteExecCall ["EOT_fnc_requestRadioState", 2];
 	};
@@ -142,6 +145,10 @@ EOT_fnc_showSpeak = {
 	EOT_speakView = _view;
 	private _isAsked = (_view # 3) findIf {(_x # 0) == "WORD"} >= 0;
 	private _isOpen = !isNull (uiNamespace getVariable ["EOT_RadioPanel", displayNull]);
+	if (!_isOpen && {uiTime < (missionNamespace getVariable ["EOT_radioFallbackUntil", -1])}) exitWith {
+		EOT_drawerView = _view;
+		call EOT_fnc_showDrawerInMenu;
+	};
 	if (!_isOpen && !_isAsked) exitWith {};
 	if (!_isOpen) then {
 		call EOT_fnc_closeDrawer;
@@ -158,6 +165,7 @@ EOT_fnc_showSpeak = {
 EOT_fnc_drawSpeak = {
 	disableSerialization;
 	private _display = uiNamespace getVariable ["EOT_RadioPanel", displayNull];
+	if (isNull _display) exitWith {};
 	EOT_speakView params [["_id", ""], ["_title", ""], ["_lines", []], ["_rows", []]];
 	if !([player] call EOT_fnc_hasRadio) then {
 		_rows = [];

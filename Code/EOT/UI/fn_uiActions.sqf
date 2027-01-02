@@ -17,8 +17,8 @@ EOT_fnc_createVerbs = {
 		["submit", ["Raise your hands", "Ctrl+E", 27, {(player getVariable ["EOT_isChallenged", false]) && {abs speed vehicle player < 5} && {!(call EOT_fnc_areHandsUp)}}, {call EOT_fnc_toggleHands}]],
 		["lower", ["Lower your hands", "Ctrl+H", 26, {call EOT_fnc_areHandsUp}, {call EOT_fnc_toggleHands}]],
 		["sidearm", ["Take his weapon", "", 25, {call EOT_fnc_canGrabWeapon}, {[player] remoteExecCall ["EOT_fnc_requestSidearm", 2]}]],
-		["deal", ["Talk or use >", "Ctrl+E", 9, {call EOT_fnc_canDeal}, {[player] remoteExecCall ["EOT_fnc_requestService", 2]}]],
-		["carry", ["What you carry >", "Ctrl+Shift+I", 5, {!isNil "A3E_EscapeHasStarted" && {call EOT_fnc_isFree || {["CHECK"] call EOT_fnc_isCustodyPhase}}}, {["CARRY"] call EOT_fnc_openPage}]],
+		["deal", ["Talk or use >", "Ctrl+E", 9, {call EOT_fnc_canDeal}, {[player, EOT_serviceTarget] remoteExecCall ["EOT_fnc_requestService", 2]}]],
+		["carry", ["Open wallet >", "Ctrl+Shift+I", 5, {!isNil "A3E_EscapeHasStarted" && {call EOT_fnc_isFree || {["CHECK"] call EOT_fnc_isCustodyPhase}}}, {["CARRY"] call EOT_fnc_openPage}]],
 		["inspect", ["Check the plate", "Ctrl+E", 8, {!isNull (call EOT_fnc_vehicleInView)}, {[call EOT_fnc_vehicleInView] call EOT_fnc_inspectVehicle}]],
 		["stopRide", ["Let me out here", "", 7, {[player] call EOT_fnc_isRidden}, {[player] remoteExecCall ["EOT_fnc_requestStopRide", 2]}]],
 		["radio", ["Radio >", "Ctrl+Shift+O", 6, {call EOT_fnc_canOpenRadio}, {call EOT_fnc_openRadioPanel}]],
@@ -27,6 +27,46 @@ EOT_fnc_createVerbs = {
 		["surrender", ["Raise your hands", "Ctrl+H", -5, {call EOT_fnc_canSurrender}, {call EOT_fnc_toggleHands}]]
 	];
 	EOT_aceVerbs = ["deal", "carry", "stopRide", "radio", "submit", "lower", "surrender"];
+};
+
+EOT_fnc_showSurrender = {
+	params ["_unit", "_afterExit"];
+	_unit action ["SwitchWeapon", _unit, _unit, -1];
+	if (_afterExit) then {
+		_unit switchMove ["AmovPercMstpSsurWnonDnon", 0, 1, true];
+	} else {
+		_unit playActionNow "Surrender";
+	};
+};
+
+// GetOutMan can precede the engine restoring the occupant's last weapon. Let the
+// dismount finish, then holster locally. A newer choice cancels any pending correction.
+EOT_fnc_raiseHands = {
+	params ["_leavingVehicle"];
+	EOT_handsRevision = EOT_handsRevision + 1;
+	[player, EOT_handsRevision, _leavingVehicle] spawn {
+		params ["_unit", "_revision", "_leavingVehicle"];
+		private _stillRaised = {
+			_unit == player && {_revision == EOT_handsRevision} && {call EOT_fnc_shouldRaiseHands}
+		};
+		if (_leavingVehicle) then {
+			private _deadline = diag_tickTime + 1.5;
+			uiSleep 0.15;
+			waitUntil {
+				uiSleep 0.05;
+				!(call _stillRaised) || {diag_tickTime >= _deadline}
+				|| {isNull objectParent _unit && {!isSwitchingWeapon _unit} && {!("getout" in toLowerANSI animationState _unit)}}
+			};
+		};
+		if (!(call _stillRaised) || {!isNull objectParent _unit}) exitWith {};
+		[_unit, _leavingVehicle] call EOT_fnc_showSurrender;
+		if (!_leavingVehicle) exitWith {};
+		uiSleep 0.5;
+		if (!(call _stillRaised) || {!isNull objectParent _unit}) exitWith {};
+		if !("ssur" in toLowerANSI animationState _unit) then {
+			[_unit, true] call EOT_fnc_showSurrender;
+		};
+	};
 };
 
 // Searching the surroundings in every frame would cost too much, so the result is kept for a moment
@@ -131,6 +171,10 @@ EOT_fnc_addActions = {
 			_arguments call EOT_fnc_useVerb;
 		}, [_x, "wheel"], _priority, _isUrgent, true, "", _condition];
 		EOT_actionIds pushBack _actionId;
+		if (_x == "deal") then {
+			EOT_dealAction = _actionId;
+			EOT_dealTitle = "";
+		};
 	} forEach EOT_verbs;
 };
 

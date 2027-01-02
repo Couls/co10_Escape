@@ -1,6 +1,8 @@
 params[["_group",grpNull]];
 
 if(isNull _group) exitwith {};
+// Escape Duo: a delayed traffic waypoint must not replace an order from the commander.
+if (_group getVariable ["EOT_diverted", false]) exitWith {};
 
 private _MinSpawnCircleDistance = 0;
 private _MaxSpawnCircleDistance = missionNamespace getvariable ["A3E_MaxSpawnCircleDistance",1500];

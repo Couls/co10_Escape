@@ -223,6 +223,9 @@ EOT_fnc_updateHubs = {
 			[_y] call EOT_fnc_watchClerk;
 		};
 	} forEach EOT_hubs;
+	{
+		[_x] call EOT_fnc_refreshTerminal;
+	} forEach (EOT_radio get "masts");
 	[_players] call EOT_fnc_shareHubLights;
 };
 
@@ -244,8 +247,18 @@ EOT_fnc_planHub = {
 	};
 	_plan set ["anchor", _anchor];
 	private _taken = [];
+	if ((_hub get "pumps") isEqualTo []) then {
+		private _interior = [_anchor] call EOT_fnc_indoorCounter;
+		if (_interior isNotEqualTo []) then {
+			_plan set ["inside", true];
+			_plan set ["COUNTER", _interior];
+		};
+	};
 	{
 		_x params ["_name", "_near", "_far", "_radius"];
+		if (_name in _plan) then {
+			continue;
+		};
 		private _centreOfSearch = (_plan getOrDefault ["COUNTER", [_anchor]]) # 0;
 		private _pad = [_centreOfSearch, _near, _far, _radius, _taken] call EOT_fnc_findPad;
 		if (_pad isNotEqualTo []) then {
@@ -263,6 +276,12 @@ EOT_fnc_planHub = {
 		["BUSSTOP", 4, 60, 2],
 		["VAN", 16, 60, 3.5]
 	];
+	if !("COUNTER" in _plan) then {
+		// Keep a seller at the goods even in a town with only one usable pad.
+		if ("CRATES" in _plan) then {
+			_plan set ["COUNTER", _plan deleteAt "CRATES"];
+		};
+	};
 	// From now on it is known where in the town the shop is
 	if ("COUNTER" in _plan && {(_hub get "pumps") isEqualTo []}) then {
 		([_hub get "id"] call EOT_fnc_markName) setMarkerPos ((_plan get "COUNTER") # 0);
@@ -295,12 +314,17 @@ EOT_fnc_wakeHub = {
 	};
 	private _sign = [_hub, "SIGN", ["Land_Noticeboard_F", "Land_InfoStand_V1_F"]] call EOT_fnc_placeProp;
 	// Its face is for the street, or for who stands at the pumps
-	_sign setDir (_sign getDir ((_hub get "plan") get "anchor"));
+	if (!isNull _sign) then {
+		_sign setDir (_sign getDir ((_hub get "plan") get "anchor"));
+		[_sign, "SHOP_SIGN", "Shop directions", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
+	};
 	_hub set ["sign", _sign];
+	[_hub] call EOT_fnc_stockCounter;
 	private _crates = [_hub, "CRATES", ["Land_CratesWooden_F", "Land_Pallets_stack_F"]] call EOT_fnc_placeProp;
 	if (!isNull _crates) then {
 		// Also there when nobody is, for those who help themselves
-		[_crates, "SHOP", "Goods", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
+		private _isInside = "inside" in (_hub get "plan");
+		[_crates, ["SHOP", "SHOP_SIGN"] select _isInside, ["Goods", "Shop directions"] select _isInside, createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
 	};
 	[_hub] call EOT_fnc_offerJobs;
 	private _phone = [_hub, "PHONE", ["Land_PhoneBooth_02_F", "Land_PhoneBooth_01_F"]] call EOT_fnc_placeProp;
@@ -312,7 +336,7 @@ EOT_fnc_wakeHub = {
 		private _busStop = [_hub, "BUSSTOP", EOT_busStopTypes] call EOT_fnc_placeProp;
 		_hub set ["busStop", _busStop];
 		if (!isNull _busStop) then {
-			[_busStop, "BUSSTOP", "Bus stop", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
+			[_busStop, "BUSSTOP", "Bus timetable", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
 		};
 	};
 	private _generator = [_hub, "GENERATOR", EOT_generatorTypes] call EOT_fnc_placeProp;
@@ -353,6 +377,7 @@ EOT_fnc_sleepHub = {
 		deleteVehicle _x;
 	} forEach (_hub get "objects");
 	_hub set ["objects", []];
+	_hub set ["food", []];
 };
 
 // Nobody was here for a while. Deliveries have come, and somebody has looked after the generator
@@ -605,24 +630,29 @@ EOT_fnc_receiveCrime = {
 // Each player gets the state of a place only when he comes near it or when it changes
 EOT_fnc_shareHubLights = {
 	params ["_players"];
+	private _sites = values EOT_hubs;
+	_sites append (EOT_ops get "terminals");
 	{
 		private _player = _x;
 		private _shown = ([_player] call EOT_fnc_playerState) getOrDefault ["shownHubs", createHashMap, true];
 		{
-			private _isNear = _y get "isAwake" && {(_player distance2D (_y get "position")) < (EOT_propRange # 1)};
+			private _site = _x;
+			private _id = _site get "id";
+			private _isNear = _site get "isAwake" && {(_player distance2D (_site get "position")) < (EOT_propRange # 1)};
 			if (_isNear) then {
-				private _state = [[_y] call EOT_fnc_hasMainPower, _y get "powerState", ([_y] call EOT_fnc_closureOf) != ""];
-				if ((_shown getOrDefault [_x, []]) isNotEqualTo _state) then {
-					_shown set [_x, _state];
-					[_player, "EOT_fnc_showHub", [_x, _y get "position"] + _state + [_y getOrDefault ["generator", objNull], _y getOrDefault ["sign", objNull]]] call EOT_fnc_sendToPlayer;
+				private _shut = _id in EOT_hubs && {([_site] call EOT_fnc_closureOf) != ""};
+				private _state = [[_site] call EOT_fnc_hasMainPower, _site get "powerState", _shut];
+				if ((_shown getOrDefault [_id, []]) isNotEqualTo _state) then {
+					_shown set [_id, _state];
+					[_player, "EOT_fnc_showHub", [_id, _site get "position"] + _state + [_site getOrDefault ["generator", objNull], _site getOrDefault ["sign", objNull]]] call EOT_fnc_sendToPlayer;
 				};
 			} else {
-				if (_x in _shown) then {
-					_shown deleteAt _x;
-					[_player, "EOT_fnc_hideHub", [_x, _y get "position"]] call EOT_fnc_sendToPlayer;
+				if (_id in _shown) then {
+					_shown deleteAt _id;
+					[_player, "EOT_fnc_hideHub", [_id, _site get "position"]] call EOT_fnc_sendToPlayer;
 				};
 			};
-		} forEach EOT_hubs;
+		} forEach _sites;
 	} forEach _players;
 };
 

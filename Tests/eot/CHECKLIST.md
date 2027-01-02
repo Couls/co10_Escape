@@ -14,7 +14,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 
 **Radio window**
 - [ ] "Radio >" and Ctrl+Shift+O open it, Esc and the key close it. It fits on the screen at every interface size.
-- [ ] Search a soldier who has just died: his channel is in the list. Let the enemy change it without listening to the warning:
+- [ ] Search a soldier who has just died: his channel is in the list. Listen to both warnings. Neither should reveal the replacement channel. After the change,
       your radio hears nothing any more, and neither does one from a soldier who died before. One from a soldier who dies now
       does. So does a stolen army vehicle. There is no scan: no button, no Ctrl+Shift+R.
 - [ ] After that change, open the inventory of a soldier who has died since: the row of his radio is yellow and ends with
@@ -43,7 +43,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       have lost you, the squad stops shooting and searches the last place, and does not come straight to the new one. The same
       with a helicopter overhead, and with a second player who keeps his clothes: they go on hunting him.
 - [ ] The same in view of a soldier: the message says so, and they keep shooting. Change back and forth: it works only once.
-- [ ] Change with a rifle on your back: the message names it, and they shoot again when they see you.
+- [ ] Put a rifle away with 0. Changing clothes with empty hands no longer flags the gun. Draw the rifle again in sight of a guard and confirm the disguise breaks.
 - [ ] Change while a patrol car comes, and while a car rams yours: get out, change, and let them drive past.
 - [ ] Change from a pile in a village, from a dead civilian, from a dead soldier and from a box. The old clothes lie on the
       ground.
@@ -61,7 +61,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       at 16:9, with the smallest and the largest interface. The box touches neither the squad bar nor the amber strip, and
       the chat above it can be read.
 - [ ] Get reported in the middle of a fight: the report stays until you have read it, with all its pages, and calls come after it.
-      Calls are no older than about 15 seconds, and a report gets its turn after two calls at the latest.
+      Calls are no older than eight seconds, and a report gets its turn after two calls at the latest.
 - [ ] Press Ctrl+Shift+M while messages wait: the answer is the next thing on the strip. Off empties the queue.
 - [ ] A message that comes just as the strip fades out is shown in full.
 - [ ] The click is quieter than your own footsteps. If not, lower `EOT_squelchVolume`.
@@ -86,6 +86,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       home together. Shoot at them or be seen meanwhile, and they fight.
 
 **Calls in a fight**
+- [ ] Run sideways while aiming elsewhere. Check the spoken direction against your movement. Break sight behind a wall and enter a car. No one who lost sight of you should describe the car.
+- [ ] A squad leaves five seconds between routine calls. Urgent warnings can break through. Interrupt a flank with a retreat and listen for stale orders.
 - [ ] Start a fight with a squad while tuned to the army. Contact, flank and smoke calls come while it happens.
 - [ ] The direction in "coming in from the west" is where the flankers turn up.
 - [ ] Go into a house in view of a soldier: "He's taking cover in the house!". Go in unseen: no such call.
@@ -130,7 +132,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Go down while a teammate still fights: nobody comes for you until they have lost sight of him. If he shoots at them
       again, the guard leaves you. If he revives you first, the guard goes back to his squad.
 - [ ] In the cell you can walk as well. Standing still, in cuffs, your hands are together behind your back. The first
-      step is not delayed, you can turn round, and the pose is gone once the cuffs are off. Others see the same.
+      step is not delayed, you can turn round, and the pose is gone once the cuffs are off. Stand still for 20 seconds and check that the animation never restarts. Walk, stop and check for a single return to the pose. Others see the same.
 - [ ] The cut to the jailhouse is short, and you arrive inside a building and not in a wall.
 - [ ] The locker holds everything that was taken.
 - [ ] "Work on the cuffs" shows the game's circle with the icon in the middle and the right key. It fills by a notch a
@@ -141,10 +143,13 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Load a save with your hands up: the pose is normal again.
 
 **Towns, fuel and shops** (once without mods, and once with RHS and ACE)
+- [ ] Approach the sign on foot. Ctrl+E gives the distance and direction to the seller and bus shelter. Check the ground floor or outdoor stall. Buy a meal and verify one item disappears. Leave and return. Remaining stock agrees with the display.
+- [ ] At the shelter press Ctrl+E. Check routes and arrival status, then use Ctrl+E at the stopped bus to buy a ticket. Repeat with Laws of War off (transport truck) and on (passenger van). Check that a departed bus no longer shows as waiting.
 - [ ] The sign of a shop can be seen from the road by day, and is lit at night. Nothing stands on a road or in a wall.
 - [ ] The drawer opens with Ctrl+E at the right of the screen and fits at every interface size. Walking away closes it.
 - [ ] Fill up: letting go half way charges half. Parking at a pump gives no fuel, and with ACE there is no hose on it.
 - [ ] Shut off the generator: street lamps go out at once. Is its status lamp visible? Green, amber, red.
+- [ ] Stop the generator outside a communications centre. A charged terminal still works for three minutes. Check that it then goes dark, the mast still serves a long-range radio, and restarting power restores the unused terminal.
 - [ ] A running generator hums without a click in the loop, smokes a little, and can be heard from about 50 m. Both stop
       with it, and do not come twice after you walk away and back.
 - [ ] The board of a shop faces the street.
@@ -158,7 +163,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Does a magazine without rounds stay in the inventory? The server log of the probes says so under EOT_MEASURE.
 - [ ] With ACE: the can on the ground gives no free fuel through ACE's own refuel actions. Can ACE carry it?
 - [ ] Hold up the owner: the till says "locked (unknown)" before. Look away, and he calls. Look back in time, and he stops.
+- [ ] After a robbery or break-in, check the counter and crates. Take supplies, but expect no meal, jobs or introductions, even for a teammate. A willing shopkeeper elsewhere still serves a paid meal.
 - [ ] One job of each kind, with the passenger getting in and out by himself.
+- [ ] Take two delivery jobs. Stand by a stopped unlocked car and use Ctrl+Shift+I to stow one parcel. After arrest, recover one parcel from the evidence locker and one from the same car. Only deliveries made before their deadlines should pay.
 - [ ] With ACE: the self-interaction menu has "Escape 2.0" with the same entries. Bought bandages are those of ACE.
 - [ ] Frame rate near a large town, with and without shops awake.
 
@@ -207,20 +214,37 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Fire at somebody next to the road: no new cars drive into the fight. Two players 2 km apart each get their own.
 
 **Papers, ferries and people**
+- [ ] Open wallet with Ctrl+Shift+I and through ACE. Check the tucked banknote, document sleeve, legible details, scrolling and two selectable IDs at 4:3 and 16:9. With no display, cash and details reach chat and choices reach the action menu.
+- [ ] At a staffed roadblock and a ferry desk, watch two to four civilians, join, step out and cut in twice. Check that a known face can still be recognised.
+- [ ] Raise hands in a stopped car. Check engine shutdown, the five-second exit warning, voluntary exit with hands up, then the door pull-out on a second try. Check the RPT for an undefined hands flag.
+- [ ] Repeat both exits with a pistol selected and then a rifle. Confirm empty hands and the raised-hands pose locally and on a second client, including during the ID check. Lower hands immediately or fire and confirm that no delayed animation overrides that choice.
+- [ ] Use the normal inventory or 0 to conceal a weapon. A holstered or packed pistol passes a pat-down. Drawing it attracts attention. A stowed rifle is found during the search. No extra action appears in the wheel or ACE menu.
+- [ ] At the checkpoint, ferry and jail, watch the guard check high and low. Break sight, step away or interrupt the hold. The guard must stop and the player must still control movement.
+- [ ] Reserve a ferry, miss departure, then board the next sailing of that kind. Only boarding and sailing costs cash. Lose the ferry en route and verify one refund.
 - [ ] At a check [3] shows your papers and [4] offers money. Running still works while a guard searches you.
 - [ ] Kill the guard who asks for a number: nobody answers. Let a teammate answer by radio instead.
 - [ ] Ferry: wait in line, board, and escape without doing anything else. The trip along the coast ends on dry land.
 - [ ] A dealer's weapon lies at your feet and has a fitting magazine. With RHS it is one of RHS.
+- [ ] At the head of an inspection line or through the wallet at an ID check, ask privately. Buy an active post name and check it appears in the radio window. Buy a patrol time while Dispatch is waiting to make its next call. An officer within 12 m blocks payment. Search the paid officer after death.
+- [ ] Expose two bribes in one district. Check the second guard, extra searches, change of inspector and new location for an exposed dealer's successor. No change should follow an interrupted report.
+- [ ] Check that back-room goods run out, sales stop on a blackout, and a robbed dealer can draw only a pistol still in stock.
 - [ ] Be reported twice and three times in the same car: wire on the road that can be seen in time, then cars that ram.
 
 **Jailhouse and false calls**
 - [ ] Booking, three questions, then the yard without cuffs by day. Leave it unseen: no report. Leave it seen: alarm.
 - [ ] The fence of the yard has no gap, also on a slope, and does not cut into a house. The gate does not open by itself.
+- [ ] Check the west gate in person. The locked wire leaf blocks passage. Unlock it with the key, cross the opening, and verify the next booking restores the barrier.
+- [ ] At handover, check the replacement rechecks a flagged serial and notices one missing item from a stack. The old guard alone should recognise a face he personally saw.
 - [ ] Out through a hole in the wire, with a guard's key, and with a bribe. After each, the other prisoners follow through the same gap.
 - [ ] The other prisoners stand and walk, also after shots nearby, and stop when you talk to them.
 - [ ] Knock out a guard from behind, without mods and with ACE. He lies there, lives, and gets up again.
-- [ ] Stop the transport: your gear and envelopes are in the vehicle.
+- [ ] Wreck the transport. Surviving captives are out and cuffed, unbooked gear and envelopes are beside the wreck once, booked gear stays at the jailhouse. Check both vanilla and ACE.
+- [ ] Let the escort call finish. The next transfer to that district gets two armed vehicles. Interrupt the call or leave no crew alive. Only a delayed search of the expected route should follow.
+- [ ] A reported breakout shortens yard hours, removes unattended tools and adds a pre-yard search. During questioning, break sight or start a fight and verify the answer timer pauses.
 - [ ] Speak for a silenced post, and for one that lives. Answer the question for the word with and without a codebook.
+- [ ] In both modes, use all four actions in the lower radio window. Check [CODE] and [STALE?], try one stall, cut the link, and try the word after 20 seconds. No belief notification appears. Without a working mast Control stays silent.
+- [ ] Have a second player use the same callsign. After two completed calls neither player can send a third until a channel shift. Walk a guard within 12 m during transmission and check for a reaction.
+- [ ] Try a false sighting against a squad in contact and a false clearance during a teammate's serial check. Confirm only the original check can be cleared and a delayed objection from the registry still comes over the radio.
 
 **Leads and the map**
 - [ ] At the start the diary has no leads. The map shows shops, fuel stations and jailhouses, also for somebody who joins
@@ -229,6 +253,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       it turns green. A click on the place in the diary moves the map.
 - [ ] Drive up to a roadblock and a depot: each is marked once you see it, and not before. Any player can find it.
 - [ ] Take a job and finish it, and miss a boat: their marks go away.
+- [ ] Earn trust with a cell. Gifts alone leave the handover locked. Finish a favour or rescue the contact, then ask for an allied pickup, choose the zone and signal with smoke. Only the players aboard leave.
+- [ ] Get caught with an introduction. Interrupt the guard's report and check that nothing changes. Let it finish and check serials, vehicle searches and patrols by the local port. Only a current codebook or radio warrants a channel change.
+- [ ] Let the army report a stolen aircraft twice. Listen for the jet order, watch for the intercept ahead of the reported heading and break sight. Destroying the jet buys thirty minutes without another one.
 
 **Ways out**
 - [ ] The aircraft at the main airfield stands free and can take off. Boats float.

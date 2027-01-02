@@ -84,7 +84,7 @@ EOT_fnc_revealPort = {
 EOT_fnc_revealPickup = {
 	params ["_source"];
 	(EOT_ops get "pickup") set ["isHeard", true];
-	["ALLIED", _source, "communications centres", "The terminal of a communications centre can reach our people, as long as its mast stands. So can the radio of a military vehicle that is close enough to one.", "unconfirmed"] call EOT_fnc_addLead;
+	["ALLIED", _source, "communications centres", "The terminal needs its mast and power. If the backup battery is flat, restart the generator. A nearby military vehicle radio only needs the mast.", "unconfirmed"] call EOT_fnc_addLead;
 };
 
 // Somebody knows one way that the squad has not heard of yet. Returns false when it knows them all
