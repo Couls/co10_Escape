@@ -16,6 +16,7 @@ EOT_fnc_createServices = {
 		["PUMP", [EOT_fnc_viewPump, EOT_fnc_usePump, [""]]],
 		["CAN", [EOT_fnc_viewCan, EOT_fnc_useCan, [""]]],
 		["SHOP", [EOT_fnc_viewShop, EOT_fnc_useShop, [""]]],
+		["SHOP_SIGN", [EOT_fnc_viewShopSign, {}, [""]]],
 		["CONTACT", [EOT_fnc_viewContact, EOT_fnc_useContact, [""]]],
 		["LOCKER", [EOT_fnc_viewLocker, EOT_fnc_useLocker, [""]]],
 		["DRIVER", [EOT_fnc_viewDriver, EOT_fnc_useDriver, [""]]],
@@ -68,11 +69,11 @@ EOT_fnc_isServiceReady = {
 };
 
 EOT_fnc_findService = {
-	params ["_player"];
+	params ["_player", ["_target", objNull]];
 	private _found = createHashMap;
 	private _closestDistance = 1e9;
 	{
-		if ([_player, _y] call EOT_fnc_isServiceReady) then {
+		if ((isNull _target || {(_y get "object") == _target}) && {[_player, _y] call EOT_fnc_isServiceReady}) then {
 			private _distance = (_y get "object") distance _player;
 			// A can often stands at the pump or generator that somebody wants to use, and "What you carry" has its rows too
 			if ((_y get "kind") == "CAN") then {
@@ -127,9 +128,9 @@ EOT_fnc_sendView = {
 
 // --- Requests ---
 EOT_fnc_requestService = {
-	params [["_player", objNull, [objNull]]];
+	params [["_player", objNull, [objNull]], ["_target", objNull, [objNull]]];
 	if !([_player, "service"] call EOT_fnc_acceptRequest) exitWith {};
-	private _service = [_player] call EOT_fnc_findService;
+	private _service = [_player, _target] call EOT_fnc_findService;
 	if (count _service == 0 || {!isNull objectParent _player}) exitWith {
 		[_player, "There is nobody here to deal with."] call EOT_fnc_informPlayer;
 	};

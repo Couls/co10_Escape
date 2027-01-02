@@ -17,7 +17,7 @@ EOT_fnc_createVerbs = {
 		["submit", ["Raise your hands", "Ctrl+E", 27, {(player getVariable ["EOT_isChallenged", false]) && {abs speed vehicle player < 5} && {!(call EOT_fnc_areHandsUp)}}, {call EOT_fnc_toggleHands}]],
 		["lower", ["Lower your hands", "Ctrl+H", 26, {call EOT_fnc_areHandsUp}, {call EOT_fnc_toggleHands}]],
 		["sidearm", ["Take his weapon", "", 25, {call EOT_fnc_canGrabWeapon}, {[player] remoteExecCall ["EOT_fnc_requestSidearm", 2]}]],
-		["deal", ["Talk or use >", "Ctrl+E", 9, {call EOT_fnc_canDeal}, {[player] remoteExecCall ["EOT_fnc_requestService", 2]}]],
+		["deal", ["Talk or use >", "Ctrl+E", 9, {call EOT_fnc_canDeal}, {[player, EOT_serviceTarget] remoteExecCall ["EOT_fnc_requestService", 2]}]],
 		["carry", ["What you carry >", "Ctrl+Shift+I", 5, {!isNil "A3E_EscapeHasStarted" && {call EOT_fnc_isFree || {["CHECK"] call EOT_fnc_isCustodyPhase}}}, {["CARRY"] call EOT_fnc_openPage}]],
 		["inspect", ["Check the plate", "Ctrl+E", 8, {!isNull (call EOT_fnc_vehicleInView)}, {[call EOT_fnc_vehicleInView] call EOT_fnc_inspectVehicle}]],
 		["stopRide", ["Let me out here", "", 7, {[player] call EOT_fnc_isRidden}, {[player] remoteExecCall ["EOT_fnc_requestStopRide", 2]}]],
@@ -131,6 +131,10 @@ EOT_fnc_addActions = {
 			_arguments call EOT_fnc_useVerb;
 		}, [_x, "wheel"], _priority, _isUrgent, true, "", _condition];
 		EOT_actionIds pushBack _actionId;
+		if (_x == "deal") then {
+			EOT_dealAction = _actionId;
+			EOT_dealTitle = "";
+		};
 	} forEach EOT_verbs;
 };
 

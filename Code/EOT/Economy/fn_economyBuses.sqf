@@ -55,10 +55,15 @@ EOT_fnc_viewBusStop = {
 	params ["_player", "_service"];
 	private _hub = _service get "hub";
 	private _minutes = ceil ((([_hub] call EOT_fnc_busDueAt) - time) / 60);
-	private _isHere = EOT_rides findIf {(_x get "hub") == (_hub get "id")} >= 0;
-	private _line = [format ["The next bus comes in about %1 minutes. Pay the driver.", _minutes], "The bus is on its way, or already here."] select _isHere;
+	private _index = EOT_rides findIf {
+		(_x get "kind") == "BUS" && {(_x get "hub") == (_hub get "id")} && {(_x get "phase") in ["COMING", "WAITING"]}
+	};
+	private _line = format ["Next bus in about %1 min. Wait by the shelter.", _minutes];
+	if (_index >= 0) then {
+		_line = ["The bus is on its way.", "The bus is here."] select (((EOT_rides # _index) get "phase") == "WAITING");
+	};
 	private _towns = ([_hub get "id", EOT_busStops] call EOT_fnc_townsOnLine) apply {(EOT_hubs get _x) get "place"};
-	["Bus stop", [_line, "It goes to: " + (_towns joinString ", ") + "."], []]
+	["Bus timetable", [_line, "Use Ctrl+E beside the bus to choose a stop and pay. Put away guns, armour and helmets.", "Stops: " + (_towns joinString ", ") + "."], []]
 };
 
 // Every five seconds

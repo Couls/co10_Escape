@@ -467,6 +467,26 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// --- Rides and fists ---
 	private _townIndex = (values EOT_hubs) findIf {!(_x get "isStation") && {((_x get "position") nearRoads 100) isNotEqualTo []}};
 	private _town = (values EOT_hubs) # _townIndex;
+	_player setPosATL (_town get "position");
+	private _ready = [{
+		alive (_town get "clerk") && {!isNull (_town getOrDefault ["busStop", objNull])}
+	}, 60] call _waitFor;
+	private _food = _town getOrDefault ["food", []];
+	["rides", "seller_has_visible_stock", _ready && {count _food > 0} && {count _food == ((_town get "stock") get "MEAL")} && {_food findIf {isNull _x || {_x distance (_town get "clerk") > 3}} < 0}, count _food] call _assert;
+	private _serviceAt = {
+		params ["_object"];
+		if (isNull _object) exitWith {""};
+		_player setPosATL (getPosATL _object);
+		private _service = [_player, _object] call EOT_fnc_findService;
+		if (count _service == 0) exitWith {""};
+		([_player, _service] call EOT_fnc_viewService) param [0, ""]
+	};
+	["rides", "sign_gives_local_directions", ([_town getOrDefault ["sign", objNull]] call _serviceAt) == (_town get "place")] call _assert;
+	["rides", "shelter_shows_timetable", ([_town getOrDefault ["busStop", objNull]] call _serviceAt) == "Bus timetable"] call _assert;
+	private _fleet = [A3E_Param_UseDLCLaws] call EOT_fnc_busFleet;
+	private _busType = [_fleet] call EOT_fnc_pickClass;
+	["rides", "bus_has_usable_passenger_seats", getNumber (configFile >> "CfgVehicles" >> _busType >> "transportSoldier") > 0 && {A3E_Param_UseDLCLaws == 1 || {_busType == "C_Van_01_transport_F"}}, _busType] call _assert;
+	_player setPosATL _ground;
 	private _taxi = ["TAXI", EOT_taxiTypes, _town get "position"] call EOT_fnc_sendRide;
 	["rides", "taxi_finds_a_road", count _taxi > 0] call _assert;
 	private _taxiStart = getPosATL (_taxi get "car");

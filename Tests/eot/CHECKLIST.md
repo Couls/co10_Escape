@@ -61,7 +61,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       at 16:9, with the smallest and the largest interface. The box touches neither the squad bar nor the amber strip, and
       the chat above it can be read.
 - [ ] Get reported in the middle of a fight: the report stays until you have read it, with all its pages, and calls come after it.
-      Calls are no older than about 15 seconds, and a report gets its turn after two calls at the latest.
+      Calls are no older than eight seconds, and a report gets its turn after two calls at the latest.
 - [ ] Press Ctrl+Shift+M while messages wait: the answer is the next thing on the strip. Off empties the queue.
 - [ ] A message that comes just as the strip fades out is shown in full.
 - [ ] The click is quieter than your own footsteps. If not, lower `EOT_squelchVolume`.
@@ -86,6 +86,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       home together. Shoot at them or be seen meanwhile, and they fight.
 
 **Calls in a fight**
+- [ ] Run sideways while aiming elsewhere. Check the spoken direction against your movement. Break sight behind a wall and enter a car. No one who lost sight of you should describe the car.
+- [ ] A squad leaves five seconds between routine calls. Urgent warnings can break through. Interrupt a flank with a retreat and listen for stale orders.
 - [ ] Start a fight with a squad while tuned to the army. Contact, flank and smoke calls come while it happens.
 - [ ] The direction in "coming in from the west" is where the flankers turn up.
 - [ ] Go into a house in view of a soldier: "He's taking cover in the house!". Go in unseen: no such call.
@@ -141,6 +143,8 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Load a save with your hands up: the pose is normal again.
 
 **Towns, fuel and shops** (once without mods, and once with RHS and ACE)
+- [ ] Approach the sign on foot. Ctrl+E gives the distance and direction to the seller and bus shelter. Check the ground floor or outdoor stall. Buy a meal and verify one item disappears. Leave and return. Remaining stock agrees with the display.
+- [ ] At the shelter press Ctrl+E. Check routes and arrival status, then use Ctrl+E at the stopped bus to buy a ticket. Repeat with Laws of War off (transport truck) and on (passenger van). Check that a departed bus no longer shows as waiting.
 - [ ] The sign of a shop can be seen from the road by day, and is lit at night. Nothing stands on a road or in a wall.
 - [ ] The drawer opens with Ctrl+E at the right of the screen and fits at every interface size. Walking away closes it.
 - [ ] Fill up: letting go half way charges half. Parking at a pump gives no fuel, and with ACE there is no hose on it.

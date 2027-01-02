@@ -109,6 +109,8 @@
   "farthest_place_is_dropped_first",
   "one_hub_for_each_district",
   "wanted_customer_is_sent_away",
+  "market_sign_points_inside",
+  "market_sign_explains_empty_stall",
   "closed_shop_serves_nobody",
   "till_does_not_tell_its_contents",
   "deadline_goes_on_in_a_cell",
@@ -437,6 +439,10 @@
    "codebook_dies_with_the_channel"
   ],
   "rides": [
+   "seller_has_visible_stock",
+   "sign_gives_local_directions",
+   "shelter_shows_timetable",
+   "bus_has_usable_passenger_seats",
    "taxi_finds_a_road",
    "taxi_sets_off",
    "taxi_gets_there",

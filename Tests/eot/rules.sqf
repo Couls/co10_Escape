@@ -144,6 +144,8 @@ for "_number" from 1 to 200 do {
 
 // --- Shops, jobs and tasks ---
 ["wanted_customer_is_sent_away", ([true, false, true] call EOT_fnc_shopAnswer) == "REFUSED"] call _check;
+["market_sign_points_inside", (["SERVE", true, 9, "north"] call EOT_fnc_counterNotice) == "Shop inside, 9 m north. Use Ctrl+E at the counter."] call _check;
+["market_sign_explains_empty_stall", (["ALONE", false, 4, "east"] call EOT_fnc_counterNotice) == "No seller on duty. Goods outside, 4 m east."] call _check;
 ["closed_shop_serves_nobody", ([true, true, false] call EOT_fnc_shopAnswer) == "CLOSED"] call _check;
 ["till_does_not_tell_its_contents", ([false] call EOT_fnc_describeTill) == "Till: locked (unknown)"] call _check;
 ["deadline_goes_on_in_a_cell", (["TAKEN", 100, 101] call EOT_fnc_jobState) == "EXPIRED"] call _check;

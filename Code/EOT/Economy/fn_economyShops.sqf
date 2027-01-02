@@ -66,6 +66,114 @@ EOT_fnc_listGoods = {
 	]
 };
 
+// Two standing places under the same roof with room for a table and no wall between them.
+EOT_fnc_indoorCounter = {
+	params ["_street"];
+	private _houses = nearestObjects [_street, ["House"], 28];
+	private _result = [];
+	{
+		private _house = _x;
+		private _rooms = (_house buildingPos -1) select {
+			([_x] call EOT_fnc_floorOf) == 0 && {!surfaceIsWater _x} && {!isOnRoad _x}
+		};
+		{
+			private _seller = _x;
+			private _eyes = (AGLToASL _seller) vectorAdd [0, 0, 1.5];
+			private _roof = lineIntersectsSurfaces [_eyes, _eyes vectorAdd [0, 0, 5], objNull, objNull, true, 1, "GEOM", "NONE"];
+			if (_roof isEqualTo [] || {((_roof # 0) # 2) != _house}) then {
+				continue;
+			};
+			{
+				private _buyer = _x;
+				private _distance = _seller distance2D _buyer;
+				if (_distance < 2.1 || {_distance > 4} || {abs ((_buyer # 2) - (_seller # 2)) > 0.15}) then {
+					continue;
+				};
+				private _across = _seller getDir _buyer;
+				private _middle = (AGLToASL _seller) getPos [1.1, _across];
+				_middle set [2, (_eyes # 2) - 0.8];
+				private _side = [0.9 * cos _across, -0.9 * sin _across, 0];
+				private _floor = lineIntersectsSurfaces [_middle, _middle vectorAdd [0, 0, -0.9], objNull, objNull, true, 1, "GEOM", "NONE"];
+				if (_floor isNotEqualTo [] && {((_floor # 0) # 2) == _house}
+					&& {(lineIntersectsSurfaces [_eyes, (AGLToASL _buyer) vectorAdd [0, 0, 1.2], objNull, objNull, true, 1, "VIEW", "GEOM"]) isEqualTo []}
+					&& {(lineIntersectsSurfaces [_middle vectorDiff _side, _middle vectorAdd _side, objNull, objNull, true, 1, "GEOM", "NONE"]) isEqualTo []}) exitWith {
+					_result = [ASLToATL (AGLToASL _seller), ASLToATL (AGLToASL _buyer), (_floor # 0) # 0];
+				};
+			} forEach _rooms;
+			if (_result isNotEqualTo []) exitWith {};
+		} forEach (_rooms select [0, 6]);
+		if (_result isNotEqualTo []) exitWith {};
+	} forEach (_houses select [0, 8]);
+	_result
+};
+
+// The display uses the same five portions that the owner has for sale.
+EOT_fnc_stockCounter = {
+	params ["_hub"];
+	private _pad = (_hub get "plan") getOrDefault ["COUNTER", []];
+	if (_pad isEqualTo []) exitWith {};
+	_pad params ["_seller", "_buyer"];
+	private _direction = _seller getDir _buyer;
+	private _base = _pad param [2, ATLToASL (_seller getPos [1.1, _direction])];
+	private _tableType = [["Land_WoodenTable_small_F", "Land_CampingTable_F"]] call EOT_fnc_pickClass;
+	if (_tableType == "") exitWith {};
+	private _table = createVehicle [_tableType, ASLToATL _base, [], 0, "CAN_COLLIDE"];
+	_table enableSimulationGlobal false;
+	_table setDir _direction;
+	_table setVectorUp [0, 0, 1];
+	(boundingBoxReal _table) params ["_low", "_high"];
+	_table setPosWorld (_base vectorAdd [0, 0, -(_low # 2)]);
+	(_hub get "objects") pushBack _table;
+	[_table, "SHOP", "Shop counter", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
+	private _food = [];
+	private _portions = (_hub get "stock") getOrDefault ["MEAL", 0];
+	for "_index" from 1 to _portions do {
+		private _type = [["Land_BakedBeans_F", "Land_Can_V2_F", "Land_BottlePlastic_V2_F"]] call EOT_fnc_pickClass;
+		if (_type == "") exitWith {};
+		private _item = createVehicle [_type, ASLToATL _base, [], 0, "CAN_COLLIDE"];
+		_item enableSimulationGlobal false;
+		_item setVectorUp [0, 0, 1];
+		private _bottom = ((boundingBoxReal _item) # 0) # 2;
+		_item setPosWorld (_table modelToWorldWorld [(_index - 3) * 0.16, 0.08 * (-1)^_index, (_high # 2) - _bottom]);
+		_food pushBack _item;
+		(_hub get "objects") pushBack _item;
+	};
+	_hub set ["food", _food];
+};
+
+EOT_fnc_counterNotice = {
+	params ["_answer", "_inside", "_distance", "_direction"];
+	private _location = ["outside", "inside"] select _inside;
+	if (_answer in ["CLOSED", "ALONE"]) exitWith {
+		format ["No seller on duty. Goods %1, %2 m %3.", _location, _distance, _direction]
+	};
+	format ["Shop %1, %2 m %3. Use Ctrl+E at the counter.", _location, _distance, _direction]
+};
+
+EOT_fnc_viewShopSign = {
+	params ["_player", "_service"];
+	private _hub = _service get "hub";
+	private _plan = _hub get "plan";
+	private _counter = _plan getOrDefault ["COUNTER", []];
+	private _lines = [];
+	if (_counter isNotEqualTo []) then {
+		private _position = _counter # 0;
+		private _direction = [_player getDir _position] call EOT_fnc_directionName;
+		_lines pushBack ([[_player, _hub] call EOT_fnc_readShop, "inside" in _plan, round (_player distance2D _position), _direction] call EOT_fnc_counterNotice);
+	} else {
+		_lines pushBack "No counter here today.";
+	};
+	private _closure = [_hub] call EOT_fnc_closureOf;
+	if (_closure != "") then {
+		_lines pushBack _closure;
+	};
+	private _stop = _hub getOrDefault ["busStop", objNull];
+	if (!isNull _stop) then {
+		_lines pushBack format ["Bus shelter %1 m %2. Ctrl+E for the timetable.", round (_player distance2D _stop), [_player getDir _stop] call EOT_fnc_directionName];
+	};
+	[_hub get "place", _lines, []]
+};
+
 // --- The counter ---
 EOT_fnc_readShop = {
 	params ["_player", "_hub"];
@@ -185,6 +293,12 @@ EOT_fnc_sellGoods = {
 			[_player] call EOT_fnc_layOutClothes;
 		};
 		case "MEAL": {
+			private _food = _hub getOrDefault ["food", []];
+			if (_food isNotEqualTo []) then {
+				private _item = _food deleteAt (count _food - 1);
+				_hub set ["objects", (_hub get "objects") - [_item]];
+				deleteVehicle _item;
+			};
 			[_player, _hub] call EOT_fnc_tellRumour;
 		};
 		case "EMPTYCAN": {
