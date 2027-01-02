@@ -247,8 +247,18 @@ EOT_fnc_planHub = {
 	};
 	_plan set ["anchor", _anchor];
 	private _taken = [];
+	if ((_hub get "pumps") isEqualTo []) then {
+		private _interior = [_anchor] call EOT_fnc_indoorCounter;
+		if (_interior isNotEqualTo []) then {
+			_plan set ["inside", true];
+			_plan set ["COUNTER", _interior];
+		};
+	};
 	{
 		_x params ["_name", "_near", "_far", "_radius"];
+		if (_name in _plan) then {
+			continue;
+		};
 		private _centreOfSearch = (_plan getOrDefault ["COUNTER", [_anchor]]) # 0;
 		private _pad = [_centreOfSearch, _near, _far, _radius, _taken] call EOT_fnc_findPad;
 		if (_pad isNotEqualTo []) then {
@@ -266,6 +276,12 @@ EOT_fnc_planHub = {
 		["BUSSTOP", 4, 60, 2],
 		["VAN", 16, 60, 3.5]
 	];
+	if !("COUNTER" in _plan) then {
+		// Keep a seller at the goods even in a town with only one usable pad.
+		if ("CRATES" in _plan) then {
+			_plan set ["COUNTER", _plan deleteAt "CRATES"];
+		};
+	};
 	// From now on it is known where in the town the shop is
 	if ("COUNTER" in _plan && {(_hub get "pumps") isEqualTo []}) then {
 		([_hub get "id"] call EOT_fnc_markName) setMarkerPos ((_plan get "COUNTER") # 0);
@@ -298,12 +314,17 @@ EOT_fnc_wakeHub = {
 	};
 	private _sign = [_hub, "SIGN", ["Land_Noticeboard_F", "Land_InfoStand_V1_F"]] call EOT_fnc_placeProp;
 	// Its face is for the street, or for who stands at the pumps
-	_sign setDir (_sign getDir ((_hub get "plan") get "anchor"));
+	if (!isNull _sign) then {
+		_sign setDir (_sign getDir ((_hub get "plan") get "anchor"));
+		[_sign, "SHOP_SIGN", "Shop directions", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
+	};
 	_hub set ["sign", _sign];
+	[_hub] call EOT_fnc_stockCounter;
 	private _crates = [_hub, "CRATES", ["Land_CratesWooden_F", "Land_Pallets_stack_F"]] call EOT_fnc_placeProp;
 	if (!isNull _crates) then {
 		// Also there when nobody is, for those who help themselves
-		[_crates, "SHOP", "Goods", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
+		private _isInside = "inside" in (_hub get "plan");
+		[_crates, ["SHOP", "SHOP_SIGN"] select _isInside, ["Goods", "Shop directions"] select _isInside, createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
 	};
 	[_hub] call EOT_fnc_offerJobs;
 	private _phone = [_hub, "PHONE", ["Land_PhoneBooth_02_F", "Land_PhoneBooth_01_F"]] call EOT_fnc_placeProp;
@@ -315,7 +336,7 @@ EOT_fnc_wakeHub = {
 		private _busStop = [_hub, "BUSSTOP", EOT_busStopTypes] call EOT_fnc_placeProp;
 		_hub set ["busStop", _busStop];
 		if (!isNull _busStop) then {
-			[_busStop, "BUSSTOP", "Bus stop", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
+			[_busStop, "BUSSTOP", "Bus timetable", createHashMapFromArray [["hub", _hub]]] call EOT_fnc_addService;
 		};
 	};
 	private _generator = [_hub, "GENERATOR", EOT_generatorTypes] call EOT_fnc_placeProp;
@@ -356,6 +377,7 @@ EOT_fnc_sleepHub = {
 		deleteVehicle _x;
 	} forEach (_hub get "objects");
 	_hub set ["objects", []];
+	_hub set ["food", []];
 };
 
 // Nobody was here for a while. Deliveries have come, and somebody has looked after the generator

@@ -144,9 +144,18 @@ for "_number" from 1 to 200 do {
 
 // --- Shops, jobs and tasks ---
 ["wanted_customer_is_sent_away", ([true, false, true] call EOT_fnc_shopAnswer) == "REFUSED"] call _check;
+["market_sign_points_inside", (["SERVE", true, 9, "north"] call EOT_fnc_counterNotice) == "Shop inside, 9 m north. Use Ctrl+E at the counter."] call _check;
+["market_sign_explains_empty_stall", (["ALONE", false, 4, "east"] call EOT_fnc_counterNotice) == "No seller on duty. Goods outside, 4 m east."] call _check;
 ["closed_shop_serves_nobody", ([true, true, false] call EOT_fnc_shopAnswer) == "CLOSED"] call _check;
 ["till_does_not_tell_its_contents", ([false] call EOT_fnc_describeTill) == "Till: locked (unknown)"] call _check;
 ["deadline_goes_on_in_a_cell", (["TAKEN", 100, 101] call EOT_fnc_jobState) == "EXPIRED"] call _check;
+private _parcelJob = createHashMapFromArray [["state", "TAKEN"], ["holder", "A"], ["deadline", 100]];
+["owner_can_finish_before_deadline", [_parcelJob, "A", "", 99] call EOT_fnc_canWork] call _check;
+["arrest_blocks_work_but_not_the_deadline", !([_parcelJob, "A", "YARD", 99] call EOT_fnc_canWork) && {!([_parcelJob, "A", "", 101] call EOT_fnc_canWork)}] call _check;
+["unassigned_player_cannot_cash_in", !([_parcelJob, "B", "", 99] call EOT_fnc_canWork)] call _check;
+["parcel_can_be_stowed_from_pocket", ([true, false, false] call EOT_fnc_parcelAction) == "STOW"] call _check;
+["parcel_in_locker_cannot_be_stowed", ([false, false, false] call EOT_fnc_parcelAction) == ""] call _check;
+["parcel_stays_in_the_same_vehicle", ([false, true, false] call EOT_fnc_parcelAction) == "" && {([false, true, true] call EOT_fnc_parcelAction) == "FETCH"}] call _check;
 ["offer_does_not_run_out", (["OPEN", -1, 5000] call EOT_fnc_jobState) == "OPEN"] call _check;
 ["half_the_time_is_half_the_work", ([5, 10] call EOT_fnc_taskShare) == 0.5] call _check;
 ["message_may_arrive_a_little_early", ([9.5, 10] call EOT_fnc_taskShare) == 1] call _check;

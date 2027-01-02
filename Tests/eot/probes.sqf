@@ -492,10 +492,42 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// --- Papers, ferries and the radio ---
 	["papers_ferry_spoof", "ports_are_in_deep_water", count EOT_ports >= 2 && {(values EOT_ports) findIf {!([_x get "mooring", EOT_harbourDepth] call EOT_fnc_isDeepWater)} < 0}, count EOT_ports] call _assert;
 	private _evidence = [];
+	private _deliveryCar = createVehicle ["C_Offroad_01_F", _ground, [], 0, "CAN_COLLIDE"];
+	_deliveryCar setDir 0;
+	_player setPosATL (_ground getPos [3, 90]);
+	private _firstJob = [_hub, _towns # 0, "DELIVERY"] call EOT_fnc_addJob;
+	private _secondJob = [_hub, _towns # 1, "DELIVERY"] call EOT_fnc_addJob;
+	[_player, _hub, _firstJob get "id"] call EOT_fnc_takeJob;
+	private _moveParcel = {
+		params ["_prefix"];
+		private _rows = ([_player] call EOT_fnc_viewCarry) # 2;
+		private _index = _rows findIf {((_x # 0) select [0, count _prefix]) == _prefix};
+		if (_index < 0) exitWith {
+			false
+		};
+		[_player, createHashMap, (_rows # _index) # 0] call EOT_fnc_useCarry;
+		true
+	};
+	private _stowed = ["PARCEL:STOW:"] call _moveParcel;
+	[_player, _hub, _secondJob get "id"] call EOT_fnc_takeJob;
 	[_player, ["ID", "Test", "legit"] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
 	[_player, _evidence] call EOT_fnc_seizePapers;
 	["papers_ferry_spoof", "arrest_takes_money_and_papers", ([_player] call EOT_fnc_pouchOf) isEqualTo [] && {count _evidence == 1} && {(([_player] call EOT_fnc_pocketOf) get "cash") == 0}] call _assert;
+	_player setPosATL (_ground getPos [12, 90]);
+	private _fetchedAway = ["PARCEL:FETCH:"] call _moveParcel;
+	_player setPosATL (_ground getPos [3, 90]);
+	private _fetchedHere = ["PARCEL:FETCH:"] call _moveParcel;
+	["papers_ferry_spoof", "vehicle_parcel_stays_with_car", _stowed && {!_fetchedAway} && {_fetchedHere} && {[_player, _firstJob] call EOT_fnc_hasJobGoods} && {!([_player, _secondJob] call EOT_fnc_hasJobGoods)}] call _assert;
 	[_player, _evidence, 0] call EOT_fnc_takeEvidence;
+	["papers_ferry_spoof", "locker_returns_only_carried_parcel", [_player, _secondJob] call EOT_fnc_hasJobGoods && {count (([_player] call EOT_fnc_pocketOf) get "cargo") == 2}] call _assert;
+	private _cashBefore = ([_player] call EOT_fnc_pocketOf) get "cash";
+	_firstJob set ["deadline", time - 1];
+	[_player, _towns # 0, _firstJob get "id"] call EOT_fnc_handOver;
+	[_player, _towns # 1, _secondJob get "id"] call EOT_fnc_handOver;
+	[_player, _towns # 1, _secondJob get "id"] call EOT_fnc_handOver;
+	["papers_ferry_spoof", "only_unexpired_delivery_pays_once", (([_player] call EOT_fnc_pocketOf) get "cash") == _cashBefore + (_secondJob get "pay")] call _assert;
+	call EOT_fnc_updateJobs;
+	deleteVehicle _deliveryCar;
 	["papers_ferry_spoof", "locker_gives_them_back", count ([_player] call EOT_fnc_pouchOf) == 1 && {_evidence isEqualTo []}] call _assert;
 	[_player] call EOT_fnc_giveCodebook;
 	private _book = ([_player] call EOT_fnc_pouchOf) # 1;
@@ -507,6 +539,26 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// --- Rides and fists ---
 	private _townIndex = (values EOT_hubs) findIf {!(_x get "isStation") && {((_x get "position") nearRoads 100) isNotEqualTo []}};
 	private _town = (values EOT_hubs) # _townIndex;
+	_player setPosATL (_town get "position");
+	private _ready = [{
+		alive (_town get "clerk") && {!isNull (_town getOrDefault ["busStop", objNull])}
+	}, 60] call _waitFor;
+	private _food = _town getOrDefault ["food", []];
+	["rides", "seller_has_visible_stock", _ready && {count _food > 0} && {count _food == ((_town get "stock") get "MEAL")} && {_food findIf {isNull _x || {_x distance (_town get "clerk") > 3}} < 0}, count _food] call _assert;
+	private _serviceAt = {
+		params ["_object"];
+		if (isNull _object) exitWith {""};
+		_player setPosATL (getPosATL _object);
+		private _service = [_player, _object] call EOT_fnc_findService;
+		if (count _service == 0) exitWith {""};
+		([_player, _service] call EOT_fnc_viewService) param [0, ""]
+	};
+	["rides", "sign_gives_local_directions", ([_town getOrDefault ["sign", objNull]] call _serviceAt) == (_town get "place")] call _assert;
+	["rides", "shelter_shows_timetable", ([_town getOrDefault ["busStop", objNull]] call _serviceAt) == "Bus timetable"] call _assert;
+	private _fleet = [A3E_Param_UseDLCLaws] call EOT_fnc_busFleet;
+	private _busType = [_fleet] call EOT_fnc_pickClass;
+	["rides", "bus_has_usable_passenger_seats", getNumber (configFile >> "CfgVehicles" >> _busType >> "transportSoldier") > 0 && {A3E_Param_UseDLCLaws == 1 || {_busType == "C_Van_01_transport_F"}}, _busType] call _assert;
+	_player setPosATL _ground;
 	private _taxi = ["TAXI", EOT_taxiTypes, _town get "position"] call EOT_fnc_sendRide;
 	["rides", "taxi_finds_a_road", count _taxi > 0] call _assert;
 	private _taxiStart = getPosATL (_taxi get "car");

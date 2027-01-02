@@ -106,6 +106,8 @@ Altis only. Other maps in the repository play without it.
 | Taxi | 10, and 8 a kilometre | From a payphone that still has power. The closest towns and fuel stations, and ports you have heard of |
 | Bus | 4, and 1 a kilometre | Every 7 minutes at the stop of a town. The next six towns round the island |
 
+Ctrl+E at a shop board gives directions to the counter and bus shelter. Ground-floor shops and outdoor stalls display the meals left to buy. Use Ctrl+E at the shelter for the timetable, then at the stopped bus for fares. Buses use a base-game truck unless the host enables Laws of War vehicles and units.
+
 They drive the whole way. When a guard challenges a passenger, the driver halts and goes on after the check. A passenger who shows a weapon or is hunted is put out. Half of the drivers report a passenger the army is looking for, with the place where he got out. If a car is stuck it tries again, is put back onto the road a little further on, and in the end you get your money back.
 
 **Knocking civilians down.** From behind it always works. From the front, with bare hands, about three in ten get away. He sleeps for two to three minutes and then calls the police, without a description if he did not see you. A civilian within 40 m who sees it calls as well.
@@ -157,6 +159,8 @@ A prisoner is booked for 12 seconds and asked three questions. Good papers and n
 **Pursuit.** The second report of a vehicle brings wire across a road ahead, the third one cars that ram, and an armed vehicle soldiers with launchers. Each has a limit for each quarter of the map and a pause of 7 to 10 minutes.
 
 **False calls.** They are judged by what the enemy knows, never by chance: a living post protests, somebody who sees you contradicts, an unknown name or a third call under the same one is asked for the code word. What they make of it you only hear on that net, and in a blind spot you hear nothing. Masts give a direction that is 22 to 40 degrees off.
+
+**Deliveries.** A parcel can travel in your pocket or in a vehicle. Arrest puts only carried parcels in evidence. The delivery deadline still runs while you are inside.
 
 **RHS and ACE.** Dealers sell, and pursuers drive, what the lists of the loaded version contain. ACE Refuel has a hose at every pump of the map that never runs dry, so those are closed for ACE as well. ACE would kill soldiers who are knocked out, because this mission lets no wounded ones lie around, so it is allowed for that one soldier only. Shops sell ACE's bandages and water when ACE is loaded, and the actions are also in ACE's self-interaction menu.
 
