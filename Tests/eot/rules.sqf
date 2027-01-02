@@ -287,6 +287,13 @@ private _sideLength = {
 };
 ["fence_closes_every_side", [0, 90, 180, 270] findIf {([_x] call _sideLength) < 2 * EOT_yardHalf - 0.6} < 0] call _check;
 ["fence_has_one_gate", {(_x # 0) == "GATE"} count _fence == 1] call _check;
+private _west = _fence select {(_x # 4) == 270 && {(_x # 0) != "GATE"}};
+private _westGap = [-7.5, -3, 0, 2.08, 5, 7.5] findIf {
+	private _offset = _x;
+	_west findIf {abs ((_x # 3) - _offset) <= ((_x # 1) / 2)} < 0
+};
+["west_side_has_continuous_wire_when_locked", _westGap < 0] call _check;
+["unlocking_removes_wire_at_west_exit", _west findIf {(_x # 0) != "LEAF" && {abs ((_x # 3) - 2.08) <= ((_x # 1) / 2)}} < 0] call _check;
 ["corner_of_a_turned_yard_is_inside", [[7, 7, 0], [0, 0, 0], 0] call EOT_fnc_isInYard && {!([[9.8, 0, 0], [0, 0, 0], 0] call EOT_fnc_isInYard)} && {[[9.8, 0, 0], [0, 0, 0], 45] call EOT_fnc_isInYard}] call _check;
 ["denial_against_a_fact_is_a_lie", (["DENY", true] call EOT_fnc_judgeStory) == "CAUGHT"] call _check;
 ["silence_gives_nothing_away", (["SILENT", true] call EOT_fnc_judgeStory) == "HOLDS" && {(["DENY", false] call EOT_fnc_judgeStory) == "HOLDS"}] call _check;
@@ -294,6 +301,12 @@ private _sideLength = {
 ["no_shift_change_in_a_fight", !([true, false, false, 2] call EOT_fnc_isShiftDue)] call _check;
 ["garrison_does_not_grow_back", !([true, false, true, 0] call EOT_fnc_isShiftDue)] call _check;
 ["missing_envelope_is_noticed", [2, 1] call EOT_fnc_isLogWrong && {!([1, 1] call EOT_fnc_isLogWrong)}] call _check;
+private _booked = createHashMapFromArray [["prisoners", ["A"]], ["envelopes", 1], ["inventory", ["ToolKit", "Map", "Map"]], ["serials", ["123"]], ["knownPlayers", ["private"]]];
+private _alertsAtDesk = [[1, 150, "RUNNER", "north"], [1, 99, "BREAKOUT", "north"], [2, 200, "MISSED", "north"], [1, 190, "VEHICLE", "south"]];
+private _handed = [_booked, _alertsAtDesk, 1, "north", 100] call EOT_fnc_handoverNotes;
+["post_log_has_open_local_alerts_only", (_handed get "alerts") isEqualTo [["RUNNER", 150]]] call _check;
+["post_log_keeps_serials_and_no_faces", (_handed get "serials") isEqualTo ["123"] && {!("knownPlayers" in _handed)} && {(_handed get "prisoners") isEqualTo ["A"]}] call _check;
+["post_log_can_detect_one_missing_item", [_handed get "inventory", ["Map", "ToolKit"]] call EOT_fnc_inventoryMissing && {!([_handed get "inventory", ["Map", "Map", "ToolKit", "Note"]] call EOT_fnc_inventoryMissing)}] call _check;
 ["code_word_needs_book_before_timeout", ["WORD", 19, 20, true, false] call EOT_fnc_validReply && {!(["WORD", 20, 20, true, false] call EOT_fnc_validReply)} && {!(["WORD", 10, 20, false, false] call EOT_fnc_validReply)}] call _check;
 ["callback_stall_is_once_only", ["STALL", 5, 20, false, false] call EOT_fnc_validReply && {!(["STALL", 6, 20, false, true] call EOT_fnc_validReply)}] call _check;
 private _eyewitness = createHashMapFromArray [["headquarters", 0], ["kind", "VEHICLE"], ["createdAt", 10], ["expiresAt", 90]];

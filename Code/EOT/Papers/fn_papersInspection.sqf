@@ -240,7 +240,9 @@ EOT_fnc_checkPapers = {
 	private _guard = _custody get "guard";
 	private _papers = [_player] call EOT_fnc_shownPapers;
 	private _position = getPosATL _player;
+	private _flagged = (_guard getVariable ["EOT_postLog", createHashMap]) getOrDefault ["serials", []];
 	private _isAlert = [_position, "covertCiv", side group _guard] call EOT_fnc_isPostAlert
+		|| {_papers findIf {(_x get "serial") in _flagged} >= 0}
 		|| {(["covertCiv", _position, side group _guard] call EOT_fnc_adaptationLevel) > 0}
 		|| {(["contactHeat", _position, side group _guard] call EOT_fnc_adaptationLevel) > 0};
 	([_papers, ["ID"], [_guard, _player] call EOT_fnc_isFaceKnown, _isAlert, time, ""] call EOT_fnc_judgePapers) params ["_verdict", "_reason"];
@@ -258,6 +260,12 @@ EOT_fnc_checkPapers = {
 			[_player, _guard, "has no papers"] call EOT_fnc_arrest;
 		};
 		default {
+			if (_reason == "carries bad papers") then {
+				private _bad = _papers findIf {(_x get "kind") == "ID"};
+				if (_bad >= 0) then {
+					_custody set ["flaggedSerial", (_papers # _bad) get "serial"];
+				};
+			};
 			[_player, _guard, _reason] call EOT_fnc_arrest;
 		};
 	};
@@ -270,6 +278,7 @@ EOT_fnc_endSerialCheck = {
 	if ((_custody getOrDefault ["phase", ""]) != "CHECK") exitWith {};
 	private _guard = _custody get "guard";
 	if (!_isGood) exitWith {
+		_custody set ["flaggedSerial", (_state get "clearedPaper") get "serial"];
 		[_player, _guard, "carries forged papers"] call EOT_fnc_arrest;
 	};
 	private _text = ["Nobody answers. Go, before I change my mind.", "Your number is good. Move along."] select _isAnswered;
