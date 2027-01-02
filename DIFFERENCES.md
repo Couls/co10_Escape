@@ -154,9 +154,13 @@ A prisoner is booked for 12 seconds and asked three questions. Good papers and n
 
 **Towns and fuel.** One town in each of the 43 districts of 3 km, and every fuel station. Each has one stock and one till for buying, robbing and working. Things appear at 350 m and people at 600 m, at 8 places at once and never more than 10. Fuel costs 2 euros a litre, and pumps of the map give none for free any more. A fuel can holds 20 litres and is a thing in the inventory, which can be dropped, handed over and found on a body. Arma lets a mission add no items, so it is the butane canister of the base game, and its rounds are the fuel. On the ground it stands as a fuel can. An empty one cannot be carried, only filled where it stands. Without power pumps are worked by hand, three times as slowly. Lamps and pumps go out with the generator, and phones last three more minutes. A call for help takes eight seconds on the phone and names the place and the clothes, never where you are.
 
-**Papers and ferries.** Guards ask for a number by radio when a card is borrowed or their district is on alert, and then they also search people. A known face is never helped by papers. Up to four ports sail: off the island every 45 to 60 minutes for a card, a pass and a ticket, and along the coast every 15 to 25 minutes.
+**Papers and ferries.** The wallet holds euros and documents. Guards check borrowed cards by radio and tighten checks after reports about papers. A known face is never helped by papers. Queues form at staffed roadblocks and ferry desks. Up to four ports serve off-island routes every 45 to 60 minutes and coastal hops every 15 to 25 minutes. Unused tickets roll over. The fare is collected at departure and refunded if the ferry is lost.
 
 **Contacts.** Four smugglers, three cells of the resistance and five dealers. Trust goes from -4 to 4 for each player. Dealers pay 50 percent for ordinary goods and 40 for those of the army, a fifth less when they are nervous, and nothing for army goods while the district is on alert. One guard in five takes money, never in front of another one within 12 m.
+
+A smuggler owes you a passage after a favour. At trust 3 a cell you worked for or rescued can arrange an allied pickup. A report of seized courier papers tightens local checks and sends soldiers to sweep the shore. Only a current codebook or radio can compromise the army channel.
+
+An intercept jet can replace the search helicopter on a repeat aircraft report. The pilot sweeps ahead of the reported heading. Losing the jet rules out a replacement for 30 minutes.
 
 **Pursuit.** The second report of a vehicle brings wire across a road ahead, the third one cars that ram, and an armed vehicle soldiers with launchers. Each has a limit for each quarter of the map and a pause of 7 to 10 minutes.
 

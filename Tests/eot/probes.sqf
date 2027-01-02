@@ -448,24 +448,33 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// --- Shops, contacts and dealers ---
 	["hubs_economy_underworld", "shop_sells_things_that_exist", count (_hub get "stock") > 6, keys (_hub get "stock")] call _assert;
 	["hubs_economy_underworld", "every_kind_of_contact", ["SMUGGLER", "RESISTANCE", "FENCE"] findIf {private _kind = _x; (values EOT_contacts) findIf {(_x get "kind") == _kind} < 0} < 0] call _assert;
+	private _cell = ((values EOT_contacts) select {(_x get "kind") == "RESISTANCE"}) # 0;
+	private _member = ([_player] call EOT_fnc_playerState) get "id";
+	private _unearned = [_player, _cell, 4] call EOT_fnc_listResistance;
+	(_cell get "favours") pushBack _member;
+	private _earned = [_player, _cell, 3] call EOT_fnc_listResistance;
+	_cell set ["favours", (_cell get "favours") - [_member]];
+	["hubs_economy_underworld", "cell_requires_help_and_offers_allied_pickup", _unearned findIf {(_x # 0) == "HANDOVER" && {_x # 3}} < 0 && {_earned findIf {(_x # 0) == "HANDOVER" && {_x # 3} && {"allied pickup" in (_x # 1)}} >= 0} && {_earned findIf {(_x # 0) in ["PASSAGE", "BARTER"]} < 0}] call _assert;
 	private _fence = ((values EOT_contacts) select {(_x get "kind") == "FENCE"}) # 0;
 	["hubs_economy_underworld", "fence_sells_things_that_exist", (_fence get "stock") findIf {(_x # 1) != "" && {([[_x # 1]] call EOT_fnc_findItemClass) == ""}} < 0, (_fence get "stock") apply {_x # 1}] call _assert;
 	["hubs_economy_underworld", "launchers_can_be_sent", ([A3E_VAR_Side_Ind] call EOT_fnc_launcherTypes) isNotEqualTo []] call _assert;
 
 	private _command = DUO_headquarters # 0;
+	["hubs_economy_underworld", "interceptor_is_available_to_this_army", ([_command] call EOT_fnc_interceptorTypes) isNotEqualTo [] && {[_command] call EOT_fnc_canIntercept}] call _assert;
 	["hubs_economy_underworld", "patrol_cars_have_no_weapons", ([_command] call EOT_fnc_patrolTypes) isNotEqualTo [] && {([_command] call EOT_fnc_patrolTypes) findIf {[_x] call EOT_fnc_isArmedType} < 0}, [_command] call EOT_fnc_patrolTypes] call _assert;
 
 	// --- Calls in a fight, and the patrol car ---
 	_command set ["contacts", []];
-	_command deleteAt "lastCall";
+	EOT_radio deleteAt "localCalls";
+	private _alertBeforeCall = _command get "alert";
 	private _standingMast = ((EOT_radio get "masts") select {_x get "isIntact"}) # 0;
 	_guard = [(_standingMast get "position") getPos [300, 0]] call _spawnGuard;
 	private _place = [(_standingMast get "position") getPos [450, 0]] call EOT_fnc_quantizePosition;
 	[createHashMapFromArray [["position", _place], ["speaker", _guard], ["side", side group _guard]]] call EOT_fnc_hearCall;
 	private _heard = _command get "contacts";
-	["calls_patrol", "call_tells_headquarters_a_place", count _heard == 1 && {((_heard # 0) get "source") == "CALL"}, _heard] call _assert;
+	["calls_patrol", "shout_stays_local_even_near_mast", count _heard == 0, _heard] call _assert;
 	["calls_patrol", "call_is_no_sighting", count ([_command] call DUO_fnc_findLatestSighting) == 0] call _assert;
-	["calls_patrol", "call_far_from_every_mast_is_not_heard", !([[-9000, -9000, 0]] call EOT_fnc_isHeardByBase)] call _assert;
+	["calls_patrol", "shout_does_not_raise_alert", (_command get "alert") == _alertBeforeCall] call _assert;
 	deleteVehicle _guard;
 	_command set ["contacts", []];
 	[_command, _place, 30, "SIGHT"] call DUO_fnc_reportContact;
@@ -490,7 +499,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	deleteVehicle _car;
 
 	// --- Papers, ferries and the radio ---
-	["papers_ferry_spoof", "ports_are_in_deep_water", count EOT_ports >= 2 && {(values EOT_ports) findIf {!([_x get "mooring", EOT_harbourDepth] call EOT_fnc_isDeepWater)} < 0}, count EOT_ports] call _assert;
+	["papers_ferry_spoof", "ports_are_in_deep_water", count EOT_ports == EOT_portCount && {(values EOT_ports) findIf {!([_x get "mooring", EOT_harbourDepth] call EOT_fnc_isDeepWater)} < 0}, count EOT_ports] call _assert;
 	private _evidence = [];
 	private _deliveryCar = createVehicle ["C_Offroad_01_F", _ground, [], 0, "CAN_COLLIDE"];
 	_deliveryCar setDir 0;
@@ -511,6 +520,9 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _stowed = ["PARCEL:STOW:"] call _moveParcel;
 	[_player, _hub, _secondJob get "id"] call EOT_fnc_takeJob;
 	[_player, ["ID", "Test", "legit"] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
+	private _wallet = [_player, [_player, "CARRY"] call EOT_fnc_personalService] call EOT_fnc_viewService;
+	private _money = format ["%1 euros", ([_player] call EOT_fnc_pocketOf) get "cash"];
+	["papers_ferry_spoof", "wallet_shows_money_and_id", (_wallet # 0) == "Open wallet" && {((_wallet # 1) # 0) == _money} && {(_wallet # 2) findIf {"Identity card" in (_x # 1)} >= 0}] call _assert;
 	[_player, _evidence] call EOT_fnc_seizePapers;
 	["papers_ferry_spoof", "arrest_takes_money_and_papers", ([_player] call EOT_fnc_pouchOf) isEqualTo [] && {count _evidence == 1} && {(([_player] call EOT_fnc_pocketOf) get "cash") == 0}] call _assert;
 	_player setPosATL (_ground getPos [12, 90]);

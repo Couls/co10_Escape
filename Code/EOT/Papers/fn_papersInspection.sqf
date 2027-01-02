@@ -14,6 +14,54 @@ EOT_fnc_pushIn = {
 	[_who] + ([_line, _who] call EOT_fnc_leaveLine)
 };
 
+EOT_fnc_inInspectionLine = {
+	params ["_post", "_queuePost", "_line", "_playerId"];
+	_post == _queuePost && {_playerId in _line}
+};
+
+// Borrow the existing roadblock guard as an inspector. His squad still owns all his orders.
+EOT_fnc_updateRoadLine = {
+	params ["_marker", "_active", "_side"];
+	private _centre = getMarkerPos _marker;
+	private _queue = EOT_roadLines getOrDefault [_marker, createHashMap];
+	private _nearby = _active && {(call A3E_fnc_GetPlayers) findIf {(_x distance2D _centre) < (EOT_peopleRange # 0)} >= 0};
+	if (count _queue > 0) exitWith {
+		private _guard = _queue get "inspector";
+		if (!_nearby || {!alive _guard} || {(_guard distance2D (_queue get "shore")) > 25}) then {
+			if (!isNull _guard) then {
+				[_guard] call EOT_fnc_removeService;
+			};
+			{
+				deleteVehicle _x;
+			} forEach ((_queue get "objects") + ((_queue get "line") select {_x isEqualType objNull}));
+			EOT_roadLines deleteAt _marker;
+		};
+	};
+	if (!_nearby || {count EOT_roadLines >= (EOT_activeHubs # 1)}) exitWith {};
+	private _guards = ([_centre, 35] call EOT_fnc_findGuards) select {
+		side group _x == _side && {[_x] call EOT_fnc_postOf == _marker} && {isNull objectParent _x}
+		&& {behaviour _x != "COMBAT"} && {!(_x getVariable ["EOT_isHeld", false])} && {(_x getVariable ["EOT_service", ""]) == ""}
+	};
+	if (_guards isEqualTo []) exitWith {};
+	private _guard = _guards # 0;
+	private _pad = [getPosATL _guard, 4, 13, 2.6] call EOT_fnc_findPad;
+	if (_pad isEqualTo []) exitWith {};
+	private _middle = _pad # 0;
+	private _direction = _middle getDir _guard;
+	private _line = [];
+	private _count = 2 + floor random 3;
+	for "_index" from 1 to _count do {
+		private _spot = _middle getPos [1.3 * ((_count + 1) / 2 - _index), _direction];
+		_line pushBack ([_spot, _direction] call EOT_fnc_createCivilian);
+	};
+	_queue = createHashMapFromArray [
+		["isCheckpoint", true], ["inspector", _guard], ["shore", _middle], ["objects", []],
+		["line", _line], ["lineMovesAt", time + (EOT_lineTime call EOT_fnc_randomBetween)]
+	];
+	EOT_roadLines set [_marker, _queue];
+	[_guard, "INSPECTOR", "Checkpoint", createHashMapFromArray [["port", _queue]]] call EOT_fnc_addService;
+};
+
 // --- Alert ---
 // While prisoners are missed close by, or when the district has learned to look out for this kind of trouble
 EOT_fnc_isPostAlert = {
@@ -65,6 +113,11 @@ EOT_fnc_findContraband = {
 
 /* On alert the guard searches the person before he decides. Takes a few seconds in which running or
    shooting is still possible. Returns true while that goes on. */
+EOT_fnc_canSearchHere = {
+	params ["_distance", "_hasSight"];
+	_distance <= EOT_patDownReach && {_hasSight}
+};
+
 EOT_fnc_searchSuspect = {
 	params ["_player", "_custody"];
 	private _guard = _custody get "guard";
@@ -75,6 +128,22 @@ EOT_fnc_searchSuspect = {
 		_custody set ["isSearched", true];
 		false
 	};
+	if !([_guard distance _player, [_guard, _player] call EOT_fnc_hasSightline] call EOT_fnc_canSearchHere) exitWith {
+		if !("waitingForSearch" in _custody) then {
+			_custody set ["waitingForSearch", time];
+			[_player, _guard, "Step closer. Keep your hands where I can see them."] call EOT_fnc_sayToPlayer;
+			if ([_guard, _player] call EOT_fnc_hasSightline) then {
+				[_guard, _player] call EOT_fnc_approachPlayer;
+			};
+		};
+		_custody set ["isSearching", false];
+		_custody set ["decideAt", time + 1];
+		if (time > (_custody get "waitingForSearch") + EOT_approachPatience) then {
+			[_player, _guard, "refused a search"] call EOT_fnc_arrest;
+		};
+		true
+	};
+	_custody deleteAt "waitingForSearch";
 	if !(_custody getOrDefault ["isSearching", false]) exitWith {
 		_custody set ["isSearching", true];
 		_custody set ["decideAt", time + EOT_patDownTime];
@@ -104,6 +173,7 @@ EOT_fnc_askSerial = {
 	["LOCAL", _guard, _text, createHashMapFromArray [
 		["player", _player],
 		["number", _number],
+		["paper", _paper],
 		["position", [getPosATL _guard] call EOT_fnc_quantizePosition],
 		["onSent", {
 			params ["_transmission"];
@@ -141,8 +211,7 @@ EOT_fnc_answerSerialTruly = {
 	private _player = _question get "player";
 	private _number = _question get "number";
 	private _state = [_player] call EOT_fnc_playerState;
-	private _check = _state get "serialCheck";
-	private _paper = _check getOrDefault ["paper", _state getOrDefault ["clearedPaper", createHashMap]];
+	private _paper = _question get "paper";
 	if (count _paper == 0) exitWith {};
 	private _isGood = [_paper, time] call EOT_fnc_isSerialGood;
 	if ([_player, _number, _isGood, true] call EOT_fnc_answerSerial) exitWith {
@@ -151,7 +220,7 @@ EOT_fnc_answerSerialTruly = {
 		};
 	};
 	if (!_isGood) then {
-		private _position = [getPosATL (_state getOrDefault ["clearedBy", _player])] call EOT_fnc_quantizePosition;
+		private _position = _question get "position";
 		["LOCAL", objNull, format ["Number %1 is not in our books. Who cleared that?", _paper get "serial"], createHashMapFromArray [
 			["isBase", true],
 			["position", _position],
@@ -171,7 +240,9 @@ EOT_fnc_checkPapers = {
 	private _guard = _custody get "guard";
 	private _papers = [_player] call EOT_fnc_shownPapers;
 	private _position = getPosATL _player;
-	private _isAlert = [_position, "covertCiv", side group _guard] call EOT_fnc_isPostAlert;
+	private _isAlert = [_position, "covertCiv", side group _guard] call EOT_fnc_isPostAlert
+		|| {(["covertCiv", _position, side group _guard] call EOT_fnc_adaptationLevel) > 0}
+		|| {(["contactHeat", _position, side group _guard] call EOT_fnc_adaptationLevel) > 0};
 	([_papers, ["ID"], [_guard, _player] call EOT_fnc_isFaceKnown, _isAlert, time, ""] call EOT_fnc_judgePapers) params ["_verdict", "_reason"];
 	switch (_verdict) do {
 		case "PASS": {

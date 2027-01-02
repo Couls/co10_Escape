@@ -25,6 +25,13 @@ if (_searchPosition isEqualTo []) then {
 
 private _metresPerSecond = 50;
 if (_vehicle isKindOf "Air") then {
+	// Escape Duo: a moving aircraft is unlikely to be hiding in a building at the report grid.
+	if (EOT_isActive && {(_support get "type") == "SEARCH_HELICOPTER"}) then {
+		private _flight = [_support get "headquarters"] call EOT_fnc_airSearchPoint;
+		if (_flight isNotEqualTo []) then {
+			_searchPosition = _flight;
+		};
+	};
 	[_vehicle, _group, _searchPosition] call DUO_fnc_circleOver;
 } else {
 	_metresPerSecond = 8;

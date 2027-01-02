@@ -488,19 +488,26 @@ EOT_fnc_endPumping = {
 };
 
 // --- What the player carries ---
+EOT_fnc_walletLines = {
+	params ["_cash", "_spares", "_papers", "_cans", "_cargo"];
+	private _lines = [format ["%1 euros", _cash]];
+	_lines append _papers;
+	_lines pushBack format ["Spare parts: %1", _spares];
+	_lines append _cans;
+	{
+		_lines pushBack format ["Goods: %1.", _x get "label"];
+	} forEach _cargo;
+	_lines
+};
+
 EOT_fnc_viewCarry = {
 	params ["_player"];
 	private _pocket = [_player] call EOT_fnc_pocketOf;
-	private _lines = [format ["%1 euros. Spare parts: %2.", _pocket get "cash", _pocket get "spares"]];
-	_lines append ([_player] call EOT_fnc_describeCans);
-	{
-		_lines pushBack format ["Goods: %1.", _x get "label"];
-	} forEach (_pocket get "cargo");
 	([_player] call EOT_fnc_listPapers) params ["_paperLines", "_paperRows"];
-	_lines append _paperLines;
+	private _lines = [_pocket get "cash", _pocket get "spares", _paperLines, [_player] call EOT_fnc_describeCans, _pocket get "cargo"] call EOT_fnc_walletLines;
 	// In front of a guard only the papers are of use
 	if ((_player getVariable ["EOT_custody", ""]) != "") exitWith {
-		["What you carry", _lines, _paperRows]
+		["Open wallet", _lines, _paperRows]
 	};
 	private _rows = [_player] call EOT_fnc_listCanRows;
 	_rows append (([_player] call EOT_fnc_parcelOffers) apply {_x # 0});
@@ -510,7 +517,7 @@ EOT_fnc_viewCarry = {
 		_rows pushBack ["GIVECAN", format ["Give %1 the fuel can", name _teammate], "", ([_player] call EOT_fnc_carriedCans) findIf {_x >= 1} >= 0];
 		_rows pushBack ["GIVESPARE", format ["Give %1 a spare part", name _teammate], "", (_pocket get "spares") > 0];
 	};
-	["What you carry", _lines, _paperRows + _rows]
+	["Open wallet", _lines, _paperRows + _rows]
 };
 
 EOT_fnc_findTeammate = {

@@ -89,6 +89,7 @@ EOT_clearedTime = 600;                 // seconds that a clean ID check counts a
 EOT_warningTime = 3;                   // seconds until the last warning...
 EOT_refusalTime = 5;                   // ...and from there until standing still counts as refusing
 EOT_reachDistance = 2;                 // metres from the side of a vehicle at which a guard can open its door
+EOT_exitGrace = 5;                     // seconds to step out before the guard pulls the occupant out
 EOT_approachPatience = 15;             // seconds until he reaches over from where he is, if something is in his way
 EOT_changingTime = 4;                  // seconds to change clothes
 EOT_arrestDistance = 3.5;              // metres
@@ -307,6 +308,7 @@ EOT_jobDistance = [1200, 7000];        // metres between the two places
 
 // --- Papers and ferries --------------------------------------------------------------------
 EOT_patDownTime = 5;                   // seconds
+EOT_patDownReach = 2;                  // metres within which a guard can search somebody
 // How Arma simulates what goes off. The same in every mod, other than the names of the things themselves
 EOT_explosiveKinds = ["shotgrenade", "shotmine", "shotdirectionalbomb", "shottimebomb", "shotboundingmine", "shotrocket", "shotmissile"];
 EOT_portCount = 4;
@@ -353,6 +355,11 @@ EOT_holdOffTime = 150;                 // seconds that a search for prisoners pa
 EOT_decoyTime = 240;                   // seconds that a false report is followed
 
 EOT_patrolSize = 2;                    // soldiers in a patrol car besides its crew
+EOT_patrolChanceTime = 35;             // seconds before a new sighting can prove a road patrol fell behind
+EOT_patrolGap = 700;                   // metres from the patrol to the new reported grid
+EOT_vehicleReportPause = 25;           // seconds between reports of one vehicle to the same headquarters
+EOT_airTrailTime = 90;                 // seconds a reported flight can guide an incoming aircraft
+EOT_airLead = 2200;                    // metres ahead of a reported flying aircraft
 EOT_patrolCallTime = [50, 80];         // seconds between two calls from headquarters to a patrol
 EOT_patrolFreshTime = 120;             // seconds that news of the enemy counts as fresh for a patrol
 EOT_patrolStop = [150, 350];           // metres short of the enemy where it stops
@@ -366,4 +373,7 @@ EOT_patrolRetryTime = 20;              // seconds until it calls again when nobo
 EOT_patrolMissedCalls = 2;             // calls without an answer until it sends the heavy support
 EOT_escalationTime = 900;              // seconds that heavy support may come after that
 // Kind of pursuit: [how many at once in a quarter of the map, seconds until the next one]
-EOT_pursuitLimits = createHashMapFromArray [["SPIKES", [2, 600]], ["RAMMER", [2, 420]], ["LAUNCHERS", [1, 540]], ["BOAT", [2, 480]], ["AIRCRAFT", [1, 600]]];
+EOT_pursuitLimits = createHashMapFromArray [["SPIKES", [2, 600]], ["RAMMER", [2, 420]], ["LAUNCHERS", [1, 540]], ["BOAT", [2, 480]], ["AIRCRAFT", [1, 600]], ["INTERCEPT", [1, 600]]];
+EOT_interceptHeight = 350;             // metres above terrain
+EOT_interceptLead = 3000;              // metres along the last reported heading
+EOT_coastSweepRadius = 90;             // metres around the harbour

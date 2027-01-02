@@ -147,7 +147,7 @@ EOT_fnc_toggleHands = {
 		if (EOT_hasHandsUp && {driver _vehicle == player}) then {
 			_vehicle engineOn false;
 		};
-		private _note = ["Hands down.", "Your hands are up. Stay in the seat and wait for the guard."] select EOT_hasHandsUp;
+		private _note = ["Hands down.", "Hands up. Step out when stopped. Keep your hands raised."] select EOT_hasHandsUp;
 		[_note] call EOT_fnc_inform;
 	};
 	if (EOT_hasHandsUp) then {
@@ -236,7 +236,7 @@ EOT_fnc_recoverPose = {
 	if ([player] call EOT_fnc_isDown || {!isNull objectParent player}) exitWith {};
 	private _animation = toLowerANSI animationState player;
 	private _isStuck = ["ssur", "unconscious", "ainjppne", "acts_"] findIf {_x in _animation} >= 0;
-	if (EOT_hasHandsUp && {!_isStuck}) then {
+	if (call EOT_fnc_areHandsUp && {!_isStuck}) then {
 		[player, false] remoteExecCall ["EOT_fnc_requestHands", 2];
 	};
 	EOT_hasHandsUp = false;

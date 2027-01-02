@@ -18,7 +18,7 @@ EOT_fnc_createVerbs = {
 		["lower", ["Lower your hands", "Ctrl+H", 26, {call EOT_fnc_areHandsUp}, {call EOT_fnc_toggleHands}]],
 		["sidearm", ["Take his weapon", "", 25, {call EOT_fnc_canGrabWeapon}, {[player] remoteExecCall ["EOT_fnc_requestSidearm", 2]}]],
 		["deal", ["Talk or use >", "Ctrl+E", 9, {call EOT_fnc_canDeal}, {[player, EOT_serviceTarget] remoteExecCall ["EOT_fnc_requestService", 2]}]],
-		["carry", ["What you carry >", "Ctrl+Shift+I", 5, {!isNil "A3E_EscapeHasStarted" && {call EOT_fnc_isFree || {["CHECK"] call EOT_fnc_isCustodyPhase}}}, {["CARRY"] call EOT_fnc_openPage}]],
+		["carry", ["Open wallet >", "Ctrl+Shift+I", 5, {!isNil "A3E_EscapeHasStarted" && {call EOT_fnc_isFree || {["CHECK"] call EOT_fnc_isCustodyPhase}}}, {["CARRY"] call EOT_fnc_openPage}]],
 		["inspect", ["Check the plate", "Ctrl+E", 8, {!isNull (call EOT_fnc_vehicleInView)}, {[call EOT_fnc_vehicleInView] call EOT_fnc_inspectVehicle}]],
 		["stopRide", ["Let me out here", "", 7, {[player] call EOT_fnc_isRidden}, {[player] remoteExecCall ["EOT_fnc_requestStopRide", 2]}]],
 		["radio", ["Radio >", "Ctrl+Shift+O", 6, {call EOT_fnc_canOpenRadio}, {call EOT_fnc_openRadioPanel}]],

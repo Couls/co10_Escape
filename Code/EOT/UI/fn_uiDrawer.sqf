@@ -97,9 +97,23 @@ EOT_fnc_showDrawer = {
 		call EOT_fnc_showDrawerInMenu;
 	};
 
+	private _wallet = _id == "CARRY";
+	(_display displayCtrl 7310) ctrlShow _wallet;
+	(_display displayCtrl 7312) ctrlShow _wallet;
+	(_display displayCtrl 7302) ctrlShow (!_wallet);
 	(_display displayCtrl 7301) ctrlSetText toUpperANSI _title;
-	private _text = (_lines apply {[_x] call EOT_fnc_escapeMarkup}) joinString "<br/>";
-	(_display displayCtrl 7302) ctrlSetStructuredText parseText _text;
+	(_display displayCtrl 7304) ctrlSetText (["DO IT", "SELECT"] select _wallet);
+	if (_wallet) then {
+		(_display displayCtrl 7311) ctrlSetText (_lines param [0, ""]);
+		private _text = ((_lines select [1]) apply {[_x] call EOT_fnc_escapeMarkup}) joinString "<br/>";
+		private _details = _display displayCtrl 7313;
+		_details ctrlSetStructuredText parseText format ["<t color='#322716'>%1</t>", _text];
+		_details ctrlSetPositionH ((ctrlTextHeight _details) max ((ctrlPosition (_display displayCtrl 7312)) # 3));
+		_details ctrlCommit 0;
+	} else {
+		private _text = (_lines apply {[_x] call EOT_fnc_escapeMarkup}) joinString "<br/>";
+		(_display displayCtrl 7302) ctrlSetStructuredText parseText _text;
+	};
 	private _list = _display displayCtrl 7303;
 	lbClear _list;
 	{

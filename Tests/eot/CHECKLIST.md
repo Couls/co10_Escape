@@ -213,6 +213,10 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Fire at somebody next to the road: no new cars drive into the fight. Two players 2 km apart each get their own.
 
 **Papers, ferries and people**
+- [ ] Open wallet with Ctrl+Shift+I and through ACE. Check the tucked banknote, document sleeve, legible details, scrolling and two selectable IDs at 4:3 and 16:9. With no display, cash and details reach chat and choices reach the action menu.
+- [ ] At a staffed roadblock and a ferry desk, watch two to four civilians, join, step out and cut in twice. Check that a known face can still be recognised.
+- [ ] Raise hands in a stopped car. Check engine shutdown, the five-second exit warning, voluntary exit with hands up, then the door pull-out on a second try. Check the RPT for an undefined hands flag.
+- [ ] Reserve a ferry, miss departure, then board the next sailing of that kind. Only boarding and sailing costs cash. Lose the ferry en route and verify one refund.
 - [ ] At a check [3] shows your papers and [4] offers money. Running still works while a guard searches you.
 - [ ] Kill the guard who asks for a number: nobody answers. Let a teammate answer by radio instead.
 - [ ] Ferry: wait in line, board, and escape without doing anything else. The trip along the coast ends on dry land.
@@ -235,6 +239,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       it turns green. A click on the place in the diary moves the map.
 - [ ] Drive up to a roadblock and a depot: each is marked once you see it, and not before. Any player can find it.
 - [ ] Take a job and finish it, and miss a boat: their marks go away.
+- [ ] Earn trust with a cell. Gifts alone leave the handover locked. Finish a favour or rescue the contact, then ask for an allied pickup, choose the zone and signal with smoke. Only the players aboard leave.
+- [ ] Get caught with an introduction. Interrupt the guard's report and check that nothing changes. Let it finish and check serials, vehicle searches and patrols by the local port. Only a current codebook or radio warrants a channel change.
+- [ ] Let the army report a stolen aircraft twice. Listen for the jet order, watch for the intercept ahead of the reported heading and break sight. Destroying the jet buys thirty minutes without another one.
 
 **Ways out**
 - [ ] The aircraft at the main airfield stands free and can take off. Boats float.

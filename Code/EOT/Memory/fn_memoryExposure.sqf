@@ -111,6 +111,10 @@ EOT_fnc_judgeDisguise = {
 			_isKnown = [_guard, _player, _state] call EOT_fnc_updateDoubleTake;
 		};
 		private _isCleared = [_postId, _state get "id", time] call EOT_fnc_isClearedAtPost;
+		private _queue = EOT_roadLines getOrDefault [_postId, createHashMap];
+		if (!_isKnown && {count _queue > 0} && {[_postId, [_queue get "inspector"] call EOT_fnc_postOf, _queue get "line", _state get "id"] call EOT_fnc_inInspectionLine}) then {
+			continue;
+		};
 		_suspicion = _suspicion + ([_guard distance _player, _postMarker != "", _isSprinting, _isNearCheck || {[_guard, _player] call EOT_fnc_isWary}, backpack _player != "", _isCleared, _isKnown] call EOT_fnc_scoreExposure);
 		if (isNull _challenger && {!_isCleared || {_isKnown}}) then {
 			_challenger = _guard;
