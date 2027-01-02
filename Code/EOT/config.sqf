@@ -63,6 +63,7 @@ EOT_waryDistance = 60;                 // metres around a post, and later around
 EOT_pumpGuardRange = 60;               // metres around the pumps that a guard of the station watches
 EOT_shopGuards = 2;                    // soldiers in each squad at a shop or a station...
 EOT_roadblockGuards = 3;               // ...and at a roadblock
+EOT_roadblockSearch = 300;             // metres to look for a through road near each co10 candidate
 EOT_guardPadRadius = 2;                // metres of free ground that they stand on
 EOT_unseenDistance = 100;              // metres to the closest player at which they may appear and disappear
 EOT_lookoutPause = [150, 270];         // seconds between two calls about a stolen vehicle in such a district

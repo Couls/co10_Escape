@@ -682,6 +682,33 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["mp_hc_locality", "memory_never_leaves_the_server", [{!isNil "EOT_foreignRequest"}, 10] call _waitFor && {EOT_foreignRequest}] call _assert;
 	["mp_hc_locality", "foreign_requests_are_rejected", !([_player] call EOT_fnc_isFromOwner)] call _assert;
 
+	// A registered scheduler entry alone says nothing about what a traveller will actually meet.
+	private _posts = A3E_Zones select {!isNil "_x" && {(_x get "type") == "ROADBLOCK"}};
+	["world_guards", "co10_roadblock_exists", _posts isNotEqualTo [], count _posts] call _assert;
+	private _checkpoint = _posts param [0, createHashMap];
+	if (_posts isNotEqualTo []) then {
+		_player setPosATL ((getMarkerPos (_checkpoint get "marker")) getPos [250, 90]);
+	};
+	private _checkpointReady = [{
+		_checkpoint getOrDefault ["active", false]
+		&& {(_checkpoint get "groups") findIf {alive leader _x && {isNull objectParent leader _x}} >= 0}
+	}, 20] call _waitFor;
+	["world_guards", "approaching_roadblock_wakes_guard_patrols", _checkpointReady] call _assert;
+	private _fields = A3E_Zones select {!isNil "_x" && {(_x get "type") == "AIRFIELD"}};
+	private _field = _fields param [0, createHashMap];
+	if (_fields isNotEqualTo []) then {
+		_player setPosATL ((getMarkerPos (_field get "marker")) getPos [300, 0]);
+	};
+	private _fieldReady = [{
+		_field getOrDefault ["active", false]
+		&& {{alive leader _x && {isNull objectParent leader _x}} count (_field get "groups") >= 4}
+	}, 20] call _waitFor;
+	["world_guards", "main_airfield_has_infantry", _fieldReady] call _assert;
+	private _armour = (_field getOrDefault ["groups", []]) apply {vehicle leader _x};
+	private _manned = (_armour select {alive _x && {alive gunner _x}}) apply {typeOf _x};
+	["world_guards", "main_airfield_has_manned_apc", (_manned arrayIntersect a3e_arr_ComCenDefence_lightArmorClasses) isNotEqualTo [], _manned] call _assert;
+	["world_guards", "main_airfield_has_manned_tank", (_manned arrayIntersect a3e_arr_ComCenDefence_heavyArmorClasses) isNotEqualTo [], _manned] call _assert;
+
 	sleep 10;
 	removeMissionEventHandler ["EachFrame", _sampler];
 	diag_log "EOT_DONE|";

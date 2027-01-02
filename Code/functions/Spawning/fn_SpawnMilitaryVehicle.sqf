@@ -1,4 +1,5 @@
-params["_pos","_side"];
+// Escape Duo: a patrol may request a specific vehicle from its own army.
+params ["_pos", "_side", ["_preferred", ""]];
 
 private _possibleVehicles = [];
 
@@ -17,6 +18,10 @@ if !(call DUO_fnc_isArmourAllowed) then {
 	};
 	if (_unarmouredVehicles isNotEqualTo []) then {
 		_possibleVehicles = _unarmouredVehicles;
+	};
+} else {
+	if (_preferred != "") then {
+		_possibleVehicles = [_preferred];
 	};
 };
 private _vehicleType = selectRandom _possibleVehicles;

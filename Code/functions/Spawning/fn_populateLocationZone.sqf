@@ -29,4 +29,10 @@ for "_squadNumber" from 1 to _squadCount do {
 if ((_zone get "type") == "COMCENTER") then {
 	_groups append ([getMarkerPos _marker] call A3E_fnc_addCentreArmour);
 };
+// Escape Duo: the main runway has armoured sentries. The smaller strip stays lightly held.
+if (EOT_isActive) then {
+	{
+		_groups append ([_zone, _x] call EOT_fnc_postArmour);
+	} forEach ([_zone get "type", A3E_Param_EnemyFrequency] call EOT_fnc_airfieldDefence);
+};
 _zone set ["groups", _groups];

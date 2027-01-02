@@ -16,6 +16,10 @@ if(count(_pos)<3) exitwith {["Unable to find a suitable position for Roadblock. 
 if({_pos distance _x < _minDistanceBetweenRoadBlocks} count _roadBlocks > 0) exitwith {["Roadblock too near to other roadblock. Skipping.",["Roadblocks"]] call A3E_fnc_Log;};
 
 private _roads = _pos nearRoads 10;
+// Escape Duo: a checkpoint needs traffic from both directions. Prefer the main road to a nearby track.
+if (EOT_isActive) then {
+	_roads = [_pos, _roadBlocks, _minDistanceBetweenRoadBlocks, _minSpawnDistance] call EOT_fnc_roadblockRoads;
+};
 
 if(count(_roads)==0) exitwith {["No road at position. Skipping.",["Roadblocks"]] call A3E_fnc_Log;};
 
@@ -102,6 +106,10 @@ if(count(a3e_arr_ComCenStaticWeapons) > 0) then {
 		_groups pushback (group _unit);
 	} foreach _statics;
 };
+// Escape Duo: the crews belong to this post just like the patrols that join them on first approach.
+{
+	_x setVariable ["a3e_homeMarker", _zone get "marker"];
+} forEach _groups;
 _zone set ["groups",_groups];
 
 
