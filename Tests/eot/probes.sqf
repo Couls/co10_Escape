@@ -709,6 +709,111 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["world_guards", "main_airfield_has_manned_apc", (_manned arrayIntersect a3e_arr_ComCenDefence_lightArmorClasses) isNotEqualTo [], _manned] call _assert;
 	["world_guards", "main_airfield_has_manned_tank", (_manned arrayIntersect a3e_arr_ComCenDefence_heavyArmorClasses) isNotEqualTo [], _manned] call _assert;
 
+	// A moving aircraft outruns a road patrol. This earns escalation through a real alert,
+	// without setting a support flag or bypassing the radio queue.
+	private _beforeFlight = DUO_support apply {_x get "vehicle"};
+	private _reportVehicle = {
+		params ["_plate", "_category", "_grid", "_armed"];
+		private _details = createHashMapFromArray [
+			["vehicleKey", _plate],
+			["side", (_command get "sides") # 0],
+			["category", _category],
+			["isArmed", _armed],
+			["moving", true]
+		];
+		["VEHICLE", _grid, 90, 300, 300, _details] call EOT_fnc_raiseAlert
+	};
+	private _orderWasHeard = {
+		params ["_since", "_phrase"];
+		(EOT_radio get "log") findIf {(_x # 0) >= _since && {_phrase in (_x # 2)}} >= 0
+	};
+	private _findFlight = {
+		params ["_type", "_class", "_task", "_destination"];
+		private _found = DUO_support select {
+			private _craft = _x get "vehicle";
+			(_x get "type") == _type
+			&& {!(_craft in _beforeFlight)}
+			&& {_craft isKindOf _class}
+			&& {alive driver _craft}
+			&& {side driver _craft in (_command get "sides")}
+			&& {waypoints (_x get "group") findIf {
+				waypointType _x == _task && {(waypointPosition _x distance2D _destination) < 100}
+			} >= 0}
+		};
+		_found param [0, createHashMap]
+	};
+	private _flightAt = time;
+	private _firstGrid = [10000, 14500, 0];
+	private _airAlert = ["PROBE-AIR", "AIR", _firstGrid, false] call _reportVehicle;
+	private _flightLogged = (EOT_memory get "alerts") findIf {(_x get "id") == (_airAlert get "id") && {(_x get "vehicleKey") == "PROBE-AIR"}} >= 0;
+	["reported_pursuit", "moving_flight_report_reaches_headquarters", _flightLogged && {(_command getOrDefault ["airTrail", []]) isNotEqualTo []}] call _assert;
+	private _helicopter = createHashMap;
+	private _loitering = [{
+		_helicopter = ["SEARCH_HELICOPTER", "Helicopter", "LOITER", [12200, 14500, 0]] call _findFlight;
+		count _helicopter > 0 && {[_flightAt, "Send the helicopter"] call _orderWasHeard}
+	}, 40] call _waitFor;
+	["reported_pursuit", "search_helicopter_loiters_ahead_of_report", _loitering, typeOf (_helicopter getOrDefault ["vehicle", objNull])] call _assert;
+	private _jetAt = time;
+	["PROBE-AIR", "AIR", [11500, 14500, 0], false] call _reportVehicle;
+	private _jet = createHashMap;
+	private _intercepting = [{
+		_jet = ["INTERCEPT", "Plane", "SAD", [14500, 14500, 0]] call _findFlight;
+		count _jet > 0 && {[_jetAt, "Scramble an intercept jet"] call _orderWasHeard}
+	}, 40] call _waitFor;
+	["reported_pursuit", "second_report_sends_jet_ahead", _intercepting, typeOf (_jet getOrDefault ["vehicle", objNull])] call _assert;
+	["reported_pursuit", "jet_relieves_search_helicopter", _intercepting && {_loitering} && {(_helicopter get "state") == "LEAVING"}] call _assert;
+
+	// Choose a real road clear of the test actor and all previous probes.
+	private _roadGrid = [];
+	private _wirePoint = [];
+	private _rammerPoint = [];
+	{
+		private _ahead = [_x, 90] call EOT_fnc_findRoadAhead;
+		private _farther = [_x, 90, 550] call EOT_fnc_findRoadAhead;
+		if (_ahead isNotEqualTo [] && {_farther isNotEqualTo []} && {((_ahead # 0) distance2D (_farther # 0)) > 200}) exitWith {
+			_roadGrid = _x;
+			_wirePoint = _ahead # 0;
+			_rammerPoint = _farther # 0;
+		};
+	} forEach [[10500, 11800, 0], [19200, 15500, 0], [9000, 20500, 0], [11800, 14500, 0]];
+	private _usable = _roadGrid isNotEqualTo [];
+	["reported_pursuit", "road_intercept_has_two_usable_approaches", _usable, _roadGrid] call _assert;
+	private _posted = false;
+	private _wired = false;
+	private _pursuing = false;
+	if (_usable) then {
+		private _previousUnits = allUnits;
+		private _reportedAt = time;
+		["PROBE-LAND", "LAND", _roadGrid, true] call _reportVehicle;
+		_posted = [{
+			private _newSoldiers = (_wirePoint nearEntities ["CAManBase", 100]) - _previousUnits;
+			private _carriers = _newSoldiers select {alive _x && {side group _x in (_command get "sides")} && {secondaryWeapon _x != ""}};
+			(count _carriers >= 3) && {[_reportedAt, "Send an anti-tank team"] call _orderWasHeard}
+		}, 35] call _waitFor;
+		private _beforeWire = nearestObjects [_wirePoint, ["Land_Razorwire_F"], 10];
+		_reportedAt = time;
+		["PROBE-LAND", "LAND", _roadGrid, true] call _reportVehicle;
+		_wired = [{
+			private _newWire = (nearestObjects [_wirePoint, ["Land_Razorwire_F"], 10]) - _beforeWire;
+			_newWire findIf {alive _x && {isOnRoad (getPosATL _x)}} >= 0 && {[_reportedAt, "Put wire across the road"] call _orderWasHeard}
+		}, 35] call _waitFor;
+		private _beforeCars = vehicles;
+		_reportedAt = time;
+		["PROBE-LAND", "LAND", _roadGrid, true] call _reportVehicle;
+		_pursuing = [{
+			private _newCars = (_rammerPoint nearEntities ["Car", 400]) - _beforeCars;
+			_newCars findIf {
+				private _driver = driver _x;
+				alive _driver && {local _driver} && {side group _driver in (_command get "sides")}
+				&& {speedMode group _driver == "FULL"} && {abs speed _x > 2}
+				&& {((expectedDestination _driver # 0) distance2D _roadGrid) < 100}
+			} >= 0 && {[_reportedAt, "Send a pursuit car"] call _orderWasHeard}
+		}, 35] call _waitFor;
+	};
+	["reported_pursuit", "armed_report_posts_three_launcher_carriers", _posted, _wirePoint] call _assert;
+	["reported_pursuit", "second_report_puts_wire_on_the_road", _wired, _wirePoint] call _assert;
+	["reported_pursuit", "third_report_sends_a_rammer_to_the_grid", _pursuing, _rammerPoint] call _assert;
+
 	sleep 10;
 	removeMissionEventHandler ["EachFrame", _sampler];
 	diag_log "EOT_DONE|";
