@@ -163,6 +163,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Does a magazine without rounds stay in the inventory? The server log of the probes says so under EOT_MEASURE.
 - [ ] With ACE: the can on the ground gives no free fuel through ACE's own refuel actions. Can ACE carry it?
 - [ ] Hold up the owner: the till says "locked (unknown)" before. Look away, and he calls. Look back in time, and he stops.
+- [ ] After a robbery or break-in, check the counter and crates. Take supplies, but expect no meal, jobs or introductions, even for a teammate. A willing shopkeeper elsewhere still serves a paid meal.
 - [ ] One job of each kind, with the passenger getting in and out by himself.
 - [ ] Take two delivery jobs. Stand by a stopped unlocked car and use Ctrl+Shift+I to stow one parcel. After arrest, recover one parcel from the evidence locker and one from the same car. Only deliveries made before their deadlines should pay.
 - [ ] With ACE: the self-interaction menu has "Escape 2.0" with the same entries. Bought bandages are those of ACE.

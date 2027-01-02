@@ -60,15 +60,19 @@ EOT_fnc_fillStock = {
 
 // [name, label, price] of everything a shop can sell
 EOT_fnc_listGoods = {
+	params ["_isLoot"];
 	private _list = EOT_goods apply {
 		[_x # 0, _x # 1, _x # 2]
 	};
-	_list + [
+	_list append [
 		["CLOTHES", "Civilian clothes", EOT_clothesPrice],
-		["MEAL", "A hot meal and the talk of the town", EOT_mealPrice],
 		["EMPTYCAN", "Fuel can, empty", EOT_canPrice],
 		["SPARE", "Spare part for a generator", EOT_sparePrice]
-	]
+	];
+	if (!_isLoot) then {
+		_list pushBack ["MEAL", "A hot meal and the talk of the town", EOT_mealPrice];
+	};
+	_list
 };
 
 // Two standing places under the same roof with room for a table and no wall between them.
@@ -200,7 +204,7 @@ EOT_fnc_viewShop = {
 		default {trim format ["Nobody is here. %1", [_hub] call EOT_fnc_closureOf]};
 	};
 	if (_isFree) then {
-		_greeting = "Take it! Take what you want!";
+		_greeting = ["Take it! Take what you want!", "The store is unattended."] select (_answer == "ALONE");
 	};
 	private _lines = [_greeting, format ["Your money: %1 euros.", _pocket get "cash"], [(_hub get "till") == 0, [_hub] call EOT_fnc_isMoneyLockedAway] call EOT_fnc_describeTill];
 	private _rows = [];
@@ -214,9 +218,9 @@ EOT_fnc_viewShop = {
 			if (_count > 0) then {
 				_rows pushBack [_name, _label, format ["%1 euros, %2 left", _price, _count], (_pocket get "cash") >= _price];
 			};
-		} forEach (call EOT_fnc_listGoods);
+		} forEach ([_isFree] call EOT_fnc_listGoods);
 	};
-	if (_answer == "SERVE") then {
+	if (_answer == "SERVE" && {!_isFree}) then {
 		_rows append ([_player, _hub] call EOT_fnc_listJobs);
 		if (_hub get "isLarge") then {
 			_rows append ([_player, _hub] call EOT_fnc_listRegistry);
@@ -278,12 +282,14 @@ EOT_fnc_sellGoods = {
 	params ["_player", "_hub", "_name"];
 	private _stock = _hub get "stock";
 	private _pocket = [_player] call EOT_fnc_pocketOf;
-	private _goods = (call EOT_fnc_listGoods) select {
+	private _isLoot = time < (_hub get "freeUntil");
+	if (!_isLoot && {([_player, _hub] call EOT_fnc_readShop) != "SERVE"}) exitWith {};
+	private _goods = ([_isLoot] call EOT_fnc_listGoods) select {
 		(_x # 0) == _name
 	};
 	if (_goods isEqualTo [] || {(_stock getOrDefault [_name, 0]) < 1}) exitWith {};
 	private _price = (_goods # 0) # 2;
-	if (time < (_hub get "freeUntil")) then {
+	if (_isLoot) then {
 		_price = 0;
 	};
 	if ((_pocket get "cash") < _price) exitWith {};
