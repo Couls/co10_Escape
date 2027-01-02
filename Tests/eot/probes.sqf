@@ -759,6 +759,14 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		(lineIntersectsSurfaces [_yardCentre vectorAdd [0, 0, 1], _outside vectorAdd [0, 0, 1], objNull, objNull, true, 1, "GEOM", "NONE"]) isEqualTo []
 	};
 	["contacts_custody", "nobody_walks_through_the_fence", _openSides isEqualTo [], _openSides] call _assert;
+	private _gateRay = {
+		private _outside = ((_jail get "yard") getPos [EOT_yardHalf + 2, (_jail get "yardDirection") + 285]);
+		lineIntersectsSurfaces [_yardCentre vectorAdd [0, 0, 1], (AGLToASL _outside) vectorAdd [0, 0, 1], objNull, objNull, true, 1, "GEOM", "NONE"]
+	};
+	[_jail] call EOT_fnc_openGate;
+	["contacts_custody", "unlocking_opens_west_gate", [{(call _gateRay) isEqualTo []}, 6] call _waitFor, call _gateRay] call _assert;
+	[_jail] call EOT_fnc_mendFence;
+	["contacts_custody", "locking_restores_west_gate", [{(call _gateRay) isNotEqualTo []}, 3] call _waitFor] call _assert;
 	private _inmate = [_jail get "yard", 0] call EOT_fnc_createCivilian;
 	sleep 2;
 	["contacts_custody", "prisoners_stand", stance _inmate == "STAND", stance _inmate] call _assert;

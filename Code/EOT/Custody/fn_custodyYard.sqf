@@ -54,7 +54,9 @@ EOT_fnc_layFence = {
 		["WIRE", _half, _half, -_quarter, 90],
 		["WIRE", _half, _quarter, -_half, 180],
 		["WIRE", _half, -_quarter, -_half, 180],
-		["SHORT", 5, -_half, 2.5 - _half, 270],
+		["WIRE", _half, -_half, -_quarter, 270],
+		// The stock gate has an open centre in GEOM even with both door actions disabled.
+		["LEAF", _half, 0.35 - _half, _quarter, 270],
 		["GATE", 10, -_half, 2.5, 270]
 	]
 };
@@ -318,7 +320,8 @@ EOT_fnc_raiseFence = {
 	private _pieces = [];
 	{
 		_x params ["_what", "", "_right", "_ahead", "_direction"];
-		private _type = [EOT_fenceTypes get _what] call EOT_fnc_pickClass;
+		private _kind = [_what, "WIRE"] select (_what == "LEAF");
+		private _type = [EOT_fenceTypes get _kind] call EOT_fnc_pickClass;
 		if (_type == "") then {
 			continue;
 		};
@@ -331,8 +334,12 @@ EOT_fnc_raiseFence = {
 		_piece setDir (_yardDirection + _direction);
 		_piece setPosATL _position;
 		_piece setVectorUp (surfaceNormal _position);
-		private _label = ["Fence", "Gate"] select (_what == "GATE");
-		[_piece, "WIRE", _label, createHashMapFromArray [["jail", _jail], ["isGate", _what == "GATE"]]] call EOT_fnc_addService;
+		private _isGate = _what in ["GATE", "LEAF"];
+		private _label = ["Fence", "Gate"] select _isGate;
+		[_piece, "WIRE", _label, createHashMapFromArray [["jail", _jail], ["isGate", _isGate]]] call EOT_fnc_addService;
+		if (_what == "LEAF") then {
+			_jail set ["gateLeaf", _piece];
+		};
 		if (_what == "GATE") then {
 			_jail set ["gate", _piece];
 			_jail set ["isGateOpen", false];
@@ -365,6 +372,11 @@ EOT_fnc_openGate = {
 	private _gate = _jail getOrDefault ["gate", objNull];
 	if (isNull _gate) exitWith {};
 	_jail set ["isGateOpen", true];
+	private _leaf = _jail getOrDefault ["gateLeaf", objNull];
+	if (!isNull _leaf) then {
+		[_leaf] call EOT_fnc_removePiece;
+		_jail deleteAt "gateLeaf";
+	};
 	[_gate, false] call EOT_fnc_lockGate;
 	private _doors = (animationNames _gate) select {
 		"door" in toLowerANSI _x && {"rot" in toLowerANSI _x || {"move" in toLowerANSI _x}}
