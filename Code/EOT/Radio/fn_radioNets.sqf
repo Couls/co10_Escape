@@ -100,6 +100,18 @@ EOT_fnc_callsignOf = {
 	[[_guard] call EOT_fnc_postOf] call EOT_fnc_callsignOfPost
 };
 
+// Reusing a number would wake up every old radio left in a body or a locker.
+EOT_fnc_nextArmyChannel = {
+	params ["_usedChannels"];
+	private _available = [];
+	for "_channel" from 10 to (89 max (10 + count _usedChannels)) do {
+		if !(_channel in _usedChannels) then {
+			_available pushBack _channel;
+		};
+	};
+	selectRandom _available
+};
+
 EOT_fnc_requestShift = {
 	params ["_isCompromised"];
 	// The masts carry the warning, so this net keeps the time for all of them
@@ -108,11 +120,9 @@ EOT_fnc_requestShift = {
 	if (_isShifting || {!([time, _net get "lastShiftAt", _isCompromised] call EOT_fnc_mayShift)}) exitWith {
 		false
 	};
-	private _nextChannel = _net get "channel";
-	while {_nextChannel == (_net get "channel")} do {
-		_nextChannel = 10 + floor random 80;
-	};
-	_net set ["nextChannel", _nextChannel];
+	private _usedChannels = _net getOrDefault ["usedChannels", [], true];
+	_usedChannels pushBackUnique (_net get "channel");
+	_net set ["nextChannel", [_usedChannels] call EOT_fnc_nextArmyChannel];
 	_net set ["warnings", 0];
 	_net set ["shiftAt", time + EOT_shiftWarning];
 	true
@@ -143,11 +153,11 @@ EOT_fnc_changeChannel = {
 		_x set ["channel", _newChannel];
 	} forEach (values _nets);
 	{
-		_x set ["knownChannels", (_x get "knownChannels") - [_oldChannel]];
+		_x set ["knownChannels", (_x get "knownChannels") - [_oldChannel, _newChannel]];
 	} forEach _playerStates;
 };
 
-// A warning goes out at once: it has to arrive before the change. Who hears it clearly knows the new channel
+// The warning travels on a compromised channel. Never read out the replacement there.
 EOT_fnc_sendShiftWarning = {
 	params ["_net"];
 	private _callIndex = (EOT_radio get "callIndex") + 1;
@@ -155,8 +165,7 @@ EOT_fnc_sendShiftWarning = {
 	private _warning = createHashMapFromArray [
 		["net", _net get "id"],
 		["speaker", objNull],
-		["text", format ["All stations, this channel is compromised. Change to channel %1.", _net get "nextChannel"]],
-		["newChannel", _net get "nextChannel"]
+		["text", "All stations, this channel is compromised. Stand by for the change."]
 	];
 	[_warning, _callIndex] call EOT_fnc_deliverIntercept;
 };
@@ -194,9 +203,6 @@ EOT_fnc_deliverIntercept = {
 				private _packet = [_callIndex, _net get "name", _net get "channel", _text, _bars, _origin, _state get "radioMode", _transmission getOrDefault ["isShout", false]];
 				[_listener, "EOT_fnc_receiveIntercept", _packet] call EOT_fnc_sendToPlayer;
 				_reached pushBack _listener;
-				if (_readability == "CLEAR" && {"newChannel" in _transmission}) then {
-					(_state get "knownChannels") pushBackUnique (_transmission get "newChannel");
-				};
 				if (_readability == "CLEAR") then {
 					[_state, _transmission] call EOT_fnc_learnCallsign;
 				};

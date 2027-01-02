@@ -22,11 +22,11 @@ EOT_fnc_hasRadio = {
 	[_player] call EOT_fnc_hasHandset || {[_player] call EOT_fnc_hasVehicleRadio}
 };
 
-// A captured handset is still set to the channel of its last owner
+// Unmarked sets can only receive the original channel. After a shift, only a verified source can retune them.
 EOT_fnc_prepareReceiver = {
 	params ["_player"];
 	private _state = [_player] call EOT_fnc_playerState;
-	if ((_state get "channel") < 0) then {
+	if ((_state get "channel") < 0 && {(((EOT_radio get "nets") get "SECTOR") get "lastShiftAt") < 0}) then {
 		private _channel = call EOT_fnc_armyChannel;
 		_state set ["channel", _channel];
 		(_state get "knownChannels") pushBackUnique _channel;
@@ -79,11 +79,10 @@ EOT_fnc_requestTune = {
 
 // --- Where channels come from ---
 /* A radio holds the channels that were in use when its owner last had it in his hand. So the one of somebody
-   who has just died is worth more than an old one, and after every change a new one is needed. Whoever listens
-   while a net announces its change learns the new channel as well. */
+   who has just died is worth more than an old one, and after every change a new one is needed. */
 EOT_fnc_rememberChannels = {
 	params ["_victim"];
-	if ([_victim] call EOT_fnc_isSoldier) then {
+	if ([_victim] call EOT_fnc_isSoldier && {[_victim] call EOT_fnc_holdsRadio}) then {
 		_victim setVariable ["EOT_radioChannels", [call EOT_fnc_armyChannel]];
 	};
 };
@@ -142,11 +141,8 @@ EOT_fnc_learnChannels = {
 		{
 			_known pushBackUnique _x;
 		} forEach _channels;
-		// Somebody who sits on a dead channel turns to one of the new ones
-		private _isDead = count ([_state get "channel"] call EOT_fnc_netOnChannel) == 0;
-		if (_isDead && {_channels isNotEqualTo []}) then {
-			_state set ["channel", _channels # 0];
-		};
+		private _tuned = [_state get "channel", _channels, call EOT_fnc_armyChannel] call EOT_fnc_tuneLootedRadio;
+		_state set ["channel", _tuned];
 		[_x, _state, true] call EOT_fnc_sendRadioState;
 		if (_isNews) then {
 			private _numbers = (_channels apply {format ["CH%1", _x]}) joinString ", ";
@@ -164,7 +160,7 @@ EOT_fnc_takeRadio = {
 		[_soldier, "ItemRadio"] remoteExec ["unlinkItem", _soldier];
 		[_player, "ItemRadio"] remoteExec ["linkItem", _player];
 	};
-	[_player, _soldier getVariable ["EOT_radioChannels", [call EOT_fnc_armyChannel]]] call EOT_fnc_learnChannels;
+	[_player, [_soldier] call EOT_fnc_channelsIn] call EOT_fnc_learnChannels;
 };
 
 // The same when he takes it out of an inventory
@@ -172,11 +168,15 @@ EOT_fnc_requestRadioChannels = {
 	params [["_player", objNull, [objNull]], ["_holder", objNull, [objNull]]];
 	if !([_player, "radioChannels"] call EOT_fnc_acceptRequest) exitWith {};
 	if (isNull _holder || {(_holder distance _player) > 6}) exitWith {};
+	if !([_player] call EOT_fnc_holdsRadio) exitWith {};
 	private _channels = [_holder] call EOT_fnc_channelsIn;
 	if (_channels isEqualTo []) exitWith {};
 	[_player, _channels] call EOT_fnc_learnChannels;
 	if !([_holder] call EOT_fnc_holdsRadio) then {
 		_holder setVariable ["EOT_storedChannels", nil];
+		if (_holder isKindOf "CAManBase") then {
+			_holder setVariable ["EOT_radioChannels", nil];
+		};
 	};
 };
 
@@ -186,7 +186,18 @@ EOT_fnc_requestStoreRadio = {
 	if !([_player, "storeRadio"] call EOT_fnc_acceptRequest) exitWith {};
 	private _channel = ([_player] call EOT_fnc_playerState) get "channel";
 	if (_channel < 0 || {isNull _holder} || {(_holder distance _player) > 6}) exitWith {};
+	if !([_holder] call EOT_fnc_holdsRadio) exitWith {};
 	[_holder, [_channel]] call EOT_fnc_storeChannels;
+};
+
+EOT_fnc_shouldMarkRadio = {
+	params ["_player", "_holder"];
+	if (isNull _holder || {(_holder distance _player) > 6}) exitWith {
+		false
+	};
+	private _known = ([_player] call EOT_fnc_playerState) get "knownChannels";
+	[_holder] call EOT_fnc_holdsRadio
+	&& {[[_holder] call EOT_fnc_channelsIn, _known, call EOT_fnc_armyChannel] call EOT_fnc_isFreshRadio}
 };
 
 /* He has opened one or two inventories. The answer only says which of them holds a radio worth taking: the
@@ -194,13 +205,9 @@ EOT_fnc_requestStoreRadio = {
 EOT_fnc_requestRadioCheck = {
 	params [["_player", objNull, [objNull]], ["_holders", [], [[]]]];
 	if !([_player, "radioCheck"] call EOT_fnc_acceptRequest) exitWith {};
-	private _known = ([_player] call EOT_fnc_playerState) get "knownChannels";
-	private _areFresh = (_holders select [0, 2]) apply {
-		_x isEqualType objNull
-		&& {!isNull _x}
-		&& {(_x distance _player) <= 6}
-		&& {[_x] call EOT_fnc_holdsRadio}
-		&& {[[_x] call EOT_fnc_channelsIn, _known, call EOT_fnc_armyChannel] call EOT_fnc_isFreshRadio}
+	if (count _holders > 2 || {_holders findIf {!(_x isEqualType objNull)} >= 0}) exitWith {};
+	private _areFresh = _holders apply {
+		[_player, _x] call EOT_fnc_shouldMarkRadio
 	};
 	[_player, "EOT_fnc_showFreshRadios", [_holders, _areFresh]] call EOT_fnc_sendToPlayer;
 };
