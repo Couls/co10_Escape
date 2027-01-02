@@ -145,6 +145,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] The drawer opens with Ctrl+E at the right of the screen and fits at every interface size. Walking away closes it.
 - [ ] Fill up: letting go half way charges half. Parking at a pump gives no fuel, and with ACE there is no hose on it.
 - [ ] Shut off the generator: street lamps go out at once. Is its status lamp visible? Green, amber, red.
+- [ ] Stop the generator outside a communications centre. A charged terminal still works for three minutes. Check that it then goes dark, the mast still serves a long-range radio, and restarting power restores the unused terminal.
 - [ ] A running generator hums without a click in the loop, smokes a little, and can be heard from about 50 m. Both stop
       with it, and do not come twice after you walk away and back.
 - [ ] The board of a shop faces the street.

@@ -12,12 +12,28 @@ EOT_fnc_setTerminal = {
 	[_terminal, _colour, _colour, _colour] remoteExec ["BIS_fnc_dataTerminalColor", 0];
 };
 
-// A call for pickup works again at every centre whose mast stands
+EOT_fnc_refreshTerminal = {
+	params ["_mast"];
+	private _terminal = _mast get "terminal";
+	if (isNull _terminal) exitWith {
+		false
+	};
+	private _supply = _mast get "supply";
+	if (count _supply > 0) then {
+		[_supply] call EOT_fnc_updatePower;
+	};
+	private _intact = (_mast get "isIntact") && {alive (_mast get "object")};
+	private _online = [_intact, _mast get "terminalUsed", _supply] call EOT_fnc_terminalOnline;
+	if (_online != (_terminal getVariable ["A3E_isTerminal", false])) then {
+		[_terminal, _online] call EOT_fnc_setTerminal;
+	};
+	_online
+};
+
 EOT_fnc_reopenTerminals = {
 	{
-		if (_x get "isIntact") then {
-			[_x get "terminal", true] call EOT_fnc_setTerminal;
-		};
+		_x set ["terminalUsed", false];
+		[_x] call EOT_fnc_refreshTerminal;
 	} forEach (EOT_radio get "masts");
 };
 
@@ -28,10 +44,20 @@ EOT_fnc_isRelayInReach = {
 	} >= 0
 };
 
+EOT_fnc_pickupConnection = {
+	params ["_player"];
+	private _terminalIndex = (EOT_radio get "masts") findIf {
+		!isNull (_x get "terminal") && {((_x get "terminal") distance _player) < 6} && {[_x] call EOT_fnc_refreshTerminal}
+	};
+	private _hasConnection = _terminalIndex >= 0 || {[_player] call EOT_fnc_hasLongRangeRadio && {[getPosATL _player] call EOT_fnc_isRelayInReach}};
+	[_hasConnection, _terminalIndex]
+};
+
 // Somebody starts to call. That is traffic like any other, and the enemy acts once it is through
 EOT_fnc_requestCallStart = {
 	params [["_player", objNull, [objNull]]];
 	if !([_player, "callStart", 10] call EOT_fnc_acceptRequest) exitWith {};
+	if !(([_player] call EOT_fnc_pickupConnection) # 0) exitWith {};
 	private _position = [getPosATL _player] call EOT_fnc_quantizePosition;
 	private _text = format ["Unknown station on our relay, %1. Check it.", [_position] call EOT_fnc_describePlace];
 	["OPS", objNull, _text, createHashMapFromArray [
@@ -50,12 +76,9 @@ EOT_fnc_requestPickup = {
 	if !([_player, "pickup", 5] call EOT_fnc_acceptRequest) exitWith {};
 	private _pickup = EOT_ops get "pickup";
 	private _position = getPosATL _player;
-	private _terminalIndex = (EOT_radio get "masts") findIf {
-		(_x get "isIntact") && {!isNull (_x get "terminal")} && {((_x get "terminal") distance _player) < 6}
-	};
-	private _hasConnection = _terminalIndex >= 0 || {[_player] call EOT_fnc_hasLongRangeRadio && {[_position] call EOT_fnc_isRelayInReach}};
+	([_player] call EOT_fnc_pickupConnection) params ["_hasConnection", "_terminalIndex"];
 	private _problem = switch (true) do {
-		case (!_hasConnection): {"No connection. The mast is gone or too far away."};
+		case (!_hasConnection): {"No connection. Check the terminal's generator or move closer to a working mast."};
 		case ((_pickup get "state") != "IDLE"): {"A pickup is already being arranged."};
 		case (time < (_pickup get "cooldownUntil")): {"Nobody can come yet. Try again in a few minutes, from another place."};
 		default {""};
@@ -64,7 +87,9 @@ EOT_fnc_requestPickup = {
 		[_player, _problem] call EOT_fnc_informPlayer;
 	};
 	if (_terminalIndex >= 0) then {
-		[((EOT_radio get "masts") # _terminalIndex) get "terminal", false] call EOT_fnc_setTerminal;
+		private _mast = (EOT_radio get "masts") # _terminalIndex;
+		_mast set ["terminalUsed", true];
+		[_mast] call EOT_fnc_refreshTerminal;
 	};
 
 	private _offer = [_position, _pickup get "zone"] call EOT_fnc_chooseZones;

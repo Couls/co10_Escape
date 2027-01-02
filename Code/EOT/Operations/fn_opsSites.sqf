@@ -39,6 +39,8 @@ EOT_fnc_registerMasts = {
 			["position", getPosATL _mast],
 			["object", _mast],
 			["terminal", _terminal],
+			["supply", [_terminal, _forEachIndex] call EOT_fnc_createTerminalPower],
+			["terminalUsed", false],
 			["isIntact", true]
 		];
 	} forEach a3e_var_Escape_communicationCenterPositions;

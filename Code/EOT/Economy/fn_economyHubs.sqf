@@ -223,6 +223,9 @@ EOT_fnc_updateHubs = {
 			[_y] call EOT_fnc_watchClerk;
 		};
 	} forEach EOT_hubs;
+	{
+		[_x] call EOT_fnc_refreshTerminal;
+	} forEach (EOT_radio get "masts");
 	[_players] call EOT_fnc_shareHubLights;
 };
 
@@ -605,24 +608,29 @@ EOT_fnc_receiveCrime = {
 // Each player gets the state of a place only when he comes near it or when it changes
 EOT_fnc_shareHubLights = {
 	params ["_players"];
+	private _sites = values EOT_hubs;
+	_sites append (EOT_ops get "terminals");
 	{
 		private _player = _x;
 		private _shown = ([_player] call EOT_fnc_playerState) getOrDefault ["shownHubs", createHashMap, true];
 		{
-			private _isNear = _y get "isAwake" && {(_player distance2D (_y get "position")) < (EOT_propRange # 1)};
+			private _site = _x;
+			private _id = _site get "id";
+			private _isNear = _site get "isAwake" && {(_player distance2D (_site get "position")) < (EOT_propRange # 1)};
 			if (_isNear) then {
-				private _state = [[_y] call EOT_fnc_hasMainPower, _y get "powerState", ([_y] call EOT_fnc_closureOf) != ""];
-				if ((_shown getOrDefault [_x, []]) isNotEqualTo _state) then {
-					_shown set [_x, _state];
-					[_player, "EOT_fnc_showHub", [_x, _y get "position"] + _state + [_y getOrDefault ["generator", objNull], _y getOrDefault ["sign", objNull]]] call EOT_fnc_sendToPlayer;
+				private _shut = _id in EOT_hubs && {([_site] call EOT_fnc_closureOf) != ""};
+				private _state = [[_site] call EOT_fnc_hasMainPower, _site get "powerState", _shut];
+				if ((_shown getOrDefault [_id, []]) isNotEqualTo _state) then {
+					_shown set [_id, _state];
+					[_player, "EOT_fnc_showHub", [_id, _site get "position"] + _state + [_site getOrDefault ["generator", objNull], _site getOrDefault ["sign", objNull]]] call EOT_fnc_sendToPlayer;
 				};
 			} else {
-				if (_x in _shown) then {
-					_shown deleteAt _x;
-					[_player, "EOT_fnc_hideHub", [_x, _y get "position"]] call EOT_fnc_sendToPlayer;
+				if (_id in _shown) then {
+					_shown deleteAt _id;
+					[_player, "EOT_fnc_hideHub", [_id, _site get "position"]] call EOT_fnc_sendToPlayer;
 				};
 			};
-		} forEach EOT_hubs;
+		} forEach _sites;
 	} forEach _players;
 };
 

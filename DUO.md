@@ -52,6 +52,7 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 - **Lie on the radio,** in the lower part of its window. Speak for a post that has gone silent, send the hunters elsewhere, or answer for the registry while a teammate stands at the desk. They ask for a code word when they doubt you.
 - In a jailhouse you are booked, questioned and, by day, let out into a fenced yard. Cut the wire, or knock a guard out from behind and take the key. Other prisoners run with you, and one of them may talk.
 - Anything that takes time is a key you hold: cuffs, clothes, and calling for pickup. Let go and it stops.
+- If the terminal at a communications centre is dark, check the generator outside. It has three minutes of backup at full charge. A long-range radio can still reach the mast without terminal power.
 - Nobody runs out of breath, and by default a day lasts 45 minutes and a night 15.
 
 **Going down works as in co10, with ACE as well.** Anything that would kill you puts you on the ground instead. You cannot be hurt there, the enemy ignores you, and you stay down until your teammate revives you, which takes 6 seconds next to you. If everybody is down, the mission is over, unless soldiers take one of you prisoner: on Altis they may do that once they have nobody left to fight. The lobby setting "View when you are down" picks co10's free camera (the default), which also circles your teammates with A and D, first person only, or first and third person.
