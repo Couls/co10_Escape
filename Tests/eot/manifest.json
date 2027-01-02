@@ -148,6 +148,13 @@
   "burned_contact_is_gone",
   "contact_gets_worse_step_by_step",
   "friend_pays_less_for_the_passage",
+  "resistance_needs_shared_action",
+  "jet_after_second_aircraft_report",
+  "no_heavy_dispatch_before_patrol_failure",
+  "pursuit_scales_to_support_capacity",
+  "seized_letter_raises_only_contact_heat",
+  "seized_stale_radio_never_changes_channel",
+  "seized_active_codebook_compromises_net",
   "first_report_sends_nobody",
   "second_report_closes_the_road",
   "third_report_sends_a_chase",
@@ -430,8 +437,10 @@
   "hubs_economy_underworld": [
    "shop_sells_things_that_exist",
    "every_kind_of_contact",
+   "cell_requires_help_and_offers_allied_pickup",
    "fence_sells_things_that_exist",
    "launchers_can_be_sent",
+   "interceptor_is_available_to_this_army",
    "patrol_cars_have_no_weapons"
   ],
   "calls_patrol": [

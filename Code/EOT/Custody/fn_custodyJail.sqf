@@ -91,6 +91,12 @@ EOT_fnc_arrest = {
 	[_player, _guard, _custody] spawn EOT_fnc_escortPrisoner;
 };
 
+EOT_fnc_courierEvidence = {
+	params ["_hasLetter", "_channels", "_activeChannel"];
+	private _isCurrent = _activeChannel in _channels;
+	[_hasLetter || {_isCurrent}, _isCurrent]
+};
+
 // Everything goes into the locker. A radio also gives its channel away, if the guard gets that through
 EOT_fnc_confiscate = {
 	params ["_player", "_guard", "_locker"];
@@ -110,12 +116,27 @@ EOT_fnc_confiscate = {
 	};
 	[_player, "EOT_fnc_loseGear", []] call EOT_fnc_sendToPlayer;
 
-	if (!_hadRadio) exitWith {};
-	[_locker, [([_player] call EOT_fnc_playerState) get "channel"] - [-1]] call EOT_fnc_storeChannels;
-	["LOCAL", _guard, "We took a radio from a prisoner. They have been listening.", createHashMapFromArray [
+	private _papers = [_player] call EOT_fnc_pouchOf;
+	private _hasLetter = _papers findIf {(_x get "kind") == "INTRO"} >= 0;
+	private _channels = (_papers select {(_x get "kind") == "CODEBOOK"}) apply {_x get "channel"};
+	if (_hadRadio) then {
+		private _channel = ([_player] call EOT_fnc_prepareReceiver) get "channel";
+		[_locker, [_channel] - [-1]] call EOT_fnc_storeChannels;
+		_channels pushBack _channel;
+	};
+	private _active = call EOT_fnc_armyChannel;
+	([_hasLetter, _channels, _active] call EOT_fnc_courierEvidence) params ["_isCourier", "_isCurrent"];
+	if (!_isCourier || {isNull _guard}) exitWith {};
+	private _text = ["We seized a letter of introduction from a prisoner.", "A prisoner had our current radio channel."] select _isCurrent;
+	["LOCAL", _guard, _text, createHashMapFromArray [
+		["position", [getPosATL _guard] call EOT_fnc_quantizePosition],
+		["seizedChannel", [-1, _active] select _isCurrent],
 		["onSent", {
 			params ["_transmission"];
-			[true] call EOT_fnc_requestShift;
+			["contactHeat", _transmission] call EOT_fnc_adaptDistrict;
+			if ((_transmission get "seizedChannel") == (call EOT_fnc_armyChannel)) then {
+				[true] call EOT_fnc_requestShift;
+			};
 		}]
 	]] call EOT_fnc_transmit;
 };

@@ -171,7 +171,8 @@ EOT_fnc_checkPapers = {
 	private _guard = _custody get "guard";
 	private _papers = [_player] call EOT_fnc_shownPapers;
 	private _position = getPosATL _player;
-	private _isAlert = [_position, "covertCiv", side group _guard] call EOT_fnc_isPostAlert;
+	private _isAlert = [_position, "covertCiv", side group _guard] call EOT_fnc_isPostAlert
+		|| {(["contactHeat", _position, side group _guard] call EOT_fnc_adaptationLevel) > 0};
 	([_papers, ["ID"], [_guard, _player] call EOT_fnc_isFaceKnown, _isAlert, time, ""] call EOT_fnc_judgePapers) params ["_verdict", "_reason"];
 	switch (_verdict) do {
 		case "PASS": {

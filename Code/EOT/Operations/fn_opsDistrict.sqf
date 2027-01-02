@@ -5,6 +5,11 @@
    here leave again when it falls. Server only. */
 
 EOT_districtCalls = createHashMapFromArray [
+	["contactHeat", [
+		"Courier evidence recovered %1. Verify serials, check vehicles and sweep the waterfront.",
+		"More courier evidence %1. Keep the waterfront covered.",
+		"End the extra courier checks %1."
+	]],
 	["loudCiv", [
 		"All posts %1: the robbers there are dressed like civilians. Keep your distance, and search everybody with a bag, a vest or a covered head.",
 		"All posts %1: more robberies by people in civilian clothes. Stop everybody who comes close, and search them all.",
@@ -132,6 +137,9 @@ EOT_fnc_needsPatDown = {
 	params ["_player", "_guard"];
 	private _position = getPosATL _player;
 	private _side = side group _guard;
+	if ((["contactHeat", _position, _side] call EOT_fnc_adaptationLevel) > 0 && {!isNull ([_player, EOT_pumpVehicleReach] call EOT_fnc_findVehicleNear)}) exitWith {
+		true
+	};
 	[
 		[_position, "loudCiv", _side] call EOT_fnc_isPostAlert,
 		["loudCiv", _position, _side] call EOT_fnc_adaptationLevel,
@@ -146,7 +154,9 @@ EOT_fnc_searchVehicle = {
 	params ["_player", "_custody"];
 	private _guard = _custody get "guard";
 	private _position = getPosATL _player;
-	if (_custody getOrDefault ["isVehicleSearched", false] || {(["fuel", _position, side group _guard] call EOT_fnc_adaptationLevel) < 2} || {!([_position] call EOT_fnc_isAtPumps)}) exitWith {};
+	if (_custody getOrDefault ["isVehicleSearched", false]) exitWith {};
+	private _stationCheck = (["fuel", _position, side group _guard] call EOT_fnc_adaptationLevel) >= 2 && {[_position] call EOT_fnc_isAtPumps};
+	if (!_stationCheck && {(["contactHeat", _position, side group _guard] call EOT_fnc_adaptationLevel) == 0}) exitWith {};
 	_custody set ["isVehicleSearched", true];
 	private _vehicle = [_player, EOT_pumpVehicleReach] call EOT_fnc_findVehicleNear;
 	if (isNull _vehicle) exitWith {};
@@ -171,6 +181,15 @@ EOT_fnc_isUnseen = {
 };
 
 EOT_fnc_updateExtraGuards = {
+	// Only the harbour in the reporting district gets a sweep. Its patrol sleeps like the town guards.
+	{
+		private _shore = _y get "shore";
+		private _post = format ["COAST_%1", _x];
+		private _wanted = (["contactHeat", _shore] call EOT_fnc_adaptationLevel) min 1;
+		if (_wanted > 0 || {_post in EOT_extraGuards}) then {
+			[_post, _shore, A3E_VAR_Side_Ind, _y get "isAwake", _wanted, false, []] call EOT_fnc_updateSquads;
+		};
+	} forEach EOT_ports;
 	{
 		private _hub = _y;
 		private _position = _hub get "position";
@@ -340,6 +359,7 @@ EOT_fnc_postSquad = {
 	_group setVariable ["a3e_homeMarker", [_placeId, _centre] call EOT_fnc_guardArea];
 	[_group, "GUARD"] call A3E_fnc_SetTaskState;
 	_group setBehaviour "SAFE";
+	private _isCoastal = (_placeId find "COAST_") == 0;
 	private _step = 360 / count units _group;
 	{
 		private _direction = _outward + 180 + _forEachIndex * _step;
@@ -348,8 +368,14 @@ EOT_fnc_postSquad = {
 		_x setVariable ["EOT_guardSpot", _spot];
 		_x setPosATL _spot;
 		_x setDir _direction;
-		doStop _x;
+		if (!_isCoastal) then {
+			doStop _x;
+		};
 	} forEach units _group;
+	if (_isCoastal) then {
+		(_group getVariable "a3e_homeMarker") setMarkerSizeLocal [EOT_coastSweepRadius, EOT_coastSweepRadius];
+		[_group] call A3E_fnc_Patrol;
+	};
 	{
 		if (_forEachIndex < count units _group) then {
 			[units _group # _forEachIndex, _x] call EOT_fnc_restoreWitness;

@@ -448,11 +448,19 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// --- Shops, contacts and dealers ---
 	["hubs_economy_underworld", "shop_sells_things_that_exist", count (_hub get "stock") > 6, keys (_hub get "stock")] call _assert;
 	["hubs_economy_underworld", "every_kind_of_contact", ["SMUGGLER", "RESISTANCE", "FENCE"] findIf {private _kind = _x; (values EOT_contacts) findIf {(_x get "kind") == _kind} < 0} < 0] call _assert;
+	private _cell = ((values EOT_contacts) select {(_x get "kind") == "RESISTANCE"}) # 0;
+	private _member = ([_player] call EOT_fnc_playerState) get "id";
+	private _unearned = [_player, _cell, 4] call EOT_fnc_listResistance;
+	(_cell get "favours") pushBack _member;
+	private _earned = [_player, _cell, 3] call EOT_fnc_listResistance;
+	_cell set ["favours", (_cell get "favours") - [_member]];
+	["hubs_economy_underworld", "cell_requires_help_and_offers_allied_pickup", _unearned findIf {(_x # 0) == "HANDOVER" && {_x # 3}} < 0 && {_earned findIf {(_x # 0) == "HANDOVER" && {_x # 3} && {"allied pickup" in (_x # 1)}} >= 0} && {_earned findIf {(_x # 0) in ["PASSAGE", "BARTER"]} < 0}] call _assert;
 	private _fence = ((values EOT_contacts) select {(_x get "kind") == "FENCE"}) # 0;
 	["hubs_economy_underworld", "fence_sells_things_that_exist", (_fence get "stock") findIf {(_x # 1) != "" && {([[_x # 1]] call EOT_fnc_findItemClass) == ""}} < 0, (_fence get "stock") apply {_x # 1}] call _assert;
 	["hubs_economy_underworld", "launchers_can_be_sent", ([A3E_VAR_Side_Ind] call EOT_fnc_launcherTypes) isNotEqualTo []] call _assert;
 
 	private _command = DUO_headquarters # 0;
+	["hubs_economy_underworld", "interceptor_is_available_to_this_army", ([_command] call EOT_fnc_interceptorTypes) isNotEqualTo [] && {[_command] call EOT_fnc_canIntercept}] call _assert;
 	["hubs_economy_underworld", "patrol_cars_have_no_weapons", ([_command] call EOT_fnc_patrolTypes) isNotEqualTo [] && {([_command] call EOT_fnc_patrolTypes) findIf {[_x] call EOT_fnc_isArmedType} < 0}, [_command] call EOT_fnc_patrolTypes] call _assert;
 
 	// --- Calls in a fight, and the patrol car ---

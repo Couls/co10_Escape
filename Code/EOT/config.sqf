@@ -370,4 +370,7 @@ EOT_patrolRetryTime = 20;              // seconds until it calls again when nobo
 EOT_patrolMissedCalls = 2;             // calls without an answer until it sends the heavy support
 EOT_escalationTime = 900;              // seconds that heavy support may come after that
 // Kind of pursuit: [how many at once in a quarter of the map, seconds until the next one]
-EOT_pursuitLimits = createHashMapFromArray [["SPIKES", [2, 600]], ["RAMMER", [2, 420]], ["LAUNCHERS", [1, 540]], ["BOAT", [2, 480]], ["AIRCRAFT", [1, 600]]];
+EOT_pursuitLimits = createHashMapFromArray [["SPIKES", [2, 600]], ["RAMMER", [2, 420]], ["LAUNCHERS", [1, 540]], ["BOAT", [2, 480]], ["AIRCRAFT", [1, 600]], ["INTERCEPT", [1, 600]]];
+EOT_interceptHeight = 350;             // metres above terrain
+EOT_interceptLead = 3000;              // metres along the last reported heading
+EOT_coastSweepRadius = 90;             // metres around the harbour
