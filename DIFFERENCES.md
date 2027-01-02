@@ -26,6 +26,8 @@ Compared with co10's `master` at commit `f006a4c` (21 December 2026). "co10" bel
 
 The way through co10's mission still works: break out of the prison, find a map, call for pickup from a communications centre, reach the landing zone and throw smoke. Ammo depots, motor pools, mortar sites, crash sites, roadblocks, patrol boats, intel, traps, civilians, weather and local statistics are all still there.
 
+On Altis the server checks all teams together every five seconds to wake nearby garrisons. Roadblocks favour main roads with two approaches. Once roaming armour is allowed, the next free military traffic slot favours armour if none is patrolling. The main airfield has an APC and, at normal or high enemy frequency, a tank. Both use the loaded army's vehicle lists.
+
 ## How the enemy finds you
 
 | | co10 Escape | Escape Duo |

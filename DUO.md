@@ -28,6 +28,8 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 
 **Tuned for two, scales to ten.** Two players meet fewer and smaller groups, no new patrols in the middle of a fight or just after one, and no roaming armour early on unless somebody carries a launcher. With every player who joins, squads get bigger, more of them roam and hunt, and reinforcements come sooner. A team that splits up is hunted in several places. It adapts during the game when somebody joins or leaves. ACE treatment is open to everybody.
 
+**On Altis, watch the main roads.** The army favours through roads for checkpoints. After the early grace period, a vacant patrol slot can bring an APC or tank even where the local troops have only trucks. The main airfield has an armoured guard from the start. The smaller strip is more lightly defended.
+
 **On Altis, Escape 2.0 adds more ways out and ways to hide.**
 
 - There are three ways off the island: an aircraft from one of two guarded airfields, a boat or a scheduled ship from one of two harbours, or the allied pickup, with a choice of two landing zones. Everybody escapes for himself.

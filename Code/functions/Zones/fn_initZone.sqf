@@ -40,6 +40,21 @@ if(A3E_Debug) then {
 
 private _triggerRange = missionNamespace getvariable ["A3E_Param_EnemySpawnDistance",800];
 
+// Escape Duo: on Altis the server checks the two bounds for every team in its existing world pass.
+if (EOT_isActive) exitWith {
+	private _bounds = [false, true] apply {[_shape, _triggerRange, _x] call EOT_fnc_zoneArea};
+	A3E_Zones set [_zoneIndex, createHashMapFromArray [
+		["bounds", _bounds],
+		["marker", _marker],
+		["zonearea", _zoneArea],
+		["oninit", _onInit],
+		["type", toUpper _type],
+		["initialized", false],
+		["active", false]
+	]];
+	_zoneIndex
+};
+
 private _trigger = createTrigger["EmptyDetector", _zonePosition, false];
 _trigger setTriggerInterval 5;
 private _playerGroup = [] call a3e_fnc_getPlayerGroup;

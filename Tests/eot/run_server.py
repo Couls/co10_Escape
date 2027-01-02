@@ -92,7 +92,10 @@ def build_probe(version, run_id, root):
     sqm.write_bytes(add_headless_slot(sqm.read_bytes()))
     description = folder / "description.ext"
     data = description.read_bytes().replace(b"maxPlayers = 10;", b"maxPlayers = 11;")
-    data = data.replace(b"allowFunctionsRecompile = 1;", b"allowFunctionsRecompile = 0;")
+    # The probe supplies a server-local soldier via A3E_fnc_GetPlayers.
+    # Compiling the test copy as final prevents it from leaving the empty lobby.
+    if b"allowFunctionsRecompile = 1;" not in data:
+        raise ValueError("Probe needs the mission's recompile setting for its test player")
     description.write_bytes(data + f'\nskipLobby = 1;\nEOT_probeId = "{run_id}";\n'.encode("ascii"))
     destination = folder / "Tests" / "eot"
     destination.mkdir(parents=True)

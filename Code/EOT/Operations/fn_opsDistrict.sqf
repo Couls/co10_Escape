@@ -172,6 +172,116 @@ EOT_fnc_searchVehicle = {
 	};
 };
 
+// Altis checks everyone in one pass. A MEMBER trigger bound to the first group misses a
+// separate team or replacement group and cannot be attached before a player group exists.
+EOT_fnc_zoneArea = {
+	params ["_shape", "_range", "_active"];
+	_shape params ["_position", "_angle", "_kind", "_size"];
+	private _margin = _range + ([0, 100] select _active);
+	[_position, (_size # 0) + _margin, (_size # 1) + _margin, _angle, _kind == "RECTANGLE"]
+};
+
+EOT_fnc_updateZones = {
+	private _players = (call A3E_fnc_GetPlayers) apply {vehicle _x};
+	if (_players isEqualTo []) exitWith {};
+	{
+		if (!isNil "_x" && {"bounds" in _x}) then {
+			private _active = _x get "active";
+			private _area = (_x get "bounds") select _active;
+			private _occupied = (_players inAreaArray _area) isNotEqualTo [];
+			if (_occupied != _active) then {
+				if (_occupied) then {
+					[_forEachIndex] call A3E_fnc_activateZone;
+				} else {
+					[_forEachIndex] call A3E_fnc_deactivateZone;
+				};
+			};
+		};
+	} forEach (missionNamespace getVariable ["A3E_Zones", []]);
+};
+
+EOT_fnc_roadblockScore = {
+	params ["_kind", "_width", "_approaches", "_footpath", "_bridge"];
+	if (_approaches != 2 || {_footpath} || {_bridge}) exitWith {
+		0
+	};
+	switch (_kind) do {
+		case "MAIN ROAD": {30 + _width};
+		case "ROAD": {15 + _width};
+		case "TRACK": {_width};
+		default {0};
+	}
+};
+
+// Keep the random sector of co10, but put the checkpoint on the best through road there.
+EOT_fnc_roadblockRoads = {
+	params ["_centre", "_existing", "_spacing", "_minimumDistance"];
+	private _best = [];
+	private _bestScore = 0;
+	{
+		private _road = _x;
+		private _info = getRoadInfo _road;
+		private _score = [_info # 0, _info # 1, count roadsConnectedTo _road, _info # 2, _info # 8] call EOT_fnc_roadblockScore;
+		if (_score > _bestScore
+			&& {_existing findIf {(_road distance2D _x) < _spacing} < 0}
+			&& {[getPosATL _road, _minimumDistance] call EOT_fnc_isUnseen}) then {
+			_best = [_road];
+			_bestScore = _score;
+		};
+	} forEach (_centre nearRoads EOT_roadblockSearch);
+	_best
+};
+
+EOT_fnc_needsArmourPatrol = {
+	params ["_allowed", "_hasArmour"];
+	_allowed && {!_hasArmour}
+};
+
+EOT_fnc_airfieldDefence = {
+	params ["_kind", "_frequency"];
+	if (_kind != "AIRFIELD") exitWith {
+		[]
+	};
+	[["APC"], ["APC", "TANK"]] select (_frequency >= 2)
+};
+
+// The centre lists also include MRAPs and flak vehicles. Use the actual fighting vehicles for these posts.
+EOT_fnc_armourClasses = {
+	params ["_kind"];
+	if (_kind == "APC") exitWith {
+		a3e_arr_ComCenDefence_lightArmorClasses select {
+			_x isKindOf "Tank" || {_x isKindOf "Wheeled_APC_F"}
+		}
+	};
+	a3e_arr_ComCenDefence_heavyArmorClasses select {
+		_x isKindOf "Tank" && {!("_aa_" in toLowerANSI _x)}
+	}
+};
+
+// These crews hold the apron like checkpoint crews. Save their surviving vehicles with the zone.
+EOT_fnc_postArmour = {
+	params ["_zone", "_kind"];
+	private _class = [[_kind] call EOT_fnc_armourClasses] call EOT_fnc_pickClass;
+	if (_class == "") exitWith {
+		[]
+	};
+	private _marker = _zone get "marker";
+	private _centre = getMarkerPos _marker;
+	private _pad = [_centre, 50, 110, 6] call EOT_fnc_findPad;
+	if (_pad isEqualTo []) exitWith {
+		[]
+	};
+	private _spot = _pad # 0;
+	([_spot, _centre getDir _spot, _class, _zone get "side"] call BIS_fnc_spawnVehicle) params ["_vehicle", "_crew", "_group"];
+	[_vehicle] call A3E_fnc_onVehicleSpawn;
+	_group setVariable ["a3e_homeMarker", _marker];
+	[_group] call A3E_fnc_onEnemyGroupSpawn;
+	{
+		[_x] call A3E_fnc_onEnemySoldierSpawn;
+	} forEach _crew;
+	[_group]
+};
+
 // --- Extra soldiers at shops, stations and roadblocks ---
 EOT_fnc_isUnseen = {
 	params ["_position", ["_distance", EOT_unseenDistance]];

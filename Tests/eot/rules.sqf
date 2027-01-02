@@ -306,6 +306,20 @@ private _sideLength = {
 ["squad_in_a_fight_rushes_the_empty_gun", ([15, true, true] call EOT_fnc_judgeClick) == "EMPTY"] call _check;
 ["unaware_squad_wonders_about_the_noise", ([15, true, false] call EOT_fnc_judgeClick) == "CLICK"] call _check;
 
+// --- World activation and roadblocks ---
+private _zoneShape = [[900, 1200, 0], 35, "RECTANGLE", [75, 100]];
+["zone_keeps_its_rotation_and_spawn_distance", ([_zoneShape, 800, false] call EOT_fnc_zoneArea) isEqualTo [[900, 1200, 0], 875, 900, 35, true]] call _check;
+["active_zone_keeps_a_hundred_metre_margin", ([_zoneShape, 800, true] call EOT_fnc_zoneArea) isEqualTo [[900, 1200, 0], 975, 1000, 35, true]] call _check;
+["roadblock_favours_through_traffic", (["MAIN ROAD", 8, 2, false, false] call EOT_fnc_roadblockScore) > (["ROAD", 5, 2, false, false] call EOT_fnc_roadblockScore)] call _check;
+["roadblock_rejects_dead_end_junction_bridge_and_trail", [[1, false, false], [3, false, false], [2, true, false], [2, false, true]] findIf {(["ROAD", 8, _x # 0, _x # 1, _x # 2] call EOT_fnc_roadblockScore) > 0} < 0] call _check;
+
+["main_airfield_gets_apc_and_tank", (["AIRFIELD", 2] call EOT_fnc_airfieldDefence) isEqualTo ["APC", "TANK"]] call _check;
+["light_setting_keeps_the_apc", (["AIRFIELD", 1] call EOT_fnc_airfieldDefence) isEqualTo ["APC"]] call _check;
+["secondary_strip_stays_light", (["AIRSTRIP", 3] call EOT_fnc_airfieldDefence) isEqualTo []] call _check;
+["no_armoured_patrol_during_grace", !([false, false] call EOT_fnc_needsArmourPatrol)] call _check;
+["free_patrol_slot_can_bring_armour", [true, false] call EOT_fnc_needsArmourPatrol] call _check;
+["no_second_armour_preference", !([true, true] call EOT_fnc_needsArmourPatrol)] call _check;
+
 // --- Channels ---
 private _nets = call EOT_fnc_createNets;
 private _oldChannel = (_nets get "LOCAL") get "channel";
