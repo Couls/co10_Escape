@@ -457,15 +457,16 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 
 	// --- Calls in a fight, and the patrol car ---
 	_command set ["contacts", []];
-	_command deleteAt "lastCall";
+	EOT_radio deleteAt "localCalls";
+	private _alertBeforeCall = _command get "alert";
 	private _standingMast = ((EOT_radio get "masts") select {_x get "isIntact"}) # 0;
 	_guard = [(_standingMast get "position") getPos [300, 0]] call _spawnGuard;
 	private _place = [(_standingMast get "position") getPos [450, 0]] call EOT_fnc_quantizePosition;
 	[createHashMapFromArray [["position", _place], ["speaker", _guard], ["side", side group _guard]]] call EOT_fnc_hearCall;
 	private _heard = _command get "contacts";
-	["calls_patrol", "call_tells_headquarters_a_place", count _heard == 1 && {((_heard # 0) get "source") == "CALL"}, _heard] call _assert;
+	["calls_patrol", "shout_stays_local_even_near_mast", count _heard == 0, _heard] call _assert;
 	["calls_patrol", "call_is_no_sighting", count ([_command] call DUO_fnc_findLatestSighting) == 0] call _assert;
-	["calls_patrol", "call_far_from_every_mast_is_not_heard", !([[-9000, -9000, 0]] call EOT_fnc_isHeardByBase)] call _assert;
+	["calls_patrol", "shout_does_not_raise_alert", (_command get "alert") == _alertBeforeCall] call _assert;
 	deleteVehicle _guard;
 	_command set ["contacts", []];
 	[_command, _place, 30, "SIGHT"] call DUO_fnc_reportContact;

@@ -352,6 +352,11 @@ EOT_holdOffTime = 150;                 // seconds that a search for prisoners pa
 EOT_decoyTime = 240;                   // seconds that a false report is followed
 
 EOT_patrolSize = 2;                    // soldiers in a patrol car besides its crew
+EOT_patrolChanceTime = 35;             // seconds before a new sighting can prove a road patrol fell behind
+EOT_patrolGap = 700;                   // metres from the patrol to the new reported grid
+EOT_vehicleReportPause = 25;           // seconds between reports of one vehicle to the same headquarters
+EOT_airTrailTime = 90;                 // seconds a reported flight can guide an incoming aircraft
+EOT_airLead = 2200;                    // metres ahead of a reported flying aircraft
 EOT_patrolCallTime = [50, 80];         // seconds between two calls from headquarters to a patrol
 EOT_patrolFreshTime = 120;             // seconds that news of the enemy counts as fresh for a patrol
 EOT_patrolStop = [150, 350];           // metres short of the enemy where it stops

@@ -1,6 +1,5 @@
 /* What the army makes of a call from a squad in a fight, and what the patrol car does about it. Who hears a
-   call knows roughly where the enemy is: the patrol goes there and gets out to fight, headquarters through its
-   masts, and squads close by. It is no report: nobody learns what the players look like. Server only.
+   call knows roughly where the enemy is. Only a completed patrol relay tells headquarters. Server only.
 
    States of the patrol: INBOUND, GETTING_OUT (all of them, also where the trail is cold), ON_FOOT (the commander
    leads them like any other squad), MOUNTING (back to the car) and LEAVING. */
@@ -60,31 +59,20 @@ EOT_fnc_placeOfCall = {
 	[_place getPos [random _error, random 360]] call EOT_fnc_quantizePosition
 };
 
-// Headquarters listens through its masts. A call from man to man has to reach one that stands
-EOT_fnc_isHeardByBase = {
-	params ["_position"];
-	(EOT_radio get "masts") findIf {
-		_x get "isIntact" && {((_x get "position") distance2D _position) < EOT_localRange}
-	} >= 0
-};
-
 // A call with a place in it is through
 EOT_fnc_hearCall = {
 	params ["_transmission"];
 	private _place = _transmission get "position";
 	private _speaker = _transmission get "speaker";
 	private _headquarters = [_transmission get "side"] call DUO_fnc_findHeadquarters;
-	(_headquarters getOrDefault ["lastCall", [-1e6, [0, 0, 0]]]) params ["_lastTime", "_lastPlace"];
+	private _localCalls = EOT_radio getOrDefault ["localCalls", createHashMap, true];
+	(_localCalls getOrDefault [_headquarters get "id", [-1e6, [0, 0, 0]]]) params ["_lastTime", "_lastPlace"];
 	// Squads in a fight say the same thing again and again
 	if ((time - _lastTime) < EOT_callHearPause && {(_lastPlace distance2D _place) < EOT_sameFight}) exitWith {};
-	_headquarters set ["lastCall", [time, _place]];
-
-	private _isHeardByBase = [_speaker] call EOT_fnc_isHeardByBase;
-	if (_isHeardByBase) then {
-		[_headquarters, _place] call EOT_fnc_noteCall;
-	};
+	_localCalls set [_headquarters get "id", [time, _place]];
 	private _patrols = DUO_support select {
 		(_x get "type") == "PATROL"
+		&& {!(_x getOrDefault ["stoodDown", false])}
 		&& {!(_x get "isFinished")}
 		&& {((_x get "headquarters") get "id") == (_headquarters get "id")}
 		&& {([_x] call EOT_fnc_ableMembers) findIf {(_x distance2D _speaker) < EOT_localRange} >= 0}
@@ -97,8 +85,8 @@ EOT_fnc_hearCall = {
 		};
 	} forEach _patrols;
 	// The patrol passes it on to headquarters. Without either, only those who have heard it can help
-	if (!_isHeardByBase && {_patrols isEqualTo []}) then {
-		[_headquarters, _place] call EOT_fnc_askNeighbours;
+	if (_patrols isEqualTo []) then {
+		[_headquarters, _place, _speaker] call EOT_fnc_askNeighbours;
 	};
 };
 
@@ -111,10 +99,10 @@ EOT_fnc_noteCall = {
 
 // One squad that has nothing to do goes to help, and the commander keeps it
 EOT_fnc_askNeighbours = {
-	params ["_headquarters", "_place"];
+	params ["_headquarters", "_place", "_speaker"];
 	if (time < (_headquarters getOrDefault ["nextNeighbours", 0])) exitWith {};
 	private _squads = ([[_headquarters get "sides"] call DUO_fnc_enemyGroups, _place] call DUO_fnc_findHunterCandidates) select {
-		!([_x] call EOT_fnc_isFighting)
+		!([_x] call EOT_fnc_isFighting) && {_x != group _speaker} && {(leader _x) distance2D _speaker < EOT_localRange}
 	};
 	if (_squads isEqualTo []) exitWith {};
 	_headquarters set ["nextNeighbours", time + EOT_patrolFreshTime];
@@ -189,7 +177,9 @@ EOT_fnc_updatePatrolCar = {
 	if (_support getOrDefault ["isCarTaken", false] && {(_support get "state") != "ON_FOOT"}) exitWith {
 		[_support] call EOT_fnc_leaveCar;
 	};
-	[_support] call EOT_fnc_directPatrol;
+	if !(_support getOrDefault ["stoodDown", false]) then {
+		[_support] call EOT_fnc_directPatrol;
+	};
 
 	switch (_support get "state") do {
 		case "INBOUND": {
@@ -279,7 +269,6 @@ EOT_fnc_acknowledgeCall = {
 	private _speaker = [_speakers] call EOT_fnc_chooseSpeaker;
 	private _net = ["LOCAL", "SECTOR"] select (["SECTOR", getPosATL _speaker] call EOT_fnc_hasUplink);
 	[_net, _speaker, format ["We hear them, contact %1. Going there now.", [_place] call EOT_fnc_describePlace], createHashMapFromArray [
-		["duration", 4],
 		["position", _place],
 		["support", _support],
 		["onSent", {
@@ -416,6 +405,7 @@ EOT_fnc_findPatrolStop = {
 // A fight or fresh news where it was sent, or somebody in the car sees the enemy
 EOT_fnc_isPatrolNeeded = {
 	params ["_support"];
+	if (_support getOrDefault ["stoodDown", false]) exitWith {false};
 	private _vehicle = _support get "vehicle";
 	(time - (_support get "targetAt")) < EOT_patrolFreshTime
 	|| {[(_support get "headquarters") get "sides", _support get "target"] call EOT_fnc_areFriendsFighting}

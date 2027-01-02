@@ -28,6 +28,10 @@ private _hasSensors = unitIsUAV _aircraft;
 
 		if (random 1 < _chance) then {
 			_group reveal [vehicle _player, 4];
+			// Escape Duo: an aircrew's own observation still has to get through on the radio.
+			if (EOT_isActive && {!isNull objectParent _player} && {!unitIsUAV _aircraft}) then {
+				[leader _group, _player, "spotted from the air"] call EOT_fnc_reportVehicle;
+			};
 		};
 	};
 } forEach ((call A3E_fnc_GetPlayers) select {!captive _x});

@@ -111,10 +111,10 @@ EOT_fnc_isOutOfView = {
 
 // A road ahead of the last report, far enough from everybody, or []
 EOT_fnc_findRoadAhead = {
-	params ["_position", "_heading"];
+	params ["_position", "_heading", ["_extra", 0]];
 	private _found = [];
 	{
-		private _road = [_position getPos [_x, _heading], 350] call EOT_fnc_findRoad;
+		private _road = [_position getPos [_x + _extra, _heading], 350] call EOT_fnc_findRoad;
 		if (_road isNotEqualTo [] && {[_road # 0, 450] call EOT_fnc_isOutOfView}) exitWith {
 			_found = _road;
 		};
@@ -182,15 +182,21 @@ EOT_fnc_burstTyres = {
 };
 
 // --- Cars that try to stop it ---
+EOT_fnc_ramPoint = {
+	params ["_observed", "_velocity", "_distance"];
+	_observed vectorAdd (_velocity vectorMultiply ((_distance / 30) min 2))
+};
+
 EOT_fnc_sendRammer = {
-	params ["_position", "_side", "_headquarters"];
-	private _types = [_headquarters, a3e_arr_Escape_ReinforcementTruck_vehicleClasses_Ind + a3e_arr_Escape_MotorizedSearchGroup_vehicleClasses] call DUO_fnc_ownVehicleTypes;
-	_types = _types select {
-		_x isKindOf ["Car", configFile >> "CfgVehicles"] && {!([_x] call EOT_fnc_isArmedType)}
+	params ["_position", "_side", "_headquarters", "_vehicleKey", "_heading"];
+	private _types = [_headquarters] call EOT_fnc_patrolTypes;
+	private _road = [_position, _heading, 550] call EOT_fnc_findRoadAhead;
+	if (_types isEqualTo [] || {_road isEqualTo []}) exitWith {};
+	_road params ["_start", "_direction"];
+	if (cos (_direction - _heading) > 0) then {
+		_direction = _direction + 180;
 	};
-	private _road = call A3E_fnc_FindSpawnRoad;
-	if (_types isEqualTo [] || {isNull _road}) exitWith {};
-	([getPosATL _road, random 360, selectRandom _types, _side] call BIS_fnc_spawnVehicle) params ["_vehicle", "_crew", "_group"];
+	([_start, _direction, selectRandom _types, _side] call BIS_fnc_spawnVehicle) params ["_vehicle", "_crew", "_group"];
 	{
 		[_x] call A3E_fnc_onEnemySoldierSpawn;
 	} forEach _crew;
@@ -204,18 +210,22 @@ EOT_fnc_sendRammer = {
 	private _lastKnown = _position;
 	private _giveUpAt = time + 420;
 	while {alive _driver && {canMove _vehicle} && {time < _giveUpAt} && {time < _lastSeenAt + 180}} do {
-		sleep 2;
-		private _target = [_vehicle, _headquarters get "id"] call EOT_fnc_findFugitive;
+		private _target = [_vehicle, _headquarters get "id", _vehicleKey] call EOT_fnc_findFugitive;
+		private _delay = 2;
 		if (!isNull _target) then {
 			// He follows what he sees, and calls it in now and then
 			_lastSeenAt = time;
-			_lastKnown = getPosATL (vehicle _target);
+			private _ride = vehicle _target;
+			private _distance = _vehicle distance2D _ride;
+			_lastKnown = [getPosATL _ride, velocity _ride, _distance] call EOT_fnc_ramPoint;
+			_delay = [0.9, 0.25] select (_distance < 80);
 			if (time > (_group getVariable ["EOT_nextCall", 0])) then {
 				_group setVariable ["EOT_nextCall", time + 45];
 				[_driver, _target, "still fleeing"] call EOT_fnc_reportVehicle;
 			};
 		};
 		_driver doMove _lastKnown;
+		sleep _delay;
 	};
 	if (isNull _group) exitWith {};
 	_group setBehaviour "AWARE";
@@ -225,11 +235,12 @@ EOT_fnc_sendRammer = {
 
 // A player in a vehicle whom the crew can really see. Who looks harmless is only chased in a wanted vehicle
 EOT_fnc_findFugitive = {
-	params ["_vehicle", "_headquarters"];
+	params ["_vehicle", "_headquarters", "_vehicleKey"];
 	private _players = (call A3E_fnc_GetPlayers) select {
 		private _ride = objectParent _x;
 		!isNull _ride && {driver _ride == _x} && {(_ride distance _vehicle) < 400}
-		&& {!captive _x || {[_headquarters, [_ride] call EOT_fnc_vehicleKey, time] call EOT_fnc_isVehicleWanted}}
+		&& {([_ride] call EOT_fnc_vehicleKey) == _vehicleKey}
+		&& {!captive _x || {[_headquarters, _vehicleKey, time] call EOT_fnc_isVehicleWanted}}
 		&& {[driver _vehicle, _x] call EOT_fnc_hasSightline}
 	};
 	_players param [0, objNull]
@@ -280,10 +291,31 @@ EOT_fnc_sendPatrolBoat = {
 	[[_boat] + _crew, 480] spawn EOT_fnc_cleanUpLater;
 };
 
-// Somebody has seen it with his own eyes, which is what the helicopters of headquarters wait for
+// Only the reported grid and heading guide an approach. Real positions exclude visible spawns.
+EOT_fnc_airResponseBase = {
+	params ["_position", "_heading"];
+	private _start = [];
+	{
+		private _candidate = _position getPos [DUO_aircraftSpawnDistance + 900, _heading + _x];
+		if ([_candidate, DUO_aircraftSpawnDistance] call EOT_fnc_isOutOfView) exitWith {
+			_start = [_candidate # 0, _candidate # 1, 0];
+		};
+	} forEach [25, -25, 60, -60, 90, -90, 180];
+	_start
+};
+
+EOT_fnc_airSearchPoint = {
+	params ["_headquarters"];
+	private _trail = _headquarters getOrDefault ["airTrail", []];
+	if (_trail isEqualTo []) exitWith {[]};
+	_trail params ["_place", "_heading", "_seenAt", "_moving"];
+	if (time - _seenAt > EOT_airTrailTime) exitWith {[]};
+	_place getPos [[0, EOT_airLead] select _moving, _heading]
+};
+
 EOT_fnc_sendHelicopter = {
-	params ["_position", "_headquarters"];
-	[_headquarters, _position, 150, "SIGHT"] call DUO_fnc_reportContact;
+	params ["_position", "_headquarters", "_heading"];
+	if !([_headquarters] call EOT_fnc_canLaunchSearch) exitWith {};
 	private _sighting = [_headquarters] call DUO_fnc_findLatestSighting;
 	if (count _sighting > 0 && {[_headquarters, "SEARCH_HELICOPTER", _sighting] call DUO_fnc_isSupportPossible}) then {
 		[_headquarters, "SEARCH_HELICOPTER"] call DUO_fnc_callSupport;

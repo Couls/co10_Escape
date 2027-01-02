@@ -251,6 +251,12 @@ private _sideLength = {
 ["passenger_is_not_the_driver", (["civilian clothes", [], "armoured car", false, ""] call EOT_fnc_phraseSuspect) == "Escapee is in an armoured car"] call _check;
 ["what_he_carries_is_mentioned", (["civilian clothes", ["a backpack", "a weapon"], "", false, "west"] call EOT_fnc_phraseSuspect) == "Prison escapee wearing civilian clothes, with a backpack and a weapon, moving west"] call _check;
 ["armour_and_helmet_are_mentioned", (["a military uniform", ["body armour", "a helmet", "a weapon"], "", false, ""] call EOT_fnc_phraseSuspect) == "Prison escapee wearing a military uniform, with body armour, a helmet and a weapon"] call _check;
+["no_car_chases_an_air_report", (["AIR", false, 0, 0] call EOT_fnc_needsPursuit)] call _check;
+["no_car_chases_a_boat_report", (["SEA", true, 20, 50] call EOT_fnc_needsPursuit)] call _check;
+["ground_patrol_must_have_a_chance", !(["LAND", true, 5, 1500] call EOT_fnc_needsPursuit)] call _check;
+["outpaced_ground_patrol_calls_interceptors", (["LAND", true, 55, 1250] call EOT_fnc_needsPursuit)] call _check;
+["close_patrol_keeps_the_chase", !(["LAND", true, 55, 150] call EOT_fnc_needsPursuit)] call _check;
+["rammer_aims_ahead_of_a_visible_car", ([[100, 50, 0], [10, 0, 0], 30] call EOT_fnc_ramPoint) isEqualTo [110, 50, 0]] call _check;
 ["patrol_car_comes_first", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, false] call EOT_fnc_supportStep) isEqualTo [["PATROL", 35]]] call _check;
 ["nothing_else_comes_while_it_answers", ([[["PATROL", 35], ["TRUCK", 35]], true, false] call EOT_fnc_supportStep) isEqualTo []] call _check;
 ["silence_brings_the_rest", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, true] call EOT_fnc_supportStep) isEqualTo [["TRUCK", 35], ["GUNSHIP", 95]]] call _check;

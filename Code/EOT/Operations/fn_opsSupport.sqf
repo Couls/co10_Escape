@@ -15,6 +15,48 @@ EOT_fnc_supportStep = {
 	_types select {(_x # 0) == "PATROL"}
 };
 
+// A car cannot follow a boat or an aircraft. A ground pursuit needs a later report showing the gap.
+EOT_fnc_needsPursuit = {
+	params ["_category", "_hasPatrol", "_elapsed", "_gap"];
+	_category in ["AIR", "SEA"] || {_hasPatrol && {_elapsed >= EOT_patrolChanceTime} && {_gap >= EOT_patrolGap}}
+};
+
+EOT_fnc_assessPatrol = {
+	params ["_headquarters", "_alert"];
+	private _category = _alert getOrDefault ["category", "LAND"];
+	private _patrol = _headquarters getOrDefault ["patrol", createHashMap];
+	private _hasPatrol = count _patrol > 0;
+	private _elapsed = time - (_patrol getOrDefault ["sentAt", time]);
+	private _gap = 0;
+	if (_hasPatrol) then {
+		_gap = ((_patrol get "support") get "vehicle") distance2D (_alert get "position");
+	};
+	if !([_category, _hasPatrol, _elapsed, _gap] call EOT_fnc_needsPursuit) exitWith {};
+	_headquarters set ["escalatedUntil", time + EOT_escalationTime];
+	if (_category in ["AIR", "SEA"]) then {
+		_headquarters set ["offRoadUntil", time + EOT_airTrailTime];
+	};
+	if (!_hasPatrol) exitWith {};
+	private _support = _patrol get "support";
+	_headquarters set ["patrol", createHashMap];
+	_support set ["isRoutine", true];
+	_support set ["stoodDown", true];
+	if ((_support get "state") == "INBOUND") then {
+		[_support] call DUO_fnc_sendHome;
+	};
+	_headquarters set ["nextSupport", time + EOT_transmitTime];
+};
+
+EOT_fnc_canLaunchSearch = {
+	params ["_headquarters"];
+	time >= ((_headquarters get "supportAvailableAt") getOrDefault ["SEARCH_HELICOPTER", 0])
+	&& {DUO_support findIf {
+		(_x get "type") in ["SEARCH_HELICOPTER", "INTERCEPT"]
+		&& {!(_x get "isFinished")} && {(_x get "state") != "LEAVING"}
+		&& {((_x get "headquarters") get "id") == (_headquarters get "id")}
+	} < 0}
+};
+
 // --- Choosing ---
 EOT_fnc_limitSupport = {
 	params ["_headquarters", "_types"];
@@ -22,6 +64,9 @@ EOT_fnc_limitSupport = {
 		_types select {(_x # 0) != "PATROL"}
 	};
 	private _isPatrolOut = count (_headquarters getOrDefault ["patrol", createHashMap]) > 0;
+	if (time < (_headquarters getOrDefault ["offRoadUntil", -1])) exitWith {
+		[]
+	};
 	private _isEscalated = time < (_headquarters getOrDefault ["escalatedUntil", -1]) || {([_headquarters] call EOT_fnc_patrolTypes) isEqualTo []};
 	[_types, _isPatrolOut, _isEscalated] call EOT_fnc_supportStep
 };
@@ -77,24 +122,26 @@ EOT_fnc_suspectOf = {
 // The support only sets out when the call is through
 EOT_fnc_announceSupport = {
 	params ["_headquarters", "_type"];
+	if (_type == "SEARCH_HELICOPTER" && {!([_headquarters] call EOT_fnc_canLaunchSearch)}) exitWith {};
 	private _sighting = [_headquarters] call DUO_fnc_findLatestSighting;
 	_headquarters set ["nextSupport", time + 30];
 	if (count _sighting == 0) exitWith {};
 	private _place = [[_sighting get "position"] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace;
 	private _text = format ["%1. Last seen %2. %3", [_headquarters] call EOT_fnc_suspectOf, _place, EOT_supportTexts getOrDefault [_type, "Send support."]];
-	private _call = ["SECTOR", objNull, _text, createHashMapFromArray [
+	["SECTOR", objNull, _text, createHashMapFromArray [
 		["isBase", true],
 		["side", (_headquarters get "sides") # 0],
 		["headquarters", _headquarters],
 		["supportType", _type],
 		["onSent", {
 			params ["_transmission"];
-			[_transmission get "headquarters", _transmission get "supportType", true] call DUO_fnc_callSupport;
+			private _headquarters = _transmission get "headquarters";
+			private _type = _transmission get "supportType";
+			if (_type == "SEARCH_HELICOPTER" && {!([_headquarters] call EOT_fnc_canLaunchSearch)}) exitWith {};
+			if (_type != "SEARCH_HELICOPTER" && {time < (_headquarters getOrDefault ["offRoadUntil", -1])}) exitWith {};
+			[_headquarters, _type, true] call DUO_fnc_callSupport;
 		}]
 	]] call EOT_fnc_transmit;
-	if ((_call get "status") == "DROPPED") then {
-		[_headquarters, _type, true] call DUO_fnc_callSupport;
-	};
 };
 
 // --- The patrol car, as headquarters sees it. What the patrol does is in fn_opsPatrol.sqf ---
@@ -184,6 +231,7 @@ EOT_fnc_updatePatrol = {
 // Somebody from the patrol answers, if he can. Stopping him, or the mast that carries him, makes them silent
 EOT_fnc_answerCall = {
 	params ["_headquarters", "_patrol"];
+	if ((_patrol get "support") getOrDefault ["stoodDown", false]) exitWith {};
 	private _speakers = ([_patrol] call EOT_fnc_ableMembers) select {
 		!([_x] call EOT_fnc_isSpeaking)
 	};
@@ -243,6 +291,7 @@ EOT_fnc_missAnswer = {
 EOT_fnc_losePatrol = {
 	params ["_headquarters", "_patrol", "_reason"];
 	private _support = _patrol get "support";
+	if (_support getOrDefault ["stoodDown", false]) exitWith {};
 	// Whatever is left of it must not take the place of the help
 	_support set ["isRoutine", true];
 	_headquarters set ["patrol", createHashMap];

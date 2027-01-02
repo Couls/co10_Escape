@@ -142,12 +142,22 @@ EOT_fnc_watchVehicle = {
 	if (_hasJustEntered && {_witnesses isNotEqualTo []} && {!([_player] call EOT_fnc_isRidden)}) then {
 		[_witnesses # 0, _player, "stolen"] call EOT_fnc_reportVehicle;
 	};
+	if (_vehicleKey == "" || {_hasJustEntered} || {driver _vehicle != _player} || {[_player] call EOT_fnc_isRidden}) exitWith {};
+	{
+		private _headquarters = [side group _x] call EOT_fnc_headquartersOf;
+		if (!captive _player || {_x distance _vehicle <= EOT_plateDistance && {[_headquarters, _vehicleKey, time] call EOT_fnc_isVehicleWanted}}) exitWith {
+			[_x, _player, "still fleeing"] call EOT_fnc_reportVehicle;
+		};
+	} forEach _witnesses;
 };
 
 EOT_fnc_reportVehicle = {
 	params ["_guard", "_player", "_offence"];
 	private _vehicle = objectParent _player;
-	if (isNull _vehicle) exitWith {};
+	if (isNull _vehicle || {!alive _guard} || {[_guard] call EOT_fnc_isSpeaking}) exitWith {};
+	private _key = format ["EOT_vehicleReport_%1", [side group _guard] call EOT_fnc_headquartersOf];
+	if (time < (_vehicle getVariable [_key, -1])) exitWith {};
+	_vehicle setVariable [_key, time + EOT_vehicleReportPause];
 	private _position = [getPosATL _vehicle] call EOT_fnc_quantizePosition;
 	private _heading = [getDir _vehicle] call EOT_fnc_quantizeHeading;
 	private _distance = _guard distance _vehicle;
@@ -161,6 +171,7 @@ EOT_fnc_reportVehicle = {
 		["offence", _offence],
 		["category", [_vehicle] call EOT_fnc_vehicleCategory],
 		["isArmed", [typeOf _vehicle] call EOT_fnc_isArmedType],
+		["moving", abs speed _vehicle > 35],
 		["suspect", [_player] call EOT_fnc_describeSuspect],
 		["onSent", {
 			params ["_transmission"];
@@ -171,6 +182,7 @@ EOT_fnc_reportVehicle = {
 			private _side = _transmission get "side";
 			[[_side] call EOT_fnc_headquartersOf, _vehicleKey, _transmission get "description", _transmission get "offence", _position, _heading, _lifetime, time] call EOT_fnc_rememberVehicle;
 			private _details = createHashMapFromArray [["vehicleKey", _vehicleKey], ["side", _side], ["category", _transmission get "category"], ["isArmed", _transmission get "isArmed"]];
+			_details set ["moving", _transmission get "moving"];
 			([_side] call DUO_fnc_findHeadquarters) set ["suspect", _transmission get "suspect"];
 			["VEHICLE", _position, _heading, 300, _lifetime, _details] call EOT_fnc_raiseAlert;
 			if ((_transmission get "offence") == "stolen") then {
@@ -188,7 +200,7 @@ EOT_fnc_raiseAlert = {
 	private _headquarters = [_side] call DUO_fnc_findHeadquarters;
 	_details set ["headquarters", _headquarters get "id"];
 	private _alert = [_kind, _position, _heading, _radius, _lifetime, time, _details] call EOT_fnc_addAlert;
-	private _source = ["BODY", "SIGHT"] select (_kind in ["SIGHTING", "RUNNER"]);
+	private _source = ["BODY", "SIGHT"] select (_kind in ["SIGHTING", "RUNNER", "VEHICLE"]);
 	if (_kind != "BREAKOUT") then {
 		[_headquarters, _position, _radius min 150, _source] call DUO_fnc_reportContact;
 	};
@@ -196,6 +208,10 @@ EOT_fnc_raiseAlert = {
 		[_alert] call EOT_fnc_sendSearch;
 	};
 	if (_kind == "VEHICLE") then {
+		[_headquarters, _alert] call EOT_fnc_assessPatrol;
+		if ((_alert getOrDefault ["category", ""]) == "AIR") then {
+			_headquarters set ["airTrail", [_position, _heading, time, _alert getOrDefault ["moving", false]]];
+		};
 		[_alert, _headquarters] call EOT_fnc_considerPursuit;
 	};
 	[_position, _headquarters] call EOT_fnc_alarmAirfield;
@@ -242,7 +258,7 @@ EOT_fnc_rememberSighting = {
 	["SIGHTING", _position, _heading, _error, EOT_lookLifetime call EOT_fnc_randomBetween, time, _details] call EOT_fnc_addAlert;
 	(DUO_headquarters # (_details get "headquarters")) set ["suspect", _sighting get "suspect"];
 	private _vehicle = _sighting get "vehicle";
-	if (!isNull _vehicle && {objectParent _player == _vehicle}) then {
+	if (!isNull _vehicle && {objectParent _player == _vehicle} && {[_reporter, _player] call EOT_fnc_hasSightline}) then {
 		[_reporter, _player, "seen with the prisoners"] call EOT_fnc_reportVehicle;
 	};
 };
