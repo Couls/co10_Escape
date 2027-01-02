@@ -64,9 +64,14 @@ EOT_fnc_changeGuard = {
 		sleep 1;
 		!alive _newGuard || {!alive _oldGuard} || {(_newGuard distance _oldGuard) < 5} || {time > _giveUpAt}
 	};
-	if (!alive _newGuard || {!alive _oldGuard}) exitWith {};
+	if (!alive _newGuard || {!alive _oldGuard} || {(_newGuard distance _oldGuard) >= 5} || {behaviour _oldGuard == "COMBAT"}) exitWith {
+		if (alive _newGuard) then {
+			[[_newGuard], 60] spawn EOT_fnc_cleanUpLater;
+		};
+	};
 
 	// For a moment both of them look into the log and not at the prisoners
+	_jail set ["handingOver", true];
 	{
 		_x params ["_guard", "_other"];
 		[_guard, _other] remoteExec ["doWatch", _guard];
@@ -74,6 +79,8 @@ EOT_fnc_changeGuard = {
 	private _log = [_jail] call EOT_fnc_logOf;
 	["LOCAL", _newGuard, format ["Taking over at the jailhouse %1. %2 prisoners and %3 envelopes in the log.", [[_jail get "position"] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace, count (_log get "prisoners"), _log get "envelopes"]] call EOT_fnc_transmit;
 	sleep EOT_handoverTime;
+	_jail set ["handingOver", false];
+	if (!alive _newGuard || {!alive _oldGuard} || {behaviour _oldGuard == "COMBAT"} || {behaviour _newGuard == "COMBAT"}) exitWith {};
 	if ([_log get "envelopes", count (_jail get "evidence")] call EOT_fnc_isLogWrong) then {
 		_log set ["envelopes", count (_jail get "evidence")];
 		["LOCAL", _newGuard, "There is an envelope missing in the locker. Who had the last shift?", createHashMapFromArray [

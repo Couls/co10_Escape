@@ -771,6 +771,37 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	_truck addItemCargoGlobal ["FirstAidKit", 3];
 	[_truck, _box] call EOT_fnc_moveCargo;
 	["contacts_custody", "gear_moves_from_truck_to_locker", (getItemCargo _box) isEqualTo [["FirstAidKit"], [3]] && {(getItemCargo _truck) isEqualTo [[], []]}] call _assert;
+	_truck addItemCargoGlobal ["ToolKit", 1];
+	private _wreck = createHashMapFromArray [["manifest", _truck], ["envelopes", []], ["jail", _jail]];
+	private _salvage = [_wreck, _truck, _truck getPos [6, 90]] call EOT_fnc_salvageManifest;
+	private _twice = [_wreck, _truck, _truck getPos [6, 90]] call EOT_fnc_salvageManifest;
+	[_wreck] call EOT_fnc_unloadManifest;
+	["contacts_custody", "wreck_can_only_be_salvaged_once", !isNull _salvage && {isNull _twice} && {(itemCargo _salvage) isEqualTo ["ToolKit"]} && {itemCargo _truck isEqualTo []} && {count itemCargo _box == 3}] call _assert;
+	[_salvage] call EOT_fnc_removeService;
+	deleteVehicle _salvage;
+	private _route = _jail get "position";
+	private _routeKey = [_route, A3E_VAR_Side_Ind] call EOT_fnc_adaptationKey;
+	private _driver = [_truck getPos [6, 180]] call _spawnGuard;
+	_driver moveInDriver _truck;
+	private _districts = EOT_memory get "districtAdaptation";
+	private _previous = _districts getOrDefault [_routeKey, createHashMap];
+	_districts set [_routeKey, call EOT_fnc_createAdaptation];
+	private _routes = EOT_memory getOrDefault ["ambushedRoutes", createHashMap, true];
+	_routes set [_routeKey, time + 120];
+	private _before = [_truck, _driver, _route] call EOT_fnc_armTransport;
+	[_districts get _routeKey, "jailhouse", time] call EOT_fnc_raiseCategory;
+	private _escorts = [_truck, _driver, _route] call EOT_fnc_armTransport;
+	["contacts_custody", "reported_ambush_adds_two_armed_escorts", _before isEqualTo [] && {count _escorts == 2} && {_escorts findIf {!alive driver _x || {!([typeOf _x] call EOT_fnc_isArmedType)}} < 0}, _escorts apply {typeOf _x}] call _assert;
+	{
+		deleteVehicleCrew _x;
+		deleteVehicle _x;
+	} forEach (_before + _escorts);
+	deleteVehicle _driver;
+	_routes deleteAt _routeKey;
+	_districts deleteAt _routeKey;
+	if (count _previous > 0) then {
+		_districts set [_routeKey, _previous];
+	};
 	[_truck] call EOT_fnc_burstTyres;
 	sleep 1;
 	["contacts_custody", "wire_bursts_tyres_of_this_version", ((getAllHitPointsDamage _truck) # 0) findIf {"wheel" in toLowerANSI _x && {(_truck getHitPointDamage _x) >= 1}} >= 0, typeOf _truck] call _assert;
@@ -836,7 +867,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 
 	// A moving aircraft outruns a road patrol. This earns escalation through a real alert,
 	// without setting a support flag or bypassing the radio queue.
-	private _beforeFlight = DUO_support apply {_x get "vehicle"};
+	private _beforeFlight = (DUO_support select {!(_x get "isRoutine")}) apply {_x get "vehicle"};
 	private _reportVehicle = {
 		params ["_plate", "_category", "_grid", "_armed"];
 		private _details = createHashMapFromArray [
@@ -922,11 +953,11 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 			private _newWire = (nearestObjects [_wirePoint, ["Land_Razorwire_F"], 10]) - _beforeWire;
 			_newWire findIf {alive _x && {isOnRoad (getPosATL _x)}} >= 0 && {[_reportedAt, "Put wire across the road"] call _orderWasHeard}
 		}, 35] call _waitFor;
-		private _beforeCars = vehicles;
+		private _beforeCars = vehicles select {(_x getVariable ["EOT_chasing", ""]) == "PROBE-LAND"};
 		_reportedAt = time;
 		["PROBE-LAND", "LAND", _roadGrid, true] call _reportVehicle;
 		_pursuing = [{
-			private _newCars = (_rammerPoint nearEntities ["Car", 400]) - _beforeCars;
+			private _newCars = (vehicles - _beforeCars) select {(_x getVariable ["EOT_chasing", ""]) == "PROBE-LAND"};
 			_newCars findIf {
 				private _driver = driver _x;
 				alive _driver && {local _driver} && {side group _driver in (_command get "sides")}

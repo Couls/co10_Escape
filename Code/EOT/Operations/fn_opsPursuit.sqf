@@ -200,13 +200,20 @@ EOT_fnc_sendInterceptor = {
 			[_x] call DUO_fnc_sendHome;
 		};
 	} forEach DUO_support;
-	private _base = [_position, _heading] call EOT_fnc_airResponseBase;
-	([selectRandom _types, _headquarters get "sides", _base] call DUO_fnc_createAircraft) params ["_jet", "_group"];
+	private _destination = _position getPos [EOT_interceptLead, _heading];
+	private _flight = [_headquarters, "INTERCEPT", _destination] call EOT_fnc_divertFlight;
+	if (count _flight == 0) then {
+		private _base = [_position, _heading] call EOT_fnc_airResponseBase;
+		([selectRandom _types, _headquarters get "sides", _base] call DUO_fnc_createAircraft) params ["_jet", "_group"];
+		_flight = ["INTERCEPT", _jet, _group, EOT_fnc_updateInterceptor] call DUO_fnc_addSupport;
+	};
+	private _jet = _flight get "vehicle";
+	private _group = _flight get "group";
+	_flight set ["update", EOT_fnc_updateInterceptor];
+	_flight set ["searchUntil", time + DUO_sightingLifetime];
 	_group setVariable ["DUO_exempt", true];
 	_jet flyInHeight EOT_interceptHeight;
-	private _destination = _position getPos [EOT_interceptLead, _heading];
 	[_group, _destination, "SAD", "AWARE"] call DUO_fnc_giveOrder;
-	["INTERCEPT", _jet, _group, EOT_fnc_updateInterceptor, [["searchUntil", time + DUO_sightingLifetime]]] call DUO_fnc_addSupport;
 	true
 };
 
@@ -330,6 +337,13 @@ EOT_fnc_ramPoint = {
 
 EOT_fnc_sendRammer = {
 	params ["_position", "_side", "_headquarters", "_vehicleKey", "_heading"];
+	private _traffic = [_headquarters, "RAMMER", _position] call EOT_fnc_takeTraffic;
+	if (!isNull _traffic) exitWith {
+		_traffic setBehaviour "CARELESS";
+		_traffic setSpeedMode "FULL";
+		[_traffic getVariable "A3E_groupVehicle", _traffic, _position, _headquarters, _vehicleKey] spawn EOT_fnc_driveRammer;
+		true
+	};
 	private _types = [_headquarters] call EOT_fnc_patrolTypes;
 	private _road = [_position, _heading, 550] call EOT_fnc_findRoadAhead;
 	if (_types isEqualTo [] || {_road isEqualTo []}) exitWith {false};
@@ -352,6 +366,7 @@ EOT_fnc_sendRammer = {
 
 EOT_fnc_driveRammer = {
 	params ["_vehicle", "_group", "_position", "_headquarters", "_vehicleKey"];
+	_vehicle setVariable ["EOT_chasing", _vehicleKey];
 	private _driver = driver _vehicle;
 	private _lastSeenAt = time;
 	private _lastKnown = _position;
@@ -374,8 +389,10 @@ EOT_fnc_driveRammer = {
 		_driver doMove _lastKnown;
 		sleep _delay;
 	};
+	_vehicle setVariable ["EOT_chasing", nil];
 	if (isNull _group) exitWith {};
 	_group setBehaviour "AWARE";
+	if ([_group, _vehicle] call EOT_fnc_resumeTraffic) exitWith {};
 	_group setVariable ["DUO_exempt", false];
 	[[_vehicle] + units _group, 120] spawn EOT_fnc_cleanUpLater;
 };

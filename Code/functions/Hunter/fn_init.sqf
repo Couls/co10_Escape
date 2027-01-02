@@ -9,6 +9,10 @@ DUO_bodies = [];
 DUO_battles = [];
 DUO_support = [];
 DUO_nextFlyover = time + DUO_flyoverInterval * (0.3 + random 1);
+// Escape Duo: keep a separate passing aircraft available alongside the airfield patrol.
+if (EOT_isActive) then {
+	DUO_nextFlyover = time + (EOT_airDuty call EOT_fnc_randomBetween);
+};
 DUO_nextCivilianCar = time + DUO_civilianCarInterval * (0.3 + random 1);
 DUO_enemySides = [A3E_VAR_Side_Opfor, A3E_VAR_Side_Ind];
 DUO_isWarTorn = A3E_Param_War_Torn == 1;

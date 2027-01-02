@@ -421,6 +421,7 @@ class CfgFunctions
 			class opsContacts {};
 			class opsPursuit {};
 			class opsSupport {};
+			class opsTraffic {};
 			class opsPatrol {};
 			class opsDistrict {};
 		};

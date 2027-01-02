@@ -77,6 +77,7 @@ EOT_fnc_arrest = {
 	_custody set ["jail", _jail];
 	_custody set ["phase", "ESCORT"];
 	_custody set ["reason", _reason];
+	_custody set ["arrestingSide", side group _guard];
 	_custody set ["look", [_player] call EOT_fnc_readLook];
 	_state set ["isSurrendering", false];
 	_state set ["isSlipping", false];
@@ -273,42 +274,103 @@ EOT_fnc_ridePrisoner = {
 	_road params ["_roadPosition", "_roadDirection"];
 	[_player, _guard, "Control, send a car for a prisoner."] call EOT_fnc_sayToPlayer;
 	sleep 5;
-	private _vehicle = createVehicle [selectRandom a3e_arr_Escape_ReinforcementTruck_vehicleClasses_Ind, _roadPosition, [], 0, "NONE"];
+	if (!alive _guard || {!([_player, _custody] call EOT_fnc_isStillEscorted)}) exitWith {
+		"STOPPED"
+	};
+	private _side = side group _guard;
+	private _trucks = [a3e_arr_Escape_ReinforcementTruck_vehicleClasses, a3e_arr_Escape_ReinforcementTruck_vehicleClasses_Ind] select (_side == A3E_VAR_Side_Ind);
+	private _vehicle = createVehicle [selectRandom _trucks, _roadPosition, [], 0, "NONE"];
+	if (cos (_roadDirection - (_roadPosition getDir _jailPosition)) < 0) then {
+		_roadDirection = _roadDirection + 180;
+	};
 	_vehicle setDir _roadDirection;
 	[_custody, _vehicle] call EOT_fnc_loadManifest;
-	private _group = createGroup [side group _guard, true];
+	private _group = createGroup [_side, true];
 	_group setVariable ["DUO_exempt", true];
-	private _driver = _group createUnit [selectRandom a3e_arr_Escape_InfantryTypes_Ind, _roadPosition, [], 5, "NONE"];
+	private _driver = _group createUnit [selectRandom ([_side] call DUO_fnc_soldierTypes), _roadPosition, [], 5, "NONE"];
 	[_driver] call DUO_fnc_setSoldierSkill;
 	_driver moveInDriver _vehicle;
+	private _cars = [_vehicle, _driver, _jailPosition] call EOT_fnc_armTransport;
+	// Stop a fatal hull hit at wreck damage while the captive and cargo are still inside.
+	private _protection = _vehicle addEventHandler ["HandleDamage", {
+		params ["_truck", "_selection", "_damage", "_source"];
+		if (!isNull _source && {_source != _truck} && {_damage > 0}) then {
+			_truck setVariable ["EOT_attacked", true];
+		};
+		if (_selection == "" && {_damage >= EOT_transportWreck}) exitWith {
+			_truck setVariable ["EOT_wrecked", true];
+			EOT_transportWreck
+		};
+	}];
 	[_vehicle, true] call EOT_fnc_lockControls;
 	[_player, _vehicle] remoteExec ["moveInCargo", _player];
 	[_guard, _vehicle] remoteExec ["moveInCargo", _guard];
 	sleep 1;
-	_group setBehaviour "CARELESS";
+	_group setBehaviour (["CARELESS", "AWARE"] select (_cars isNotEqualTo []));
 	private _place = [[_jailPosition] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace;
 	["LOCAL", _guard, format ["We have a prisoner on board. Driving to the jailhouse %1.", _place]] call EOT_fnc_transmit;
 
 	private _outcome = [_player, _custody, _vehicle, _driver, _jailPosition] call EOT_fnc_watchRide;
+	if (_outcome == "SKIPPED") then {
+		[_player, "EOT_fnc_playCut", ["Some time later, at the jailhouse"]] call EOT_fnc_sendToPlayer;
+		sleep 2;
+		if (!canMove _vehicle || {!alive _driver} || {!alive _guard} || {_vehicle getVariable ["EOT_wrecked", false]} || {!([_player, _custody] call EOT_fnc_isStillEscorted)}) then {
+			_outcome = "STOPPED";
+		};
+	};
 	if (_outcome != "SKIPPED") exitWith {
 		// Whoever stopped it may take it
 		[_vehicle, false] call EOT_fnc_lockControls;
 		if (_outcome == "STOPPED") then {
-			[_guard, getPosATL _vehicle, _jailPosition] spawn EOT_fnc_reportLostTransport;
+			private _position = getPosATL _vehicle;
+			private _wrecked = _vehicle getVariable ["EOT_wrecked", false] || {damage _vehicle >= EOT_transportWreck};
+			private _survivors = ([_guard, _driver] + units _group) select {
+				alive _x && {lifeState _x != "INCAPACITATED"} && {(_x distance _vehicle) < 100}
+			};
+			private _caller = _survivors param [0, objNull];
+			private _alarm = [!isNull _caller, _wrecked || {_vehicle getVariable ["EOT_attacked", false]}, !alive _driver, !alive _guard] call EOT_fnc_transportAlarm;
+			[_custody, _vehicle, _vehicle getPos [5, _roadDirection + 90]] call EOT_fnc_salvageManifest;
+			[_caller, _position, _jailPosition, _roadPosition, _side, _alarm] spawn EOT_fnc_reportLostTransport;
+			if (_wrecked) then {
+				_vehicle setFuel 0;
+				if (!ACE_MedicalServer && {alive _player} && {_player in _vehicle} && {!([_player] call EOT_fnc_isDown)} && {damage _player < EOT_transportInjury}) then {
+					_player setDamage EOT_transportInjury;
+				};
+			};
 		};
-		[_player] remoteExec ["moveOut", _player];
-		[_guard] remoteExec ["moveOut", _guard];
+		if (_player in _vehicle) then {
+			[_player] remoteExec ["moveOut", _player];
+		};
+		if (_guard in _vehicle) then {
+			[_guard] remoteExec ["moveOut", _guard];
+		};
+		[_vehicle, _protection, _player] spawn {
+			params ["_truck", "_handler", "_prisoner"];
+			private _until = time + 4;
+			waitUntil {
+				sleep 0.2;
+				!(_prisoner in _truck) || {time >= _until}
+			};
+			_truck removeEventHandler ["HandleDamage", _handler];
+		};
 		_group setBehaviour "AWARE";
 		_group setVariable ["DUO_exempt", false];
+		if (_cars isNotEqualTo []) then {
+			[_cars + units _group, 600] spawn EOT_fnc_cleanUpLater;
+		};
 		_outcome
 	};
-	[_player, "EOT_fnc_playCut", ["Some time later, at the jailhouse"]] call EOT_fnc_sendToPlayer;
-	sleep 2;
 	[_player] remoteExec ["moveOut", _player];
-	moveOut _guard;
+	[_guard] remoteExec ["moveOut", _guard];
 	sleep 0.5;
 	// Before the vehicle goes, or the things would go with it
 	[_custody] call EOT_fnc_unloadManifest;
+	{
+		if ((crew _x) findIf {isPlayer _x} < 0) then {
+			deleteVehicleCrew _x;
+			deleteVehicle _x;
+		};
+	} forEach _cars;
 	deleteVehicle _driver;
 	deleteVehicle _vehicle;
 	private _cell = (_custody get "jail") get "cell";
@@ -323,7 +385,7 @@ EOT_fnc_watchRide = {
 	params ["_player", "_custody", "_vehicle", "_driver", "_jailPosition"];
 	private _road = [_jailPosition, 250] call EOT_fnc_findRoad;
 	private _destination = _road param [0, _jailPosition];
-	_driver doMove _destination;
+	(group _driver) move _destination;
 	private _startedAt = time;
 	private _orderedAt = time;
 	private _movedAt = time;
@@ -335,12 +397,14 @@ EOT_fnc_watchRide = {
 		};
 		// He does not always start again by himself after somebody stood in his way
 		if (time > (_movedAt max _orderedAt) + 10) then {
-			_driver doMove _destination;
+			(group _driver) move _destination;
 			_orderedAt = time;
 		};
 		// The prisoner's own machine puts him into the vehicle, which takes a moment
 		private _isPrisonerGone = !(_player in _vehicle) && {time > _startedAt + 5};
-		private _isStopped = !alive _driver || {!canMove _vehicle} || {_isPrisonerGone} || {time > _movedAt + EOT_breakdownTime};
+		private _isStopped = !alive _driver || {lifeState _driver == "INCAPACITATED"} || {!alive (_custody get "guard")}
+			|| {!canMove _vehicle} || {_vehicle getVariable ["EOT_wrecked", false]} || {_isPrisonerGone}
+			|| {time > _movedAt + EOT_breakdownTime} || {time > _startedAt + DUO_longestDrive};
 		private _isThere = (_vehicle distance2D _jailPosition) < EOT_arrivalDistance || {(_vehicle distance2D _destination) < 20};
 		_outcome = switch (true) do {
 			case (_isStopped || {!([_player, _custody] call EOT_fnc_isStillEscorted)}): {"STOPPED"};
