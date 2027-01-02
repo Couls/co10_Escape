@@ -235,6 +235,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       it turns green. A click on the place in the diary moves the map.
 - [ ] Drive up to a roadblock and a depot: each is marked once you see it, and not before. Any player can find it.
 - [ ] Take a job and finish it, and miss a boat: their marks go away.
+- [ ] Earn trust with a cell. Gifts alone leave the handover locked. Finish a favour or rescue the contact, then ask for an allied pickup, choose the zone and signal with smoke. Only the players aboard leave.
+- [ ] Get caught with an introduction. Interrupt the guard's report and check that nothing changes. Let it finish and check serials, vehicle searches and patrols by the local port. Only a current codebook or radio warrants a channel change.
+- [ ] Let the army report a stolen aircraft twice. Listen for the jet order, watch for the intercept ahead of the reported heading and break sight. Destroying the jet buys thirty minutes without another one.
 
 **Ways out**
 - [ ] The aircraft at the main airfield stands free and can take off. Boats float.

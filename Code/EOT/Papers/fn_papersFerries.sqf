@@ -508,7 +508,8 @@ EOT_fnc_inspectPassenger = {
 	params ["_player", "_port"];
 	private _inspector = _port get "inspector";
 	private _position = getPosATL _player;
-	private _isAlert = [_position, "covertCiv"] call EOT_fnc_isPostAlert;
+	private _isAlert = [_position, "covertCiv"] call EOT_fnc_isPostAlert
+		|| {(["contactHeat", _position] call EOT_fnc_adaptationLevel) > 0};
 	private _isSearching = [_position, "loudCiv"] call EOT_fnc_isPostAlert;
 	private _isKnown = [_inspector, _player] call EOT_fnc_isFaceKnown || {!([_player] call EOT_fnc_isDisguised)};
 	// On alert he also searches people

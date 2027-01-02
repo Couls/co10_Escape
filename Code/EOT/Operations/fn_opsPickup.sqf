@@ -92,6 +92,14 @@ EOT_fnc_requestPickup = {
 		[_mast] call EOT_fnc_refreshTerminal;
 	};
 
+	[_position] call EOT_fnc_offerPickup;
+};
+
+// The resistance arranges the call in person. Both routes share one team pickup and its cooldown.
+EOT_fnc_offerPickup = {
+	params ["_position"];
+	private _pickup = EOT_ops get "pickup";
+	if ((_pickup get "state") != "IDLE" || {time < (_pickup get "cooldownUntil")}) exitWith {};
 	private _offer = [_position, _pickup get "zone"] call EOT_fnc_chooseZones;
 	_pickup set ["state", "OFFERED"];
 	_pickup set ["offer", _offer];

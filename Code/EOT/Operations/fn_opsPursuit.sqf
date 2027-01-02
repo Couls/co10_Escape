@@ -9,10 +9,13 @@ EOT_fnc_createPursuit = {
 
 // --- Rule without side effects ---
 EOT_fnc_choosePursuit = {
-	params ["_category", "_isArmed", "_reportCount"];
+	params ["_category", "_isArmed", "_reportCount", ["_isEscalated", true]];
+	if (!_isEscalated) exitWith {
+		[]
+	};
 	switch (_category) do {
 		case "SEA": {["BOAT"]};
-		case "AIR": {["AIRCRAFT"]};
+		case "AIR": {[["AIRCRAFT"], ["INTERCEPT"]] select (_reportCount >= 2)};
 		default {
 			private _kinds = [];
 			if (_reportCount >= 2) then {
@@ -29,9 +32,18 @@ EOT_fnc_choosePursuit = {
 	}
 };
 
+EOT_fnc_pursuitCapacity = {
+	params ["_ceiling", "_supportLimit"];
+	_ceiling min _supportLimit
+};
+
 // --- Vehicles of whatever mod, by what they can do ---
 EOT_fnc_isArmedType = {
 	params ["_className"];
+	private _vehicles = configFile >> "CfgVehicles";
+	if (_className isKindOf ["Tank", _vehicles] || {_className isKindOf ["Wheeled_APC_F", _vehicles]}) exitWith {
+		true
+	};
 	private _hasWeapons = {
 		params ["_config"];
 		private _weapons = (getArray (_config >> "weapons")) select {
@@ -70,36 +82,131 @@ EOT_fnc_launcherTypes = {
 EOT_fnc_considerPursuit = {
 	params ["_alert", "_headquarters"];
 	private _vehicleKey = _alert get "vehicleKey";
+	private _reportKey = format ["%1/%2", _headquarters get "id", _vehicleKey];
 	private _reports = EOT_pursuit get "reports";
-	private _count = (_reports getOrDefault [_vehicleKey, 0]) + 1;
-	_reports set [_vehicleKey, _count];
+	private _previous = _reports getOrDefault [_reportKey, createHashMap];
+	private _count = 1;
+	if (time < (_previous getOrDefault ["expiresAt", -1])) then {
+		_count = (_previous get "count") + 1;
+	};
+	_reports set [_reportKey, createHashMapFromArray [["count", _count], ["expiresAt", _alert get "expiresAt"]]];
+	[_reports, EOT_maxVehicles, "expiresAt"] call EOT_fnc_limitMap;
 	private _position = _alert get "position";
+	private _escalated = time < (_headquarters getOrDefault ["escalatedUntil", -1]);
+	private _kinds = [_alert getOrDefault ["category", "LAND"], _alert getOrDefault ["isArmed", false], _count, _escalated] call EOT_fnc_choosePursuit;
+	if ("INTERCEPT" in _kinds && {([_headquarters] call EOT_fnc_interceptorTypes) isEqualTo []}) then {
+		_kinds = ["AIRCRAFT"];
+	};
 	private _quarter = format ["%1_%2", floor (2 * (_position # 0) / worldSize), floor (2 * (_position # 1) / worldSize)];
 	{
 		private _kind = _x;
 		(EOT_pursuitLimits get _kind) params ["_capacity", "_cooldown"];
 		private _tokens = EOT_pursuit get "tokens";
-		private _key = _kind + _quarter;
+		private _key = [_kind, _kind + _quarter] select (_kind in ["SPIKES", "LAUNCHERS"]);
+		_capacity = [_capacity, DUO_maxSupport] call EOT_fnc_pursuitCapacity;
+		if (_kind == "INTERCEPT" && {!([_headquarters] call EOT_fnc_canIntercept)}) then {
+			_capacity = 0;
+		};
 		([_tokens getOrDefault [_key, []], time, _cooldown, _capacity] call EOT_fnc_takeToken) params ["_isGranted", "_busyUntil"];
 		_tokens set [_key, _busyUntil];
 		if (_isGranted) then {
-			[_kind, _position, _alert get "heading", _headquarters] spawn EOT_fnc_sendPursuit;
+			if (_kind == "AIRCRAFT") then {
+				[_kind, _position, _alert get "heading", _headquarters, _vehicleKey] spawn EOT_fnc_sendPursuit;
+			} else {
+				[_kind, _alert, _headquarters] call EOT_fnc_announcePursuit;
+			};
 		};
-	} forEach ([_alert getOrDefault ["category", "LAND"], _alert getOrDefault ["isArmed", false], _count] call EOT_fnc_choosePursuit);
+	} forEach _kinds;
+};
+
+EOT_fnc_announcePursuit = {
+	params ["_kind", "_alert", "_headquarters"];
+	private _order = switch (_kind) do {
+		case "SPIKES": {"Put wire across the road"};
+		case "RAMMER": {"Send a pursuit car"};
+		case "LAUNCHERS": {"Send an anti-tank team"};
+		case "BOAT": {"Send a patrol boat"};
+		case "INTERCEPT": {"Scramble an intercept jet"};
+	};
+	private _text = format ["%1. %2. Last heading %3.", [_headquarters] call EOT_fnc_suspectOf, _order, [_alert get "heading"] call EOT_fnc_compassName];
+	["SECTOR", objNull, _text, createHashMapFromArray [
+		["isBase", true],
+		["side", (_headquarters get "sides") # 0],
+		["order", [_kind, _alert get "position", _alert get "heading", _headquarters, _alert get "vehicleKey"]],
+		["deadline", (_alert get "createdAt") + DUO_sightingLifetime],
+		["onSent", {
+			params ["_transmission"];
+			if (time < (_transmission get "deadline")) then {
+				(_transmission get "order") spawn EOT_fnc_sendPursuit;
+			};
+		}]
+	]] call EOT_fnc_transmit;
+};
+
+EOT_fnc_interceptorTypes = {
+	params ["_headquarters"];
+	([_headquarters, a3e_arr_CASplane] call DUO_fnc_ownVehicleTypes) select {
+		_x isKindOf ["Plane", configFile >> "CfgVehicles"]
+	}
+};
+
+EOT_fnc_canIntercept = {
+	params ["_headquarters"];
+	private _occupied = DUO_support select {
+		!(_x get "isFinished") && {!(_x get "isRoutine")} && {(_x get "state") != "LEAVING"}
+		&& {!((_x get "type") in ["SEARCH_HELICOPTER", "PATROL"] && {((_x get "headquarters") get "id") == (_headquarters get "id")})}
+	};
+	time >= ((_headquarters get "supportAvailableAt") getOrDefault ["INTERCEPT", 0])
+	&& {count _occupied < DUO_maxSupport}
+	&& {DUO_support findIf {(_x get "type") == "INTERCEPT" && {!(_x get "isFinished")}} < 0}
+};
+
+// Make one pass ahead of the reported heading. The pilot has to find the aircraft himself.
+EOT_fnc_sendInterceptor = {
+	params ["_position", "_heading", "_headquarters"];
+	if !([_headquarters] call EOT_fnc_canIntercept) exitWith {};
+	private _types = [_headquarters] call EOT_fnc_interceptorTypes;
+	if (_types isEqualTo []) exitWith {};
+	{
+		if ((_x get "type") == "SEARCH_HELICOPTER" && {((_x get "headquarters") get "id") == (_headquarters get "id")} && {(_x get "state") != "LEAVING"}) then {
+			[_x] call DUO_fnc_sendHome;
+		};
+	} forEach DUO_support;
+	private _base = [_position, _heading] call EOT_fnc_airResponseBase;
+	([selectRandom _types, _headquarters get "sides", _base] call DUO_fnc_createAircraft) params ["_jet", "_group"];
+	_group setVariable ["DUO_exempt", true];
+	_jet flyInHeight EOT_interceptHeight;
+	private _destination = _position getPos [EOT_interceptLead, _heading];
+	[_group, _destination, "SAD", "AWARE"] call DUO_fnc_giveOrder;
+	["INTERCEPT", _jet, _group, EOT_fnc_updateInterceptor, [["searchUntil", time + DUO_sightingLifetime]]] call DUO_fnc_addSupport;
+};
+
+EOT_fnc_updateInterceptor = {
+	params ["_support"];
+	if ([_support get "vehicle"] call DUO_fnc_isAircraftLost) exitWith {
+		[_support] call DUO_fnc_writeOff;
+	};
+	if ((_support get "state") == "LEAVING") exitWith {
+		[_support] call DUO_fnc_removeWhenFar;
+	};
+	if (time > (_support get "searchUntil")) then {
+		[_support] call DUO_fnc_sendHome;
+	};
 };
 
 EOT_fnc_sendPursuit = {
-	params ["_kind", "_position", "_heading", "_headquarters"];
+	params ["_kind", "_position", "_heading", "_headquarters", "_vehicleKey"];
 	private _side = (_headquarters get "sides") # 0;
 	if (A3E_VAR_Side_Ind in (_headquarters get "sides")) then {
 		_side = A3E_VAR_Side_Ind;
 	};
 	switch (_kind) do {
 		case "SPIKES": {[_position, _heading, _side] call EOT_fnc_closeRoad};
-		case "RAMMER": {[_position, _side, _headquarters] call EOT_fnc_sendRammer};
+		case "RAMMER": {[_position, _side, _headquarters, _vehicleKey, _heading] call EOT_fnc_sendRammer};
 		case "LAUNCHERS": {[_position, _heading, _side] call EOT_fnc_sendLaunchers};
 		case "BOAT": {[_position, _heading, _side, _headquarters] call EOT_fnc_sendPatrolBoat};
-		case "AIRCRAFT": {[_position, _headquarters] call EOT_fnc_sendHelicopter};
+		case "AIRCRAFT": {[_position, _headquarters, _heading] call EOT_fnc_sendHelicopter};
+		case "INTERCEPT": {[_position, _heading, _headquarters] call EOT_fnc_sendInterceptor};
 	};
 };
 

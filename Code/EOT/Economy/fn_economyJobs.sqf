@@ -294,7 +294,9 @@ EOT_fnc_finishJob = {
 	[_player, _job, _target] call EOT_fnc_giveReward;
 	[_target get "position", 1] call EOT_fnc_changeReputation;
 	if ("contact" in _job) then {
-		[EOT_contacts get (_job get "contact"), _job get "holder", [1, 2] select ((_job get "kind") == "OFFICER")] call EOT_fnc_changeTrust;
+		private _contact = EOT_contacts get (_job get "contact");
+		(_contact get "favours") pushBackUnique (_job get "holder");
+		[_contact, _job get "holder", [1, 2] select ((_job get "kind") == "OFFICER")] call EOT_fnc_changeTrust;
 	};
 	if ((_job get "reward") == "CASH" && {random 1 < 0.35}) then {
 		[_player, _target] call EOT_fnc_tellRumour;
