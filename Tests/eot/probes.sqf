@@ -146,7 +146,10 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		private _knelt = [{animationState _inspector == EOT_patDownPoses # 1}, 3.5] call _waitFor;
 		["core_boot", "pat_down_checks_upper_and_lower_body", _stood && {_knelt}, [_stood, _knelt, animationState _inspector, _inspector distance _subject, [_inspector, _subject] call EOT_fnc_hasSightline, behaviour _inspector, count (_state get "task"), EOT_patDownPoses apply {isClass (configFile >> "CfgMovesMaleSdr" >> "States" >> _x)}]] call _assert;
 		[_subject, _state] call EOT_fnc_endTask;
-		["core_boot", "interrupted_pat_down_releases_guard", [{EOT_patDownPoses findIf {animationState _inspector == _x} < 0}, 2] call _waitFor, animationState _inspector] call _assert;
+		private _released = [{
+			_inspector checkAIFeature "ANIM" && {EOT_patDownPoses findIf {animationState _inspector == _x} < 0}
+		}, 2] call _waitFor;
+		["core_boot", "interrupted_pat_down_releases_guard", _released, [animationState _inspector, _inspector checkAIFeature "ANIM"]] call _assert;
 		private _store = +(values EOT_hubs # 0);
 		_store set ["freeUntil", time + 90];
 		_store set ["clerk", objNull];

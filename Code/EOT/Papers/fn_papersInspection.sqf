@@ -134,10 +134,9 @@ EOT_fnc_canSearchHere = {
 // Only the guard animates. The player remains free to draw, move away or interrupt the search.
 EOT_fnc_animatePatDown = {
 	params ["_player", "_guard", "_context", "_kind"];
-	private _number = (_guard getVariable ["EOT_searchNumber", 0]) + 1;
-	_guard setVariable ["EOT_searchNumber", _number];
-	[_player, _guard, _context, _kind, _number] spawn {
-		params ["_player", "_guard", "_context", "_kind", "_number"];
+	if (!scriptDone (_guard getVariable ["EOT_searchAnimation", scriptNull])) exitWith {};
+	private _animation = [_player, _guard, _context, _kind] spawn {
+		params ["_player", "_guard", "_context", "_kind"];
 		private _state = [_player] call EOT_fnc_playerState;
 		private _started = time;
 		private _lastPose = "";
@@ -145,7 +144,6 @@ EOT_fnc_animatePatDown = {
 			if (!alive _guard || {!alive _player} || {[_player] call EOT_fnc_isDown}
 				|| {!isNull objectParent _guard} || {!isNull objectParent _player}
 				|| {lifeState _guard == "INCAPACITATED"} || {behaviour _guard == "COMBAT"}
-				|| {(_guard getVariable ["EOT_searchNumber", 0]) != _number}
 				|| {!([_guard distance _player, [_guard, _player] call EOT_fnc_hasSightline] call EOT_fnc_canSearchHere)}) exitWith {false};
 			if (_kind == "FERRY") exitWith {
 				((_state get "task") getOrDefault ["number", -1]) == (_context get "number")
@@ -159,20 +157,32 @@ EOT_fnc_animatePatDown = {
 			(_custody get "phase") == "CHECK" && {_custody getOrDefault ["isSearching", false]}
 		};
 		if !(call _active) exitWith {};
+		// An armed guard immediately draws his rifle again if given an unarmed kneeling pose.
+		private _poses = [EOT_patDownPoses, EOT_unarmedPatDownPoses] select (primaryWeapon _guard == "");
 		[_guard, _player] remoteExec ["doWatch", _guard];
+		// Prevent the AI drawing its weapon between the two moves. Never change a
+		// restriction another script already owned, or leave one behind after a knockout.
+		private _restoreAnimation = _guard checkAIFeature "ANIM";
+		if (_restoreAnimation) then {
+			[_guard, "ANIM"] remoteExec ["disableAI", _guard];
+		};
 		{
 			if !(call _active) exitWith {};
 			if (isClass (configFile >> "CfgMovesMaleSdr" >> "States" >> _x)) then {
 				_lastPose = _x;
 				[_guard, [_x, 0, 1, true]] remoteExec ["switchMove", _guard];
 			};
-			private _until = _started + EOT_patDownTime * (_forEachIndex + 1) / count EOT_patDownPoses;
+			private _until = _started + EOT_patDownTime * (_forEachIndex + 1) / count _poses;
 			waitUntil {
 				sleep 0.2;
 				time >= _until || {!(call _active)}
 			};
-		} forEach EOT_patDownPoses;
-		if (!alive _guard || {lifeState _guard == "INCAPACITATED"} || {(_guard getVariable ["EOT_searchNumber", 0]) != _number}) exitWith {};
+		} forEach _poses;
+		if (isNull _guard) exitWith {};
+		if (_restoreAnimation) then {
+			[_guard, "ANIM"] remoteExec ["enableAI", _guard];
+		};
+		if (!alive _guard || {lifeState _guard == "INCAPACITATED"}) exitWith {};
 		if (_lastPose != "" && {animationState _guard == _lastPose}) then {
 			[_guard, ""] remoteExec ["switchMove", _guard];
 		};
@@ -180,6 +190,7 @@ EOT_fnc_animatePatDown = {
 			[_guard, objNull] remoteExec ["doWatch", _guard];
 		};
 	};
+	_guard setVariable ["EOT_searchAnimation", _animation];
 };
 
 EOT_fnc_searchSuspect = {
