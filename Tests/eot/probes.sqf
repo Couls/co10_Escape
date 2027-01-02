@@ -824,15 +824,44 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// A registered scheduler entry alone says nothing about what a traveller will actually meet.
 	private _posts = A3E_Zones select {!isNil "_x" && {(_x get "type") == "ROADBLOCK"}};
 	["world_guards", "co10_roadblock_exists", _posts isNotEqualTo [], count _posts] call _assert;
-	private _checkpoint = _posts param [0, createHashMap];
-	if (_posts isNotEqualTo []) then {
-		_player setPosATL ((getMarkerPos (_checkpoint get "marker")) getPos [250, 90]);
+	// Earlier travel can leave the first checkpoint depleted. Prefer a first visit, then a return.
+	private _checkpointIndex = A3E_Zones findIf {
+		!isNil "_x" && {(_x get "type") == "ROADBLOCK"} && {!(_x get "initialized")}
 	};
-	private _checkpointReady = [{
-		_checkpoint getOrDefault ["active", false]
-		&& {(_checkpoint get "groups") findIf {alive leader _x && {isNull objectParent leader _x}} >= 0}
-	}, 20] call _waitFor;
-	["world_guards", "approaching_roadblock_wakes_guard_patrols", _checkpointReady] call _assert;
+	if (_checkpointIndex < 0) then {
+		_checkpointIndex = A3E_Zones findIf {
+			!isNil "_x" && {(_x get "type") == "ROADBLOCK"} && {!(_x get "active")}
+		};
+	};
+	if (_checkpointIndex < 0) then {
+		_checkpointIndex = A3E_Zones findIf {!isNil "_x" && {(_x get "type") == "ROADBLOCK"}};
+	};
+	private _checkpointReady = false;
+	private _checkpointDetails = [];
+	if (_checkpointIndex >= 0) then {
+		private _checkpoint = A3E_Zones # _checkpointIndex;
+		private _returning = _checkpoint get "initialized";
+		private _centre = getMarkerPos (_checkpoint get "marker");
+		private _roads = (_centre nearRoads 300) select {
+			(_x distance2D _centre) >= 200 && {[_x] call EOT_fnc_isDrivable} && {!surfaceIsWater getPosATL _x}
+		};
+		private _approachRoad = _roads param [0, objNull];
+		private _start = _centre getPos [250, 90];
+		if (!isNull _approachRoad) then {
+			_start = getPosATL _approachRoad;
+		};
+		_player setPosATL _start;
+		private _patrols = [];
+		_checkpointReady = [{
+			private _post = A3E_Zones # _checkpointIndex;
+			_patrols = (_post getOrDefault ["groups", []]) select {
+				alive leader _x && {isNull objectParent leader _x} && {(_x getVariable ["a3e_homeMarker", ""]) == (_post get "marker")}
+			};
+			(_post get "active") && {count _patrols >= ([2, 1] select _returning)}
+		}, 20] call _waitFor;
+		_checkpointDetails = [_checkpointIndex, _returning, _checkpoint get "active", _player distance2D _centre, count _patrols, count (_checkpoint getOrDefault ["groups", []])];
+	};
+	["world_guards", "approaching_roadblock_wakes_guard_patrols", _checkpointReady, _checkpointDetails] call _assert;
 	["world_guards", "upstream_roaming_budgets", A3E_MaxAmbientAIGroups == 15 && {A3E_MaxMilitaryTrafficGroups >= 3} && {A3E_MinSpawnCircleDistance == 800} && {A3E_MaxSpawnCircleDistance == 1500} && {call DUO_fnc_isArmourAllowed}, [A3E_MaxAmbientAIGroups, A3E_MaxMilitaryTrafficGroups, A3E_MinSpawnCircleDistance, A3E_MaxSpawnCircleDistance]] call _assert;
 	private _roadCrews = [];
 	private _roaming = [{
@@ -842,7 +871,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		};
 		_roadCrews isNotEqualTo [] && {A3E_AmbientAIGroups findIf {alive leader _x && {isNull objectParent leader _x}} >= 0}
 	}, 45] call _waitFor;
-	["world_guards", "foot_patrols_and_military_traffic_coexist", _roaming, [count A3E_AmbientAIGroups, _roadCrews apply {typeOf (_x get "A3E_groupVehicle")}]] call _assert;
+	["world_guards", "foot_patrols_and_military_traffic_coexist", _roaming, [count A3E_AmbientAIGroups, _roadCrews apply {typeOf (_x getVariable ["A3E_groupVehicle", objNull])}]] call _assert;
 	private _armouredTraffic = [{
 		(missionNamespace getVariable ["A3E_MilitaryTrafficGroups", []]) findIf {
 			private _vehicle = _x getVariable ["A3E_groupVehicle", objNull];
