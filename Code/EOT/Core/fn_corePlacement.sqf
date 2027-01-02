@@ -159,13 +159,22 @@ EOT_fnc_isInFootprint = {
 	&& {_front < (_highCorner # 1) + _margin}
 };
 
+EOT_fnc_isPadLevel = {
+	params ["_normalZ", "_heights", "_tryNumber"];
+	_normalZ >= (EOT_padSlope # _tryNumber)
+	&& {(selectMax _heights) - (selectMin _heights) <= (EOT_padHeight # _tryNumber)}
+};
+
 EOT_fnc_isGroundLevel = {
 	params ["_position", "_radius", "_tryNumber"];
-	private _heights = [0, 45, 90, 135, 180, 225, 270, 315] apply {
-		getTerrainHeightASL (_position getPos [_radius, _x])
+	private _samples = [0, 45, 90, 135, 180, 225, 270, 315] apply {
+		_position getPos [_radius, _x]
 	};
-	((surfaceNormal _position) # 2) >= (EOT_padSlope # _tryNumber)
-	&& {(selectMax _heights) - (selectMin _heights) <= (EOT_padHeight # _tryNumber) * (_radius max 1)}
+	_samples pushBack _position;
+	if (_samples findIf {surfaceIsWater _x || {isOnRoad _x}} >= 0) exitWith {
+		false
+	};
+	[(surfaceNormal _position) # 2, _samples apply {getTerrainHeightASL _x}, _tryNumber] call EOT_fnc_isPadLevel
 };
 
 // Nothing stands here: no house, wall, tree or rock of the map, and nothing that was put there later
@@ -183,12 +192,13 @@ EOT_fnc_isGroundFree = {
 
 // A free place to stand next to the pad, from which the player sees what he uses: a position, or []
 EOT_fnc_findStand = {
-	params ["_position", "_radius", "_roads"];
+	params ["_position", "_radius", "_roads", ["_tryNumber", 0]];
 	private _stand = [];
 	{
 		private _candidate = _position getPos [_radius + EOT_padStand + 0.3, _x];
 		private _isUsable = !surfaceIsWater _candidate
 			&& {[_candidate, EOT_padStand - EOT_padShoulder, _roads] call EOT_fnc_isClearOfRoads}
+			&& {[_candidate, EOT_padStand, _tryNumber] call EOT_fnc_isGroundLevel}
 			&& {[_candidate, EOT_padStand] call EOT_fnc_isGroundFree};
 		if (_isUsable) then {
 			private _eyes = (AGLToASL _candidate) vectorAdd [0, 0, 1.5];
@@ -218,7 +228,7 @@ EOT_fnc_findPad = {
 					&& {[_candidate, _radius, _tryNumber] call EOT_fnc_isGroundLevel}
 					&& {[_candidate, _radius] call EOT_fnc_isGroundFree};
 				if (_isUsable) then {
-					private _stand = [_candidate, _radius, _roads] call EOT_fnc_findStand;
+					private _stand = [_candidate, _radius, _roads, _tryNumber] call EOT_fnc_findStand;
 					if (_stand isNotEqualTo []) then {
 						_pad = [_candidate, _stand];
 					};

@@ -227,7 +227,7 @@ Villages hold at most two squads, where co10 adds more the larger the village is
 
 - Towns, fuel, papers, ferries, contacts, pursuit, the yard and false radio calls are new and have only been checked by reading the code and running their rules outside the game. Nobody has played them yet, with or without RHS and ACE.
 - Whether fuel cans behave in the inventory as they should, and what ACE makes of them, has only been worked out from the reference. ACE's repacking may add up to a litre when it is broken off half way.
-- Terminals of the communications centres do not depend on a generator yet. The dealers' lists, the ACE parts and the ground for shops in steep villages need a look in the game first.
+- A communications centre uses a generator wherever a safe pad exists. The terminal has three minutes of backup when charged. The mast still relays radio calls during a blackout. The dealers' lists, the ACE parts and the ground for shops in steep villages need a look in the game first.
 - The earlier parts of Escape 2.0 have run on a dedicated server, with and without LAMBS, where 39 of 41 checks passed. The other two need a headless client, which didn't connect. The checks with a human player, alone and in a team, are not complete.
 - Only the two Altis missions are built and tested. Files for other maps and mods are still in the repository, but haven't been played with the new code.
 - As of 1 January 2027, a hosted game has been tested with one real player and the normal mode. The war-torn mode has only been tested automatically, and a game with two real players hasn't been tested.
