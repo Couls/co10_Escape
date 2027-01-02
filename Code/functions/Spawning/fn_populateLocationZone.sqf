@@ -5,9 +5,10 @@ private _zone = A3E_Zones select _zoneIndex;
 private _marker = _zone get "marker";
 private _side = _zone getOrDefault ["side", A3E_VAR_Side_Ind];
 private _squadCounts = createHashMapFromArray [
-	["COMCENTER", 4],
-	["AMMODEPOT", 3],
-	["MOTORPOOL", 3],
+	// Escape Duo: use co10's regular garrisons on Altis.
+	["COMCENTER", [4, 6] select EOT_isActive],
+	["AMMODEPOT", [3, 4] select EOT_isActive],
+	["MOTORPOOL", [3, 5] select EOT_isActive],
 	["MORTAR", 2],
 	["ROADBLOCK", 2],
 	["AIRFIELD", 4],

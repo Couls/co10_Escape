@@ -802,6 +802,23 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		&& {(_checkpoint get "groups") findIf {alive leader _x && {isNull objectParent leader _x}} >= 0}
 	}, 20] call _waitFor;
 	["world_guards", "approaching_roadblock_wakes_guard_patrols", _checkpointReady] call _assert;
+	["world_guards", "upstream_roaming_budgets", A3E_MaxAmbientAIGroups == 15 && {A3E_MaxMilitaryTrafficGroups >= 3} && {A3E_MinSpawnCircleDistance == 800} && {A3E_MaxSpawnCircleDistance == 1500} && {call DUO_fnc_isArmourAllowed}, [A3E_MaxAmbientAIGroups, A3E_MaxMilitaryTrafficGroups, A3E_MinSpawnCircleDistance, A3E_MaxSpawnCircleDistance]] call _assert;
+	private _roadCrews = [];
+	private _roaming = [{
+		_roadCrews = (missionNamespace getVariable ["A3E_MilitaryTrafficGroups", []]) select {
+			private _car = _x getVariable ["A3E_groupVehicle", objNull];
+			canMove _car && {alive driver _car} && {group driver _car == _x} && {!(_x getVariable ["DUO_exempt", false])}
+		};
+		_roadCrews isNotEqualTo [] && {A3E_AmbientAIGroups findIf {alive leader _x && {isNull objectParent leader _x}} >= 0}
+	}, 45] call _waitFor;
+	["world_guards", "foot_patrols_and_military_traffic_coexist", _roaming, [count A3E_AmbientAIGroups, _roadCrews apply {typeOf (_x get "A3E_groupVehicle")}]] call _assert;
+	private _armouredTraffic = [{
+		(missionNamespace getVariable ["A3E_MilitaryTrafficGroups", []]) findIf {
+			private _vehicle = _x getVariable ["A3E_groupVehicle", objNull];
+			canMove _vehicle && {alive driver _vehicle} && {alive gunner _vehicle} && {_vehicle isKindOf "Tank" || {_vehicle isKindOf "Wheeled_APC_F"}}
+		} >= 0
+	}, 45] call _waitFor;
+	["world_guards", "armour_roams_without_a_dispatch", _armouredTraffic, (missionNamespace getVariable ["A3E_MilitaryTrafficGroups", []]) apply {typeOf (_x getVariable ["A3E_groupVehicle", objNull])}] call _assert;
 	private _fields = A3E_Zones select {!isNil "_x" && {(_x get "type") == "AIRFIELD"}};
 	private _field = _fields param [0, createHashMap];
 	if (_fields isNotEqualTo []) then {

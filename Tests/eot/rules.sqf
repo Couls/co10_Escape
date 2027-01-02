@@ -327,6 +327,12 @@ private _zoneShape = [[900, 1200, 0], 35, "RECTANGLE", [75, 100]];
 ["light_setting_keeps_the_apc", (["AIRFIELD", 1] call EOT_fnc_airfieldDefence) isEqualTo ["APC"]] call _check;
 ["secondary_strip_stays_light", (["AIRSTRIP", 3] call EOT_fnc_airfieldDefence) isEqualTo []] call _check;
 ["no_armoured_patrol_during_grace", !([false, false] call EOT_fnc_needsArmourPatrol)] call _check;
+["empty_traffic_starts_with_patrol_car", ([false, false, true] call EOT_fnc_trafficNeed) isEqualTo "CAR"] call _check;
+["next_traffic_slot_adds_armour", ([true, false, true] call EOT_fnc_trafficNeed) isEqualTo "ARMOUR"] call _check;
+["traffic_keeps_random_vehicle_mix", ([true, true, true] call EOT_fnc_trafficNeed) isEqualTo ""] call _check;
+["war_torn_traffic_respects_local_army", ([true, false, false] call EOT_fnc_trafficNeed) isEqualTo ""] call _check;
+["roaming_pressure_preserves_light_and_heavy_traffic", ([1, 18] call EOT_fnc_roamingDelay) isEqualTo 0] call _check;
+["roaming_pressure_slows_replacements_without_stopping", ([3, 22] call EOT_fnc_roamingDelay) isEqualTo 15 && {([3, 30] call EOT_fnc_roamingDelay) isEqualTo 0}] call _check;
 ["free_patrol_slot_can_bring_armour", [true, false] call EOT_fnc_needsArmourPatrol] call _check;
 ["no_second_armour_preference", !([true, true] call EOT_fnc_needsArmourPatrol)] call _check;
 

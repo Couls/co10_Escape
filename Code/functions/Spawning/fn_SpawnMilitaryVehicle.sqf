@@ -11,7 +11,7 @@ if (_side == A3E_VAR_Side_Ind ) then {
 	_possibleVehicles = a3e_arr_Escape_MilitaryTraffic_EnemyVehicleClasses_Ind;
 };
 
-// Escape Duo: no roaming armour until the players can answer it or have had time to prepare
+// Escape Duo: Altis can request a specific crewed vehicle. Other maps keep the early grace period.
 if !(call DUO_fnc_isArmourAllowed) then {
 	private _unarmouredVehicles = _possibleVehicles select {
 		!(_x isKindOf "Tank") && {!(_x isKindOf "Wheeled_APC_F")}
@@ -24,12 +24,23 @@ if !(call DUO_fnc_isArmourAllowed) then {
 		_possibleVehicles = [_preferred];
 	};
 };
-private _vehicleType = selectRandom _possibleVehicles;
+private _vehicleType = if (EOT_isActive) then {
+	[_possibleVehicles] call EOT_fnc_pickClass
+} else {
+	selectRandom _possibleVehicles
+};
+if (_vehicleType == "") exitWith {
+	grpNull
+};
 
 private _road = roadAt _pos;
 private _direction = 0;
 if(!isNull _road) then {
 	_direction = getdir _road;
+	private _links = roadsConnectedTo _road;
+	if (_links isNotEqualTo []) then {
+		_direction = _road getDir (_links # 0);
+	};
 };
 
 ["Spawning vehicle.",["Spawning","MilitaryTraffic"],[_pos, _direction, _vehicleType, _side]] call a3e_fnc_log;
