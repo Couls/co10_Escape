@@ -59,6 +59,8 @@
   "day_lasts_45_minutes",
   "night_lasts_15_minutes",
   "small_squad_does_not_assault",
+  "entry_proceeds_without_stuck_soldier",
+  "no_door_call_until_arrival",
   "house_is_cleared_and_not_rushed",
   "far_house_is_left_alone",
   "open_ground_is_crossed_in_turns",

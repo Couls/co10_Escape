@@ -21,6 +21,7 @@ EOT_searchOrderTime = 180;             // seconds until such a squad returns to 
 EOT_maxAssaults = [1, 3];              // squads that assault at once, for 2 and for 10 players
 EOT_assaultStrength = 4;               // soldiers a squad needs for it
 EOT_assaultTime = 75;                  // seconds until an assault is broken off
+EOT_entryWait = 5;                     // seconds the first arrivals wait for stragglers at the door
 EOT_houseRange = 150;                  // metres to a house that a squad clears...
 EOT_houseChance = 0.7;                 // ...and the chance that it does, each time it decides
 EOT_doorDistance = 4;                  // metres round a house that still count as inside

@@ -46,6 +46,12 @@ EOT_fnc_chooseEntryTeam = {
 	_team select [0, (floor ((count _soldiers) / 2) max 2) min 4]
 };
 
+// One soldier blocked by a wall must not hold up everybody already at the door.
+EOT_fnc_entryReady = {
+	params ["_survivors", "_arrived", "_secondsAtDoor"];
+	_arrived > 0 && {_arrived == _survivors || {_secondsAtDoor >= EOT_entryWait}}
+};
+
 EOT_fnc_clearHouse = {
 	params ["_group", "_soldiers", "_house", "_isFight"];
 	private _ticket = [_group, EOT_assaultTime] call EOT_fnc_tacticTicket;
@@ -67,27 +73,32 @@ EOT_fnc_clearHouse = {
 		[_support, selectRandom _rooms] call EOT_fnc_coverWithFire;
 		[_team # 0, getPosATL _house] call DUO_fnc_throwSmoke;
 	};
+	private _atDoor = [];
+	private _firstArrival = -1;
 	waitUntil {
 		sleep 1;
-		private _isOnTheWay = _team findIf {
-			alive _x && {(_x distance2D _entrance) > 10}
-		} >= 0;
-		!_isOnTheWay || {[_group, _ticket] call EOT_fnc_isTacticOver}
+		private _able = _team select {alive _x && {lifeState _x != "INCAPACITATED"}};
+		_atDoor = _able select {(_x distance2D _entrance) <= 10};
+		if (_atDoor isNotEqualTo [] && {_firstArrival < 0}) then {
+			_firstArrival = time;
+		};
+		_able isEqualTo [] || {[_group, _ticket] call EOT_fnc_isTacticOver}
+			|| {[count _able, count _atDoor, time - _firstArrival] call EOT_fnc_entryReady}
 	};
 
 	// --- Room by room ---
 	if !([_group, _ticket] call EOT_fnc_isTacticOver) then {
-		[_team, "UP"] call EOT_fnc_moveReady;
-		private _first = (_team select {alive _x}) param [0, objNull];
+		[_atDoor, "UP"] call EOT_fnc_moveReady;
+		private _first = _atDoor param [0, objNull];
 		if (!isNull _first) then {
 			[_group, "AT_DOOR", "", _first] call EOT_fnc_callOut;
 		};
 	};
 	private _hasFound = false;
 	private _tasks = createHashMapFromArray [["floor", [_rooms # 0] call EOT_fnc_floorOf]];
-	while {!([_group, _ticket] call EOT_fnc_isTacticOver) && {[_team, _rooms, _tasks] call EOT_fnc_takeRooms}} do {
+	while {!([_group, _ticket] call EOT_fnc_isTacticOver) && {[_atDoor, _rooms, _tasks] call EOT_fnc_takeRooms}} do {
 		if (!_hasFound) then {
-			private _spotter = [_team, _house] call EOT_fnc_spotterInHouse;
+			private _spotter = [_atDoor, _house] call EOT_fnc_spotterInHouse;
 			if (!isNull _spotter) then {
 				_hasFound = true;
 				[_group, "FOUND", "", _spotter, 1] call EOT_fnc_callOut;
