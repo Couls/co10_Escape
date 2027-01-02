@@ -238,6 +238,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Let the escort call finish. The next transfer to that district gets two armed vehicles. Interrupt the call or leave no crew alive. Only a delayed search of the expected route should follow.
 - [ ] A reported breakout shortens yard hours, removes unattended tools and adds a pre-yard search. During questioning, break sight or start a fight and verify the answer timer pauses.
 - [ ] Speak for a silenced post, and for one that lives. Answer the question for the word with and without a codebook.
+- [ ] In both modes, use all four actions in the lower radio window. Check [CODE] and [STALE?], try one stall, cut the link, and try the word after 20 seconds. No belief notification appears. Without a working mast Control stays silent.
+- [ ] Have a second player use the same callsign. After two completed calls neither player can send a third until a channel shift. Walk a guard within 12 m during transmission and check for a reaction.
+- [ ] Try a false sighting against a squad in contact and a false clearance during a teammate's serial check. Confirm only the original check can be cleared and a delayed objection from the registry still comes over the radio.
 
 **Leads and the map**
 - [ ] At the start the diary has no leads. The map shows shops, fuel stations and jailhouses, also for somebody who joins

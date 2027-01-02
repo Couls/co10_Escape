@@ -2,17 +2,75 @@
    elsewhere, or as headquarters. What the others believe follows from what they know, and never from chance.
    Who is found out is asked for a code word, or located roughly by the masts. Server only. */
 
-EOT_spoofActions = [["CHECKIN", "All quiet at this post"], ["DECOY", "Report us somewhere else"], ["HOLDOFF", "Call off a check"], ["BAIT", "Ask for help there"]];
+EOT_spoofActions = [["CHECKIN", "False Check-in"], ["DECOY", "Decoy Sighting / Correction"], ["HOLDOFF", "Hold-off / Clean Callback"], ["BAIT", "Assistance / Ambush Bait"]];
 
 // --- Rules without side effects ---
-/* KNOWN, STALE or UNKNOWN is the name that is used. Returns BELIEVED, CALLBACK or BLOWN. A post that hears
+EOT_fnc_validReply = {
+	params ["_answer", "_now", "_until", "_hasBook", "_hasStalled"];
+	_now < _until && {
+		(_answer == "WORD" && {_hasBook}) || {_answer == "STALL" && {!_hasStalled}}
+	}
+};
+
+EOT_fnc_conflictsWithReport = {
+	params ["_alerts", "_headquarters", "_now"];
+	_alerts findIf {
+		(_x get "headquarters") == _headquarters
+		&& {(_x get "kind") in ["VEHICLE", "SIGHTING", "RUNNER"]}
+		&& {!(_x getOrDefault ["isSpoof", false])}
+		&& {_now < (_x get "expiresAt")}
+		&& {_now - (_x get "createdAt") <= EOT_spoofEvidenceTime}
+	} >= 0
+};
+
+EOT_fnc_spoofContradicted = {
+	params ["_transmission"];
+	if !((_transmission get "action") in ["DECOY", "HOLDOFF"]) exitWith {
+		false
+	};
+	private _army = [_transmission get "side"] call EOT_fnc_headquartersOf;
+	[EOT_memory get "alerts", _army, time] call EOT_fnc_conflictsWithReport
+};
+
+EOT_fnc_spoofSignal = {
+	params ["_player"];
+	private _position = getPosATL _player;
+	if !(["SECTOR", _position] call EOT_fnc_hasUplink) exitWith {
+		0
+	};
+	private _range = EOT_uplinkRange;
+	{
+		if (_x get "isIntact") then {
+			_range = _range min (_position distance2D (_x get "position"));
+		};
+	} forEach (EOT_radio get "masts");
+	[_range, EOT_uplinkRange, [_position] call EOT_fnc_isSectorDegraded] call EOT_fnc_signalBars
+};
+
+EOT_fnc_linkStillOpen = {
+	params ["_player", "_state", "_transmission"];
+	alive _player && {(_transmission get "speaker") == _player}
+	&& {[_player] call EOT_fnc_hasRadio} && {!([_player] call EOT_fnc_isDown)}
+	&& {(_state get "channel") == (_transmission get "channel")}
+	&& {(_state get "channel") == call EOT_fnc_armyChannel}
+	&& {(_state get "radioMode") != "OFF"}
+	&& {([_player] call EOT_fnc_spoofSignal) > 0}
+};
+
+EOT_fnc_canTransmitSpoof = {
+	params ["_now", "_readyAt", "_channel", "_active", "_mode"];
+	_now >= _readyAt && {_channel == _active} && {_mode != "OFF"}
+};
+
+/* KNOWN, STALE or UNKNOWN is the name that is used. A post that hears
    its own name, and somebody who sees the players right now, give it away */
 EOT_fnc_judgeSpoof = {
 	params ["_identity", "_isOwnerListening", "_isContradicted", "_isDoubted", "_earlierCalls"];
 	switch (true) do {
+		case (_earlierCalls >= EOT_spoofsPerName): {"LIMIT"};
 		case (_identity != "UNKNOWN" && _isOwnerListening): {"BLOWN"};
 		case (_isContradicted): {"BLOWN"};
-		case (_identity != "KNOWN" || _isDoubted || _earlierCalls >= EOT_spoofsPerName): {"CALLBACK"};
+		case (_identity != "KNOWN" || _isDoubted): {"CALLBACK"};
 		default {"BELIEVED"};
 	}
 };
@@ -105,16 +163,22 @@ EOT_fnc_viewSpoof = {
 	if (_postId != "") then {
 		_name = ((_state get "callsigns") get _postId) # 0;
 		if (_identity == "STALE") then {
-			_name = _name + " [stale?]";
+			_name = _name + " [STALE?]";
 		};
 	};
 	private _bars = 0;
 	if (_netId != "") then {
-		_bars = [_player, _netId, getPosATL _player] call EOT_fnc_measureSignal;
+		_bars = [_player] call EOT_fnc_spoofSignal;
 	};
 	private _wait = ceil ((_state getOrDefault ["nextSpoof", 0]) - time) max 0;
 	private _isOff = (_state get "radioMode") == "OFF";
 	private _hasBook = count ([_player] call EOT_fnc_validCodebook) > 0;
+	private _callsign = ["Station here", [_postId] call EOT_fnc_callsignOfPost] select (_postId != "");
+	private _used = (EOT_radio getOrDefault ["spoofs", createHashMap]) getOrDefault [_callsign, 0];
+	private _exhausted = _used >= EOT_spoofsPerName;
+	if (_hasBook) then {
+		_name = _name + " [CODE]";
+	};
 	private _lines = [
 		format ["On %1. Uplink: %2.", ([_state get "channel"] call EOT_fnc_netOnChannel) getOrDefault ["name", "a dead channel"], [_bars] call EOT_fnc_signalWord],
 		format ["You have to speak aloud. It can be heard %1 m away.", EOT_speakerGuardRange],
@@ -128,7 +192,7 @@ EOT_fnc_viewSpoof = {
 		["ACTION", "What", (EOT_spoofActions # _actionIndex) # 1, true],
 		["NAME", "As whom", _name, true],
 		["TARGET", "Where", _target # 0, true],
-		["SEND", "Press and speak", ["8 s", format ["wait %1 s", _wait]] select (_wait > 0), _wait == 0 && {_netId != ""} && {!_isOff}]
+		["SEND", "Press and speak", [["8 s", format ["wait %1 s", _wait]] select (_wait > 0), "name used twice"] select _exhausted, _wait == 0 && {_netId != ""} && {!_isOff} && {!_exhausted}]
 	]]
 };
 
@@ -154,12 +218,19 @@ EOT_fnc_useSpoof = {
 // --- On the air ---
 EOT_fnc_sendSpoof = {
 	params ["_player", "_state"];
+	if !([time, _state getOrDefault ["nextSpoof", 0], _state get "channel", call EOT_fnc_armyChannel, _state get "radioMode"] call EOT_fnc_canTransmitSpoof) exitWith {};
 	([_player, _state] call EOT_fnc_readDraft) params ["_action", "_postId", "_identity", "_target", "_netId"];
 	_target params ["_targetName", "_targetPosition"];
 	_state set ["nextSpoof", time + EOT_spoofCooldown # 0];
-	// Speaking aloud is heard by whoever is near, whatever the mode of the radio
-	if (([_player, EOT_speakerGuardRange] call EOT_fnc_findGuards) isNotEqualTo []) then {
-		[_player, EOT_suspicionLimit] call EOT_fnc_addSuspicion;
+	// A delayed reply cannot clear a different inspection that began after the player spoke.
+	private _serialNumber = -1;
+	if (_action == "HOLDOFF") then {
+		{
+			private _check = ([_x] call EOT_fnc_playerState) get "serialCheck";
+			if (_x != _player && {count _check > 0}) exitWith {
+				_serialNumber = _check get "number";
+			};
+		} forEach (call A3E_fnc_GetPlayers);
 	};
 	private _name = "Station here";
 	if (_postId != "") then {
@@ -171,9 +242,12 @@ EOT_fnc_sendSpoof = {
 		case "HOLDOFF": {"%1. The number is good, the check is done. Stand down."};
 		default {"%1. We need help at %2. Send whoever is close."};
 	};
-	[_player, "Speaking. Don't run until it is through."] call EOT_fnc_informPlayer;
 	[_netId, _player, format [_text, _name, _targetName], createHashMapFromArray [
 		["side", A3E_VAR_Side_Ind],
+		["callsign", _name],
+		["channel", _state get "channel"],
+		["voiceHeard", false],
+		["serialNumber", _serialNumber],
 		["action", _action],
 		["postId", _postId],
 		["identity", _identity],
@@ -182,7 +256,16 @@ EOT_fnc_sendSpoof = {
 		["isBroken", {
 			params ["_transmission"];
 			private _player = _transmission get "speaker";
-			!([_player] call EOT_fnc_hasRadio) || {isNull objectParent _player && {abs speed _player > 9}}
+			private _state = [_player] call EOT_fnc_playerState;
+			if (!(_transmission get "voiceHeard") && {([_player, EOT_speakerGuardRange] call EOT_fnc_findGuards) isNotEqualTo []}) then {
+				_transmission set ["voiceHeard", true];
+				[_player, EOT_suspicionLimit] call EOT_fnc_addSuspicion;
+			};
+			!([_player] call EOT_fnc_hasRadio)
+			|| {(_transmission get "channel") != call EOT_fnc_armyChannel}
+			|| {(_state get "channel") != (_transmission get "channel")}
+			|| {(_state get "radioMode") == "OFF"}
+			|| {isNull objectParent _player && {abs speed _player > 9}}
 		}],
 		["onSent", {
 			params ["_transmission"];
@@ -193,7 +276,6 @@ EOT_fnc_sendSpoof = {
 			private _player = _transmission get "speaker";
 			if (isNull _player) exitWith {};
 			([_player] call EOT_fnc_playerState) set ["nextSpoof", time + EOT_spoofCooldown # 1];
-			[_player, "You have broken off. Nobody has understood you."] call EOT_fnc_informPlayer;
 		}]
 	]] call EOT_fnc_transmit;
 };
@@ -216,18 +298,18 @@ EOT_fnc_hearSpoof = {
 	private _postId = _transmission get "postId";
 	private _position = getPosATL _player;
 	// Nobody answers somebody whom no mast carries. Silence is all he gets
-	private _bars = [_player, _netId, _position] call EOT_fnc_measureSignal;
+	private _bars = [_player] call EOT_fnc_spoofSignal;
 	if (_bars <= 0) exitWith {};
 	private _spoofs = EOT_radio getOrDefault ["spoofs", createHashMap, true];
 	private _isOwnerListening = _postId != "" && {[_postId] call EOT_fnc_isPostManned};
-	// Somebody has them in sight at this very moment
-	private _isSeen = (values EOT_players) findIf {
-		(_x get "hostileUntil") > time + EOT_hostileTime - 20
-	} >= 0;
-	private _action = _transmission get "action";
-	private _isContradicted = _isSeen && {_action in ["DECOY", "HOLDOFF"]};
-	private _isDoubted = _bars <= 2 || {(["covertMil", _position, _transmission get "side"] call EOT_fnc_adaptationLevel) >= 2};
-	private _verdict = [_transmission get "identity", _isOwnerListening, _isContradicted, _isDoubted, _spoofs getOrDefault [_postId, 0]] call EOT_fnc_judgeSpoof;
+	private _isContradicted = [_transmission] call EOT_fnc_spoofContradicted;
+	private _isDoubted = _bars <= 2 || {(["covertMil", _position, _transmission get "side"] call EOT_fnc_adaptationLevel) > 0};
+	private _name = _transmission get "callsign";
+	private _used = _spoofs getOrDefault [_name, 0];
+	private _verdict = [_transmission get "identity", _isOwnerListening, _isContradicted, _isDoubted, _used] call EOT_fnc_judgeSpoof;
+	if (_verdict == "LIMIT") exitWith {};
+	// Reserve the name when Control hears it, before a teammate can answer another challenge.
+	_spoofs set [_name, _used + 1];
 	// Twice from the same area within a few minutes is enough for a bearing, believed or not
 	private _sentAt = (_state getOrDefault ["spoofedAt", []]) select {
 		time - _x < EOT_bearingMemory
@@ -249,8 +331,10 @@ EOT_fnc_hearSpoof = {
 					params ["_question"];
 					private _transmission = _question get "spoof";
 					private _player = _transmission get "speaker";
-					if (isNull _player) exitWith {};
-					([_player] call EOT_fnc_playerState) set ["callback", createHashMapFromArray [["transmission", _transmission], ["until", time + EOT_callbackTime]]];
+					if (isNull _player || {!(_question getOrDefault ["questionHeard", false])}) exitWith {};
+					private _state = [_player] call EOT_fnc_playerState;
+					if !([_player, _state, _transmission] call EOT_fnc_linkStillOpen) exitWith {};
+					_state set ["callback", createHashMapFromArray [["transmission", _transmission], ["until", time + EOT_callbackTime]]];
 					[_player, [_player, "SPOOF"] call EOT_fnc_personalService] call EOT_fnc_sendView;
 				}]
 			]] call EOT_fnc_replyOnNet;
@@ -268,9 +352,7 @@ EOT_fnc_believeSpoof = {
 	params ["_transmission"];
 	private _postId = _transmission get "postId";
 	private _position = _transmission get "position";
-	private _spoofs = EOT_radio get "spoofs";
-	_spoofs set [_postId, (_spoofs getOrDefault [_postId, 0]) + 1];
-	private _details = createHashMapFromArray [["side", _transmission get "side"]];
+	private _details = createHashMapFromArray [["side", _transmission get "side"], ["isSpoof", true]];
 	private _isOfUse = true;
 	switch (_transmission get "action") do {
 		case "CHECKIN": {
@@ -281,7 +363,7 @@ EOT_fnc_believeSpoof = {
 			[_alert] call EOT_fnc_sendSearch;
 		};
 		case "HOLDOFF": {
-			_isOfUse = call EOT_fnc_callOffCheck;
+			_isOfUse = [_transmission get "serialNumber"] call EOT_fnc_callOffCheck;
 		};
 		default {
 			["MISSED", _position, 0, 200, EOT_decoyTime, _details] call EOT_fnc_raiseAlert;
@@ -320,12 +402,13 @@ EOT_fnc_delayCheckIn = {
 /* Answers for the registry when a guard waits for a number, which helps a teammate at the desk. Otherwise the
    search for missing prisoners pauses. What somebody has seen himself stays seen. */
 EOT_fnc_callOffCheck = {
-	private _asked = (call A3E_fnc_GetPlayers) select {
-		count (([_x] call EOT_fnc_playerState) get "serialCheck") > 0
-	};
-	if (_asked isNotEqualTo []) exitWith {
-		private _check = ([_asked # 0] call EOT_fnc_playerState) get "serialCheck";
-		[_asked # 0, _check get "number", true, true] call EOT_fnc_answerSerial
+	params ["_number"];
+	if (_number >= 0) exitWith {
+		private _asked = (call A3E_fnc_GetPlayers) select {
+			private _check = ([_x] call EOT_fnc_playerState) get "serialCheck";
+			(_check getOrDefault ["number", -1]) == _number
+		};
+		_asked isNotEqualTo [] && {[_asked # 0, _number, true, true] call EOT_fnc_answerSerial}
 	};
 	private _checks = (EOT_memory get "alerts") select {
 		(_x get "kind") == "BREAKOUT" && {!("heldUntil" in _x)}
@@ -352,17 +435,18 @@ EOT_fnc_viewCallback = {
 	private _callback = _state get "callback";
 	private _book = [_player] call EOT_fnc_validCodebook;
 	private _hasBook = count _book > 0;
-	private _wordLabel = "Read the code word";
+	private _wordLabel = "Read Codebook Word";
 	if (_hasBook) then {
-		_wordLabel = format ["Read the code word (%1)", _book get "word"];
+		_wordLabel = format ["Read Codebook Word (%1)", _book get "word"];
 	};
+	private _linked = time < (_callback get "until") && {[_player, _state, _callback get "transmission"] call EOT_fnc_linkStillOpen};
 	["They ask who you are", [
 		format ["""Who is this? Give me today's word."" About %1 seconds.", ceil ((_callback get "until") - time) max 0],
 		["Officers carry codebooks, and dealers sell them now and then.", "The word is in your codebook."] select _hasBook
 	], [
-		["WORD", _wordLabel, ["no codebook for this channel", ""] select _hasBook, _hasBook],
-		["STALL", "Stall: ""Say again?""", "", !(_callback getOrDefault ["hasStalled", false])],
-		["CUT", "Say nothing and switch off", "", true]
+		["WORD", _wordLabel, ["no current book", ""] select _hasBook, _linked && {_hasBook}],
+		["STALL", "Stall (""Say again?"")", "", _linked && {!(_callback getOrDefault ["hasStalled", false])}],
+		["CUT", "Stay Silent / Cut Link", "", true]
 	]]
 };
 
@@ -371,12 +455,27 @@ EOT_fnc_answerCallback = {
 	private _callback = _state getOrDefault ["callback", createHashMap];
 	if (count _callback == 0) exitWith {};
 	private _transmission = _callback get "transmission";
+	if ((_transmission get "channel") != call EOT_fnc_armyChannel) exitWith {
+		_state deleteAt "callback";
+	};
+	if (_answer != "CUT") then {
+		private _book = [_player] call EOT_fnc_validCodebook;
+		private _valid = [_answer, time, _callback get "until", count _book > 0, _callback getOrDefault ["hasStalled", false]] call EOT_fnc_validReply;
+		if (!_valid || {!([_player, _state, _transmission] call EOT_fnc_linkStillOpen)}) then {
+			_answer = "";
+		};
+	};
+	if (_answer == "") exitWith {};
 	if (_answer != "CUT" && {([_player, EOT_speakerGuardRange] call EOT_fnc_findGuards) isNotEqualTo []}) then {
 		[_player, EOT_suspicionLimit] call EOT_fnc_addSuspicion;
 	};
 	switch (_answer) do {
 		case "WORD": {
 			_state deleteAt "callback";
+			if ([_transmission] call EOT_fnc_spoofContradicted) exitWith {
+				[_transmission get "net", "Control here. Negative. We have a fresh report."] call EOT_fnc_replyOnNet;
+				[_player, _transmission] call EOT_fnc_blowSpoof;
+			};
 			[_transmission] call EOT_fnc_believeSpoof;
 		};
 		case "STALL": {
@@ -396,7 +495,7 @@ EOT_fnc_answerCallback = {
 EOT_fnc_updateSpoofs = {
 	{
 		private _state = [_x] call EOT_fnc_playerState;
-		if ("callback" in _state && {time > ((_state get "callback") get "until")}) then {
+		if ("callback" in _state && {time >= ((_state get "callback") get "until")}) then {
 			[_x, _state, "CUT"] call EOT_fnc_answerCallback;
 			[_x, "EOT_fnc_closeDrawer", []] call EOT_fnc_sendToPlayer;
 		};

@@ -15,7 +15,9 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 
 **Squads have roles.** One follows your trail, one gets ahead of you and lies in wait, one sweeps the other side. They search likely hiding places, not your real position.
 
-**Helicopters and trucks come because of you, not on a timer.** When somebody has seen you and lives to report it, the commander calls for help. The more alarmed the enemy is, the heavier the help: a drone or a truck of soldiers first, then a search helicopter, a squad dropped ahead of you or an armoured vehicle. They search where the enemy thinks you are, follow new reports and go home when the trail is cold. Shoot one down and that kind stays away for half an hour.
+**Patrols are already out.** A search helicopter circles the airfield between refuelling breaks. Drones and jets cross the island. After a report, the commander calls on free crews nearby first. Soldiers guarding a post stay on duty. When no suitable patrol can answer, reinforcements can come from farther away.
+
+**A pursuit follows the reports.** A patrol car takes the first ground call. If a later sighting puts you well beyond its reach, listen for wire across the road, a car coming to ram you or an anti-tank team ahead of an armed vehicle. A reported aircraft gets an air response. A second report can bring an intercept jet. Change direction after breaking sight and they will search along the old heading.
 
 - Aircrews can really spot you, but only in clear view. Lying down, keeping still, staying under trees and moving at night all help.
 - Attack helicopters come only at the highest alert and never in the first half hour. The lobby setting "Attack helicopters" can limit them to teams of four or more, or turn them off.
@@ -56,7 +58,7 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 - **Watch the coast and sky.** A guard who reports a seized introduction brings closer checks and a patrol at the local harbour. A second sighting of your aircraft can bring a jet along your last reported heading.
 - **Vehicles that are reported again and again are hunted:** wire across the road, cars that ram you, launchers, patrol boats, a helicopter. All of them go by the last report, never by where you really are.
 - **Headquarters sends a patrol car first,** without weapons on it, and describes you on the radio. It calls the car now and then. When a squad calls for help over the radio, the patrol says so, drives there, and fights alongside it. Wherever it stops, all of them get out, look around on foot if nobody is fighting, check a house or two, and drive home together when it is over. If nobody answers, the heavy support comes. Leave it alone, or answer in its name.
-- **Lie on the radio,** in the lower part of its window. Speak for a post that has gone silent, send the hunters elsewhere, or answer for the registry while a teammate stands at the desk. They ask for a code word when they doubt you.
+- **Lie on the radio** in the lower part of its window. Speak for a silent post, send hunters elsewhere, answer for the registry during a teammate's check or ask for help as bait. You get two calls per name before the channel changes. When Control asks, read the word from a current codebook within 20 seconds, stall once or cut the link.
 - In a jailhouse you are booked, questioned and, by day, let out into a fenced yard. Cut the wire, or knock a guard out from behind and take the key. Other prisoners run with you, and one of them may talk.
 - After a transport is stopped, look beside it for the confiscated gear and envelopes. A surviving escort can call for help. If the ambush is reported, the next transfer to that district gets two armed escort vehicles. Yard time ends earlier and guards search prisoners before letting them out.
 - Anything that takes time is a key you hold: cuffs, clothes, and calling for pickup. Let go and it stops.

@@ -89,6 +89,20 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["core_boot", "lambs_radio_disabled", lambs_main_radioDisabled] call _assert;
 	["core_boot", "every_zone_has_its_number", A3E_Zones findIf {isNil "_x"} < 0] call _assert;
 
+	private _command = DUO_headquarters # 0;
+#ifdef EOT_PRESENCE_ONLY
+	removeAllWeapons _player;
+	removeVest _player;
+	removeHeadgear _player;
+	_player setPosATL (A3E_StartPos getPos [400, 0]);
+	sleep 5;
+	_player setCaptive true;
+	private _postDeadline = time + 90;
+	waitUntil {
+		sleep 2;
+		A3E_Zones findIf {!isNil "_x" && {(_x get "type") == "ROADBLOCK"}} >= 0 || {time > _postDeadline}
+	};
+#else
 	// --- Ways off the island ---
 	private _opportunities = values (EOT_ops get "opportunities");
 	private _boats = _opportunities select {(_x get "kind") == "SEA"};
@@ -219,6 +233,10 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		["SIGHTING", [_number * 500, 0, 0], 0, 50, 60] call EOT_fnc_raiseAlert;
 	};
 	["disguise_challenge_runner", "alerts_have_a_limit", count (EOT_memory get "alerts") == EOT_maxAlerts] call _assert;
+	private _realReports = (EOT_memory get "alerts") apply {_x get "id"};
+	["SIGHTING", [10000, 0, 0], 0, 200, 240, time, createHashMapFromArray [["isSpoof", true]]] call EOT_fnc_addAlert;
+	private _remaining = (EOT_memory get "alerts") apply {_x get "id"};
+	["disguise_challenge_runner", "decoy_cannot_evict_a_real_report", (_realReports - _remaining) isEqualTo [] && {count _remaining == 12}] call _assert;
 
 	// --- What a district learns. Nobody lives in this corner of the map ---
 	private _levelsAt = {
@@ -544,7 +562,6 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	deleteVehicle _peer;
 	deleteVehicle _officer;
 
-	private _command = DUO_headquarters # 0;
 	["hubs_economy_underworld", "interceptor_is_available_to_this_army", ([_command] call EOT_fnc_interceptorTypes) isNotEqualTo [] && {[_command] call EOT_fnc_canIntercept}] call _assert;
 	["hubs_economy_underworld", "patrol_cars_have_no_weapons", ([_command] call EOT_fnc_patrolTypes) isNotEqualTo [] && {([_command] call EOT_fnc_patrolTypes) findIf {[_x] call EOT_fnc_isArmedType} < 0}, [_command] call EOT_fnc_patrolTypes] call _assert;
 
@@ -629,6 +646,14 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	[_player] call EOT_fnc_giveCodebook;
 	private _book = ([_player] call EOT_fnc_pouchOf) # 1;
 	private _wasValid = count ([_player] call EOT_fnc_validCodebook) > 0;
+	private _question = createHashMapFromArray [["speaker", _player], ["channel", call EOT_fnc_armyChannel]];
+	private _challenge = createHashMapFromArray [["transmission", _question], ["until", time - 1]];
+	private _expired = createHashMapFromArray [["callback", _challenge]];
+	private _choices = ([_player, _expired] call EOT_fnc_viewCallback) # 2;
+	private _labels = _choices apply {_x # 1};
+	["papers_ferry_spoof", "radio_shows_word_stall_and_cut", _labels isEqualTo [format ["Read Codebook Word (%1)", _book get "word"], "Stall (""Say again?"")", "Stay Silent / Cut Link"], _labels] call _assert;
+	[_player, _expired, "WORD"] call EOT_fnc_answerCallback;
+	["papers_ferry_spoof", "late_word_cannot_authorize_spoof", "callback" in _expired && {!((_choices # 0) # 3)}] call _assert;
 	_book set ["channel", (_book get "channel") + 1];
 	["papers_ferry_spoof", "codebook_dies_with_the_channel", _wasValid && {count ([_player] call EOT_fnc_validCodebook) == 0}] call _assert;
 	([_player] call EOT_fnc_playerState) set ["pouch", []];
@@ -816,6 +841,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	deleteVehicle _truck;
 	deleteVehicle _box;
 
+#endif
 	// --- Locality and secrets ---
 	private _headlessClients = entities "HeadlessClient_F";
 	["mp_hc_locality", "headless_client_is_connected", _headlessClients findIf {owner _x > 2} >= 0] call _assert;
@@ -832,15 +858,44 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// A registered scheduler entry alone says nothing about what a traveller will actually meet.
 	private _posts = A3E_Zones select {!isNil "_x" && {(_x get "type") == "ROADBLOCK"}};
 	["world_guards", "co10_roadblock_exists", _posts isNotEqualTo [], count _posts] call _assert;
-	private _checkpoint = _posts param [0, createHashMap];
-	if (_posts isNotEqualTo []) then {
-		_player setPosATL ((getMarkerPos (_checkpoint get "marker")) getPos [250, 90]);
+	// Earlier travel can leave the first checkpoint depleted. Prefer a first visit, then a return.
+	private _checkpointIndex = A3E_Zones findIf {
+		!isNil "_x" && {(_x get "type") == "ROADBLOCK"} && {!(_x get "initialized")}
 	};
-	private _checkpointReady = [{
-		_checkpoint getOrDefault ["active", false]
-		&& {(_checkpoint get "groups") findIf {alive leader _x && {isNull objectParent leader _x}} >= 0}
-	}, 20] call _waitFor;
-	["world_guards", "approaching_roadblock_wakes_guard_patrols", _checkpointReady] call _assert;
+	if (_checkpointIndex < 0) then {
+		_checkpointIndex = A3E_Zones findIf {
+			!isNil "_x" && {(_x get "type") == "ROADBLOCK"} && {!(_x get "active")}
+		};
+	};
+	if (_checkpointIndex < 0) then {
+		_checkpointIndex = A3E_Zones findIf {!isNil "_x" && {(_x get "type") == "ROADBLOCK"}};
+	};
+	private _checkpointReady = false;
+	private _checkpointDetails = [];
+	if (_checkpointIndex >= 0) then {
+		private _checkpoint = A3E_Zones # _checkpointIndex;
+		private _returning = _checkpoint get "initialized";
+		private _centre = getMarkerPos (_checkpoint get "marker");
+		private _roads = (_centre nearRoads 300) select {
+			(_x distance2D _centre) >= 200 && {[_x] call EOT_fnc_isDrivable} && {!surfaceIsWater getPosATL _x}
+		};
+		private _approachRoad = _roads param [0, objNull];
+		private _start = _centre getPos [250, 90];
+		if (!isNull _approachRoad) then {
+			_start = getPosATL _approachRoad;
+		};
+		_player setPosATL _start;
+		private _patrols = [];
+		_checkpointReady = [{
+			private _post = A3E_Zones # _checkpointIndex;
+			_patrols = (_post getOrDefault ["groups", []]) select {
+				alive leader _x && {isNull objectParent leader _x} && {(_x getVariable ["a3e_homeMarker", ""]) == (_post get "marker")}
+			};
+			(_post get "active") && {count _patrols >= ([2, 1] select _returning)}
+		}, 20] call _waitFor;
+		_checkpointDetails = [_checkpointIndex, _returning, _checkpoint get "active", _player distance2D _centre, count _patrols, count (_checkpoint getOrDefault ["groups", []])];
+	};
+	["world_guards", "approaching_roadblock_wakes_guard_patrols", _checkpointReady, _checkpointDetails] call _assert;
 	["world_guards", "upstream_roaming_budgets", A3E_MaxAmbientAIGroups == 15 && {A3E_MaxMilitaryTrafficGroups >= 3} && {A3E_MinSpawnCircleDistance == 800} && {A3E_MaxSpawnCircleDistance == 1500} && {call DUO_fnc_isArmourAllowed}, [A3E_MaxAmbientAIGroups, A3E_MaxMilitaryTrafficGroups, A3E_MinSpawnCircleDistance, A3E_MaxSpawnCircleDistance]] call _assert;
 	private _roadCrews = [];
 	private _roaming = [{
@@ -850,7 +905,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		};
 		_roadCrews isNotEqualTo [] && {A3E_AmbientAIGroups findIf {alive leader _x && {isNull objectParent leader _x}} >= 0}
 	}, 45] call _waitFor;
-	["world_guards", "foot_patrols_and_military_traffic_coexist", _roaming, [count A3E_AmbientAIGroups, _roadCrews apply {typeOf (_x get "A3E_groupVehicle")}]] call _assert;
+	["world_guards", "foot_patrols_and_military_traffic_coexist", _roaming, [count A3E_AmbientAIGroups, _roadCrews apply {typeOf (_x getVariable ["A3E_groupVehicle", objNull])}]] call _assert;
 	private _armouredTraffic = [{
 		(missionNamespace getVariable ["A3E_MilitaryTrafficGroups", []]) findIf {
 			private _vehicle = _x getVariable ["A3E_groupVehicle", objNull];
@@ -876,6 +931,10 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// A moving aircraft outruns a road patrol. This earns escalation through a real alert,
 	// without setting a support flag or bypassing the radio queue.
 	private _beforeFlight = (DUO_support select {!(_x get "isRoutine")}) apply {_x get "vehicle"};
+	private _availableFlights = (DUO_support select {
+		(_x get "type") == "AIR_PATROL" && {(_x get "state") != "LEAVING"}
+		&& {[_command, "SEARCH_HELICOPTER", _x get "group", _x get "vehicle"] call EOT_fnc_availableCrew}
+	}) apply {_x get "vehicle"};
 	private _reportVehicle = {
 		params ["_plate", "_category", "_grid", "_armed"];
 		private _details = createHashMapFromArray [
@@ -917,6 +976,9 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		count _helicopter > 0 && {[_flightAt, "Send the helicopter"] call _orderWasHeard}
 	}, 40] call _waitFor;
 	["reported_pursuit", "search_helicopter_loiters_ahead_of_report", _loitering, typeOf (_helicopter getOrDefault ["vehicle", objNull])] call _assert;
+	private _used = _helicopter getOrDefault ["vehicle", objNull];
+	private _unique = {(_x get "vehicle") == _used} count DUO_support == 1;
+	["reported_pursuit", "one_controller_reuses_available_search_flight", _loitering && {_unique} && {_availableFlights isEqualTo [] || {_used in _availableFlights}}, [count _availableFlights, _used in _availableFlights]] call _assert;
 	private _jetAt = time;
 	["PROBE-AIR", "AIR", [11500, 14500, 0], false] call _reportVehicle;
 	private _jet = createHashMap;
