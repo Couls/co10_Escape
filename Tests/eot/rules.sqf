@@ -73,6 +73,12 @@ private _check = {
 ["calm_squad_sends_a_captor", ([false, EOT_captureCalm, false] call EOT_fnc_judgeCapture) == "SEND"] call _check;
 ["prisoner_may_walk_ahead", !([40, 60, 60] call EOT_fnc_hasLeftEscort)] call _check;
 ["prisoner_who_turns_round_is_bolting", [40, 80, 60] call EOT_fnc_hasLeftEscort] call _check;
+["ambush_needs_a_completed_report", ([2, -1, 10] call EOT_fnc_escortCount) == 0] call _check;
+["ambushed_route_gets_two_armed_escorts", ([1, 200, 100] call EOT_fnc_escortCount) == 2 && {([1, 200, 200] call EOT_fnc_escortCount) == 0} && {([0, 200, 100] call EOT_fnc_escortCount) == 0}] call _check;
+["overdue_search_uses_departure_and_jail", ([[1028, 2028, 0], [4000, 5000, 0]] call EOT_fnc_overdueGrid) isEqualTo [2525, 3525, 0]] call _check;
+["no_guard_survives_to_report", ([false, false, false, false] call EOT_fnc_transportAlarm) == "OVERDUE"] call _check;
+["broken_truck_alone_is_not_an_ambush", ([true, false, false, false] call EOT_fnc_transportAlarm) == "STOPPED" && {([true, true, false, false] call EOT_fnc_transportAlarm) == "AMBUSH"}] call _check;
+["lost_driver_counts_as_an_ambush", ([true, false, true, false] call EOT_fnc_transportAlarm) == "AMBUSH"] call _check;
 ["teammate_without_fight_means_waiting", ([true, false] call EOT_fnc_chooseBreakout) == "WAIT"] call _check;
 ["loosening_goes_on_where_it_stopped", ([10, "WAIT"] call EOT_fnc_loosenCuffs) == 11] call _check;
 ["fight_loosens_five_times_as_fast", ([10, "RESCUE"] call EOT_fnc_loosenCuffs) == 15] call _check;
@@ -264,6 +270,8 @@ _ledger set ["AMMO", 1];
 
 // --- Yard, shifts and false radio calls ---
 ["yard_is_for_quiet_days", [true, false, false] call EOT_fnc_mayUseYard && {!([false, false, false] call EOT_fnc_mayUseYard)} && {!([true, true, false] call EOT_fnc_mayUseYard)} && {!([true, false, true] call EOT_fnc_mayUseYard)}] call _check;
+["yard_closes_early_after_a_report", [0, 17.5, 18] call EOT_fnc_yardHours && {!([1, 17.5, 18] call EOT_fnc_yardHours)} && {[1, 12, 18] call EOT_fnc_yardHours} && {!([2, 12, 18] call EOT_fnc_yardHours)}] call _check;
+["yard_tools_restricted_after_report", [0, true] call EOT_fnc_hasYardTool && {!([1, true] call EOT_fnc_hasYardTool)} && {!([0, false] call EOT_fnc_hasYardTool)}] call _check;
 private _fence = call EOT_fnc_layFence;
 private _sideLength = {
 	params ["_direction"];
