@@ -6,6 +6,7 @@ if (_side == sideUnknown) then {
 	_side = (_headquarters get "sides") # 0;
 };
 // Escape Duo: dispatch on a through road near the report, even if the players have since split up.
+if (EOT_isActive && {[_headquarters, _type, _contact] call EOT_fnc_divertTraffic}) exitWith {true};
 private _road = if (EOT_isActive) then {
 	[_contact get "position"] call EOT_fnc_dispatchRoad
 } else {

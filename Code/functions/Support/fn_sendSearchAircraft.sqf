@@ -2,6 +2,7 @@
 params ["_headquarters", "_type", "_aircraftType", "_contact"];
 
 // Escape Duo: approach a reported flight from ahead, outside the players' view.
+if (EOT_isActive && {[_headquarters, _type, _contact] call EOT_fnc_retaskAircraft}) exitWith {true};
 private _start = [];
 if (EOT_isActive && {_type == "SEARCH_HELICOPTER"} && {([_headquarters] call EOT_fnc_airSearchPoint) isNotEqualTo []}) then {
 	_start = (_headquarters get "airTrail") call EOT_fnc_airResponseBase;

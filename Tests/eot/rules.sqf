@@ -6,6 +6,7 @@ if (isNil "EOT_gridSize") then {
 	{
 		call compile preprocessFileLineNumbers _x;
 	} forEach [
+		"EOT\Operations\fn_opsTraffic.sqf",
 		"EOT\Core\fn_coreAI.sqf", "EOT\Core\fn_coreClock.sqf", "EOT\Radio\fn_radioRules.sqf", "EOT\Radio\fn_radioNets.sqf", "EOT\Radio\fn_radioChatter.sqf",
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf", "EOT\Custody\fn_custodyClothing.sqf",
@@ -304,6 +305,13 @@ private _sideLength = {
 ["blocked_pursuit_returns_only_its_own_slot", ([[61, 61, 90], 61] call EOT_fnc_releasePursuitSlot) isEqualTo [61, 90]] call _check;
 ["expired_pursuit_does_not_cancel_new_dispatch", ([[105], 45] call EOT_fnc_releasePursuitSlot) isEqualTo [105]] call _check;
 ["rammer_aims_ahead_of_a_visible_car", ([[100, 50, 0], [10, 0, 0], 30] call EOT_fnc_ramPoint) isEqualTo [110, 50, 0]] call _check;
+["patrol_uses_unarmed_traffic", (["PATROL", "CAR", false, false, true] call EOT_fnc_canDivert)] call _check;
+["armed_car_cannot_answer_as_patrol", !(["PATROL", "CAR", true, false, true] call EOT_fnc_canDivert)] call _check;
+["armour_uses_an_available_patrol", (["ARMOUR", "ARMOUR", true, false, true] call EOT_fnc_canDivert)] call _check;
+["commander_leaves_busy_traffic_alone", !(["ARMOUR", "ARMOUR", true, true, true] call EOT_fnc_canDivert)] call _check;
+["traffic_of_the_other_army_is_unavailable", !(["PATROL", "CAR", false, false, false] call EOT_fnc_canDivert)] call _check;
+["search_uses_a_helicopter_already_flying", (["SEARCH_HELICOPTER", "HELICOPTER", false, false, true] call EOT_fnc_canDivert)] call _check;
+["interceptor_cannot_take_a_drone", !(["INTERCEPT", "DRONE", true, false, true] call EOT_fnc_canDivert)] call _check;
 ["patrol_car_comes_first", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, false] call EOT_fnc_supportStep) isEqualTo [["PATROL", 35]]] call _check;
 ["nothing_else_comes_while_it_answers", ([[["PATROL", 35], ["TRUCK", 35]], true, false] call EOT_fnc_supportStep) isEqualTo []] call _check;
 ["silence_brings_the_rest", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, true] call EOT_fnc_supportStep) isEqualTo [["TRUCK", 35], ["GUNSHIP", 95]]] call _check;

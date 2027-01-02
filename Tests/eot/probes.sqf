@@ -771,7 +771,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 
 	// A moving aircraft outruns a road patrol. This earns escalation through a real alert,
 	// without setting a support flag or bypassing the radio queue.
-	private _beforeFlight = DUO_support apply {_x get "vehicle"};
+	private _beforeFlight = (DUO_support select {!(_x get "isRoutine")}) apply {_x get "vehicle"};
 	private _reportVehicle = {
 		params ["_plate", "_category", "_grid", "_armed"];
 		private _details = createHashMapFromArray [
@@ -857,11 +857,11 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 			private _newWire = (nearestObjects [_wirePoint, ["Land_Razorwire_F"], 10]) - _beforeWire;
 			_newWire findIf {alive _x && {isOnRoad (getPosATL _x)}} >= 0 && {[_reportedAt, "Put wire across the road"] call _orderWasHeard}
 		}, 35] call _waitFor;
-		private _beforeCars = vehicles;
+		private _beforeCars = vehicles select {(_x getVariable ["EOT_chasing", ""]) == "PROBE-LAND"};
 		_reportedAt = time;
 		["PROBE-LAND", "LAND", _roadGrid, true] call _reportVehicle;
 		_pursuing = [{
-			private _newCars = (_rammerPoint nearEntities ["Car", 400]) - _beforeCars;
+			private _newCars = (vehicles - _beforeCars) select {(_x getVariable ["EOT_chasing", ""]) == "PROBE-LAND"};
 			_newCars findIf {
 				private _driver = driver _x;
 				alive _driver && {local _driver} && {side group _driver in (_command get "sides")}

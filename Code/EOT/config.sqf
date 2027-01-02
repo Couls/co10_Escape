@@ -356,6 +356,8 @@ EOT_holdOffTime = 150;                 // seconds that a search for prisoners pa
 EOT_decoyTime = 240;                   // seconds that a false report is followed
 
 EOT_patrolSize = 2;                    // soldiers in a patrol car besides its crew
+EOT_trafficReach = 3500;               // metres from the report to a road crew that can answer it
+EOT_airDuty = [300, 900];              // seconds on station or refuelling, as in co10
 EOT_patrolChanceTime = 35;             // seconds before a new sighting can prove a road patrol fell behind
 EOT_patrolGap = 700;                   // metres from the patrol to the new reported grid
 EOT_vehicleReportPause = 25;           // seconds between reports of one vehicle to the same headquarters
