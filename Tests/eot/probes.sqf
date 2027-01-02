@@ -213,6 +213,10 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		["SIGHTING", [_number * 500, 0, 0], 0, 50, 60] call EOT_fnc_raiseAlert;
 	};
 	["disguise_challenge_runner", "alerts_have_a_limit", count (EOT_memory get "alerts") == EOT_maxAlerts] call _assert;
+	private _realReports = (EOT_memory get "alerts") apply {_x get "id"};
+	["SIGHTING", [10000, 0, 0], 0, 200, 240, time, createHashMapFromArray [["isSpoof", true]]] call EOT_fnc_addAlert;
+	private _remaining = (EOT_memory get "alerts") apply {_x get "id"};
+	["disguise_challenge_runner", "decoy_cannot_evict_a_real_report", (_realReports - _remaining) isEqualTo [] && {count _remaining == 12}] call _assert;
 
 	// --- What a district learns. Nobody lives in this corner of the map ---
 	private _levelsAt = {
@@ -581,6 +585,14 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	[_player] call EOT_fnc_giveCodebook;
 	private _book = ([_player] call EOT_fnc_pouchOf) # 1;
 	private _wasValid = count ([_player] call EOT_fnc_validCodebook) > 0;
+	private _question = createHashMapFromArray [["speaker", _player], ["channel", call EOT_fnc_armyChannel]];
+	private _challenge = createHashMapFromArray [["transmission", _question], ["until", time - 1]];
+	private _expired = createHashMapFromArray [["callback", _challenge]];
+	private _choices = ([_player, _expired] call EOT_fnc_viewCallback) # 2;
+	private _labels = _choices apply {_x # 1};
+	["papers_ferry_spoof", "radio_shows_word_stall_and_cut", _labels isEqualTo [format ["Read Codebook Word (%1)", _book get "word"], "Stall (""Say again?"")", "Stay Silent / Cut Link"], _labels] call _assert;
+	[_player, _expired, "WORD"] call EOT_fnc_answerCallback;
+	["papers_ferry_spoof", "late_word_cannot_authorize_spoof", "callback" in _expired && {!((_choices # 0) # 3)}] call _assert;
 	_book set ["channel", (_book get "channel") + 1];
 	["papers_ferry_spoof", "codebook_dies_with_the_channel", _wasValid && {count ([_player] call EOT_fnc_validCodebook) == 0}] call _assert;
 	([_player] call EOT_fnc_playerState) set ["pouch", []];

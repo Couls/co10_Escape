@@ -292,11 +292,19 @@ private _sideLength = {
 ["no_shift_change_in_a_fight", !([true, false, false, 2] call EOT_fnc_isShiftDue)] call _check;
 ["garrison_does_not_grow_back", !([true, false, true, 0] call EOT_fnc_isShiftDue)] call _check;
 ["missing_envelope_is_noticed", [2, 1] call EOT_fnc_isLogWrong && {!([1, 1] call EOT_fnc_isLogWrong)}] call _check;
+["code_word_needs_book_before_timeout", ["WORD", 19, 20, true, false] call EOT_fnc_validReply && {!(["WORD", 20, 20, true, false] call EOT_fnc_validReply)} && {!(["WORD", 10, 20, false, false] call EOT_fnc_validReply)}] call _check;
+["callback_stall_is_once_only", ["STALL", 5, 20, false, false] call EOT_fnc_validReply && {!(["STALL", 6, 20, false, true] call EOT_fnc_validReply)}] call _check;
+private _eyewitness = createHashMapFromArray [["headquarters", 0], ["kind", "VEHICLE"], ["createdAt", 10], ["expiresAt", 90]];
+["fresh_vehicle_report_beats_decoy", [[_eyewitness], 0, 15] call EOT_fnc_conflictsWithReport && {!([[_eyewitness], 1, 15] call EOT_fnc_conflictsWithReport)} && {!([[_eyewitness], 0, 91] call EOT_fnc_conflictsWithReport)}] call _check;
+_eyewitness set ["isSpoof", true];
+["decoy_cannot_become_its_own_witness", !([[_eyewitness], 0, 15] call EOT_fnc_conflictsWithReport)] call _check;
 ["dead_post_can_be_played", (["KNOWN", false, false, false, 0] call EOT_fnc_judgeSpoof) == "BELIEVED"] call _check;
 ["living_post_protests", (["KNOWN", true, false, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
 ["fresh_sighting_beats_the_radio", (["KNOWN", false, true, false, 0] call EOT_fnc_judgeSpoof) == "BLOWN"] call _check;
 ["unknown_station_is_asked_back", (["UNKNOWN", false, false, false, 0] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
-["third_call_of_a_shift_is_asked_back", (["KNOWN", false, false, false, 2] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
+["second_call_can_still_be_challenged", (["KNOWN", false, false, true, 1] call EOT_fnc_judgeSpoof) == "CALLBACK"] call _check;
+["third_call_cannot_be_saved_by_a_codebook", (["KNOWN", false, false, false, 2] call EOT_fnc_judgeSpoof) == "LIMIT"] call _check;
+["spoof_needs_an_active_channel_and_cooldown", [10, 10, 47, 47, "EARPIECE"] call EOT_fnc_canTransmitSpoof && {!([9, 10, 47, 47, "EARPIECE"] call EOT_fnc_canTransmitSpoof)} && {!([10, 10, 47, 48, "EARPIECE"] call EOT_fnc_canTransmitSpoof)} && {!([10, 10, 47, 47, "OFF"] call EOT_fnc_canTransmitSpoof)}] call _check;
 ["no_mast_no_bearing", ([0] call EOT_fnc_bearingError) < 0 && {([1] call EOT_fnc_bearingError) == 40} && {([3] call EOT_fnc_bearingError) == 22}] call _check;
 
 // --- Support and what is said about the suspect ---

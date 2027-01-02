@@ -44,11 +44,15 @@ EOT_fnc_addAlert = {
 
 	_alerts = _alerts select {
 		private _isSameCase = (_x get "kind") == _kind && {(_x get "headquarters") == (_alert get "headquarters")} && {(_x get "look") isEqualTo (_alert get "look")} && {(_x get "vehicleKey") == (_alert get "vehicleKey")};
-		!(_isSameCase && {((_x get "position") distance2D _position) < 100})
+		private _sameSource = (_alert getOrDefault ["isSpoof", false]) == (_x getOrDefault ["isSpoof", false]);
+		!(_isSameCase && {_sameSource} && {((_x get "position") distance2D _position) < 100})
 	};
 	_alerts pushBack _alert;
 	if (count _alerts > EOT_maxAlerts) then {
 		_alerts = [_alerts, [], {
+			if (_x getOrDefault ["isSpoof", false]) exitWith {
+				(_x get "createdAt") - 1e6
+			};
 			(EOT_alertPriority getOrDefault [_x get "kind", 0]) * 1e6 + (_x get "createdAt")
 		}, "DESCEND"] call BIS_fnc_sortBy;
 		_alerts resize EOT_maxAlerts;
