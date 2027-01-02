@@ -4,14 +4,18 @@
   Tests/eot/run_server.py --server "C:/Arma3Server"                          without mods
   Tests/eot/run_server.py --server ... --mode LAMBS_ESCAPE --mods "@cba_a3;@lambs_danger"
   Tests/eot/run_server.py --server ... --version "RHS d" --mods "@cba_a3;@ace;@rhsafrf;@rhsusaf;@rhsgref;@rhssaf"
-  Tests/eot/run_server.py --read-log some.rpt                                only judge a log
+  Tests/eot/run_server.py --read-log server.rpt --hc-log hc.rpt              judge both roles
   Tests/eot/run_server.py --read-input some.rpt                              wheel and key use in a playtest
 
 Uses a packed mission and profiles of its own, listens on this machine only, and writes a report next to
 the log. The best result is the ENGINE-HEADLESS rung. It never stands in for a human at the screen.
 """
 import argparse
+from contextlib import ExitStack
 import hashlib
+import os
+import secrets
+import tempfile
 import json
 import re
 import shutil
@@ -29,7 +33,9 @@ import build  # noqa: E402
 TIME_LIMIT = 1080
 SERVER_CONFIG = """hostname = "EscapeProbe";
 password = "{password}";
-maxPlayers = 4;
+maxPlayers = 12;
+voteMissionPlayers = 99;
+disableVoN = 1;
 loopback = 1;
 upnp = 0;
 persistent = 1;
@@ -41,94 +47,265 @@ class Missions {{ class Probe {{ template = "{template}"; difficulty = "Regular"
 """
 # Lines that Arma itself writes at start-up. Everything else that looks like an error counts
 BENIGN = [r"Error: Hitpoint .* not found", r"No speaker given for", r"Warning Message: No entry .*\.cfgWorlds"]
-ERROR = re.compile(r"Error in expression|Error position|Error Undefined|Warning Message:|EOT_ERROR\|")
+ERROR = re.compile(r"Error in expression|Error position|Error Undefined|Warning Message:|EOT_ERROR\||ScriptError|Undefined variable|Missing addons|File .* not found|Cannot load|Cannot open|Error compiling|Error Missing", re.I)
 
 
-def build_probe(version):
+HC = b'''
+    class Item5 {
+        side="LOGIC";
+        class Vehicles {
+            items=1;
+            class Item0 {
+                position[]={12944,28,18904};
+                id=30;
+                side="LOGIC";
+                vehicle="HeadlessClient_F";
+                player="PLAY CDG";
+                leader=1;
+                skill=0.6;
+                text="EOT_ProbeHC";
+                forceHeadlessClient=1;
+            };
+        };
+    };
+'''
+
+
+def add_headless_slot(sqm):
+    if (sqm.count(b"items=5;") != 1 or sqm.count(b"class Markers") != 1
+            or b"HeadlessClient_F" in sqm or b"id=30;" in sqm):
+        raise ValueError("Unexpected Altis group list. Check the headless slot before running probes.")
+    end = sqm.rindex(b"};", 0, sqm.index(b"class Markers"))
+    return sqm[:end].replace(b"items=5;", b"items=6;") + HC + sqm[end:]
+
+
+def build_probe(version, run_id, root):
     base_config, mods, islands, duo_config = build.load_configs()
-    build.BUILD_FOLDER.mkdir(exist_ok=True)
     mission = dict(next(entry for entry in duo_config["Missions"] if entry["mod"] == version), name="EscapeProbe")
-    folder = build.assemble_mission(mission, base_config, mods, islands, duo_config, True)
-    shutil.copytree(TESTS, folder / "Tests" / "eot", ignore=shutil.ignore_patterns("*.py", "*.sh", "*.json", "*.md", "__pycache__", "reports"))
-    with open(folder / "init.sqf", "a") as init_file:
+    previous = build.BUILD_FOLDER
+    try:
+        build.BUILD_FOLDER = root
+        folder = build.assemble_mission(mission, base_config, mods, islands, duo_config, True)
+    finally:
+        build.BUILD_FOLDER = previous
+    sqm = folder / "mission.sqm"
+    sqm.write_bytes(add_headless_slot(sqm.read_bytes()))
+    description = folder / "description.ext"
+    data = description.read_bytes().replace(b"maxPlayers = 10;", b"maxPlayers = 11;")
+    data = data.replace(b"allowFunctionsRecompile = 1;", b"allowFunctionsRecompile = 0;")
+    description.write_bytes(data + f'\nskipLobby = 1;\nEOT_probeId = "{run_id}";\n'.encode("ascii"))
+    destination = folder / "Tests" / "eot"
+    destination.mkdir(parents=True)
+    for name in ("probes.sqf", "rules.sqf"):
+        shutil.copyfile(TESTS / name, destination / name)
+    with open(folder / "init.sqf", "a", encoding="utf-8") as init_file:
         init_file.write('\ncall compile preprocessFileLineNumbers "Tests\\eot\\probes.sqf";\n')
-    pbo = build.BUILD_FOLDER / (folder.name + ".pbo")
+    pbo = root / (folder.name + ".pbo")
     build.pack_pbo(folder, pbo)
-    shutil.rmtree(folder)
     return pbo
 
 
-def judge(log, mode, pbo_hash=""):
-    """Turns a server log into a report. A missing assertion counts as a failure."""
+def measure_fps(log):
+    """Use the server's timestamped frame samples, including all complete rolling ten-second windows."""
+    samples = re.findall(r"EOT_FPS\|([\d.]+)\|([\d.]+)\|([\d.]+)\|", log)
+    if not samples or len(samples) != log.count("EOT_FPS|"):
+        return None
+    try:
+        readings = [tuple(map(float, sample)) for sample in samples]
+    except ValueError:
+        return None
+    if readings[-1][0] - readings[0][0] < 10:
+        return None
+    seconds = total = window = 0.0
+    lowest = float("inf")
+    start = 1
+    for index in range(1, len(readings)):
+        elapsed, rate, _ = readings[index]
+        interval = elapsed - readings[index - 1][0]
+        if not 0 < interval <= 1:
+            return None
+        seconds += interval
+        total += interval * rate
+        window += interval * rate
+        if seconds >= 10:
+            while readings[start][0] <= elapsed - 10:
+                window -= (readings[start][0] - readings[start - 1][0]) * readings[start][1]
+                start += 1
+            excess = elapsed - 10 - readings[start - 1][0]
+            lowest = min(lowest, (window - excess * readings[start][1]) / 10)
+    return {"seconds": seconds, "samples": len(readings), "mean": total / seconds,
+            "lowest_10s": lowest, "minimum": min(sample[2] for sample in readings)}
+
+
+def judge(log, mode, pbo_hash="", *, peer="", version="Vanilla", run_id=""):
+    """Require a matching HC and dedicated server from exactly one completed packed run."""
     manifest = json.loads((TESTS / "manifest.json").read_text())
     expected = [f"{probe}/{name}" for probe, names in manifest["probes"].items() for name in names]
     probes = re.findall(r"EOT_PROBE\|(PASS|FAIL)\|(\w+)\|(\w+)\|(.*)", log)
     rules = re.findall(r"EOT_RULE\|(PASS|FAIL)\|(\w+)", log)
     actual = [f"{probe}/{name}" for _, probe, name, _ in probes]
-    allowed, errors = {}, []
-    for line in log.splitlines():
-        if ERROR.search(line):
-            pattern = next((entry for entry in BENIGN if re.search(entry, line)), None)
-            if pattern:
-                allowed[pattern] = allowed.get(pattern, 0) + 1
-            else:
-                errors.append(line.strip()[:300])
-    fps = re.search(r"EOT_FPS\|([\d.]+)\|([\d.]+)", log)
-    fps = [float(value) for value in fps.groups()] if fps else None
+    actual_rules = [name for _, name in rules]
     failed = [f"{probe}/{name} {details.strip()}" for state, probe, name, details in probes if state == "FAIL"]
     failed += [f"rules/{name}" for state, name in rules if state == "FAIL"]
+    allowed, errors = {}, []
+    role_pattern = r"EOT_ROLE\|(\w+)\|(\w+)\|([\w ]+)\|([a-f0-9]+)\|"
+    for role, content in (("SERVER", log), ("HC", peer)):
+        receipts = re.findall(role_pattern, content)
+        if not run_id and receipts:
+            run_id = receipts[0][3]
+        if receipts != [(role, mode, version, run_id)] or content.count("EOT_ROLE|") != 1:
+            failed.append(f"{role} absent, duplicated, or wrong mode, version or run")
+        if content.count("Starting mission:") > 1:
+            failed.append(f"{role} loaded more than one mission")
+        for line in content.splitlines():
+            if ERROR.search(line):
+                pattern = next((entry for entry in BENIGN if re.search(entry, line)), None)
+                if pattern:
+                    allowed[pattern] = allowed.get(pattern, 0) + 1
+                else:
+                    errors.append(f"{role}: {line.strip()[:300]}")
+    if log.count("EOT_DONE|") != 1 or log.count("EOT_RULE|DONE|") != 1:
+        failed.append("incomplete run")
+    in_order = (actual == expected and actual_rules == manifest["rules"]
+                and len(actual) == log.count("EOT_PROBE|") and len(actual_rules) + 1 == log.count("EOT_RULE|")
+                and log.rfind("EOT_RULE|DONE|") < log.find("EOT_PROBE|")
+                and max(log.rfind("EOT_PROBE|"), log.rfind("EOT_FPS|")) < log.find("EOT_DONE|"))
+    fps = measure_fps(log)
+    low = fps is None or fps["mean"] < 30 or fps["lowest_10s"] < 30 or fps["minimum"] < 20
+    if low:
+        failed.append("missing or insufficient FPS evidence")
     report = {
         "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "commit": build.current_commit(),
-        "has_local_changes": bool(subprocess.run(["git", "status", "--porcelain"], cwd=REPOSITORY, capture_output=True, text=True).stdout.strip()),
-        "mode": mode,
-        "pbo_sha1": pbo_hash,
+        "mode": mode, "version": version, "run_id": run_id, "pbo_sha1": pbo_hash,
         "failed": failed,
-        "missing": [name for name in expected if name not in actual] + [f"rules/{name}" for name in manifest["rules"] if name not in [rule for _, rule in rules]],
-        "is_in_order": actual == expected,
+        "missing": [name for name in expected if name not in actual] +
+                   [f"rules/{name}" for name in manifest["rules"] if name not in actual_rules],
+        "is_in_order": in_order,
         "errors": errors,
         "allowed_warnings": allowed,
         "fps": fps,
-        "is_fps_low": bool(fps) and fps[0] < 30,
+        "is_fps_low": low,
     }
-    is_good = not failed and not report["missing"] and not errors and report["is_in_order"] and bool(fps) and fps[0] >= 20
-    report["rung"] = "ENGINE-HEADLESS" if is_good else "OFFLINE"
+    report["rung"] = "ENGINE-HEADLESS" if not failed and not errors and in_order else "OFFLINE"
     return report
 
 
+def read_role(folder):
+    logs = list(folder.glob("*.rpt"))
+    if len(logs) != 1:
+        return ""
+    return logs[0].read_bytes().decode("utf-8", "replace")
+
+
+def mirror_game(server, folder, program, cleanup):
+    """Expose only game data. No link points to installed missions, profiles or configuration."""
+    parts = ("Addons", "Dta", "Argo", "Curator", "Enoch", "Expansion", "Heli", "Jets",
+             "Kart", "Mark", "Orange", "Tacops", "Tank", "AoW", "Dll", "Keys")
+    for name in parts:
+        source = server / name
+        if not source.is_dir():
+            source = server / name.lower()
+        if not source.is_dir():
+            continue
+        target = folder / source.name
+        if os.name == "nt":
+            import _winapi
+            _winapi.CreateJunction(str(source), str(target))
+            cleanup.callback(target.rmdir)
+        else:
+            target.symlink_to(source, target_is_directory=True)
+            cleanup.callback(target.unlink)
+    for source in [program, server / "steam_appid.txt", *server.glob("*.dll"), *server.glob("*.so")]:
+        if source.is_file():
+            copy = Path(shutil.copy2(source, folder / source.name))
+            cleanup.callback(copy.unlink)
+
+
+def stop(process):
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+
+
 def run(arguments):
-    server = Path(arguments.server)
+    server = Path(arguments.server).resolve()
     names = ["arma3server_x64.exe", "arma3server_x64", "arma3server.exe", "arma3server"]
     program = next((server / name for name in names if (server / name).is_file()), None)
     if not program:
         sys.exit(f"No Arma 3 server in {server}")
-    pbo = build_probe(arguments.version)
-    installed = server / "mpmissions" / pbo.name
-    installed.parent.mkdir(exist_ok=True)
-    folder = TESTS / "reports" / f"{datetime.now():%Y%m%d-%H%M%S}-{arguments.mode}"
-    folder.mkdir(parents=True)
-    password = hashlib.sha1(str(time.time_ns()).encode()).hexdigest()
-    (folder / "server.cfg").write_text(SERVER_CONFIG.format(password=password, template=pbo.stem))
-    shutil.copy(pbo, installed)
+    mods = [(server / path.strip()).resolve() for path in arguments.mods.split(";") if path.strip()]
+    for mod in mods:
+        if not mod.is_dir():
+            sys.exit(f"Missing mod directory: {mod}")
+    if not (REPOSITORY / "Code/Revive/functions").is_dir():
+        sys.exit("The pinned Revive submodule is required for a packed gate")
+    run_id = secrets.token_hex(12)
+    profiles = REPOSITORY.parent / "test-profiles"
+    profiles.mkdir(exist_ok=True)
+    if profiles.resolve() != profiles:
+        sys.exit(f"Refusing redirected test profile directory: {profiles}")
+    with tempfile.TemporaryDirectory(dir=profiles) as temp:
+        pbo = build_probe(arguments.version, run_id, Path(temp))
+        blob = pbo.read_bytes()
+    digest = hashlib.sha1(blob).hexdigest()
+    folder = profiles / f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-eot-{arguments.mode}-{digest[:12]}"
+    folder.mkdir()
+    missions = folder / "mpmissions"
+    missions.mkdir()
+    installed = missions / pbo.name
+    installed.write_bytes(blob)
+    if installed.read_bytes() != blob:
+        raise RuntimeError("Probe PBO changed during copy")
+    password = secrets.token_hex(16)
+    config = folder / "server.cfg"
+    config.write_text(SERVER_CONFIG.format(password=password, template=pbo.stem), encoding="ascii")
+    common = [str(folder / program.name), "-port=2602", "-noSound", "-noSplash", "-world=empty",
+              "-loopback=1", "-noLauncher", "-skipIntro", "-ip=127.0.0.1", "-noPause"]
+    if mods:
+        common.append("-mod=" + ";".join(map(str, mods)))
+    status = subprocess.run(["git", "status", "--porcelain"], cwd=REPOSITORY, capture_output=True, text=True)
+    commit = build.current_commit()
+    print(f"Probe profiles: {folder}", flush=True)
+    with ExitStack() as cleanup:
+        mirror_game(server, folder, program, cleanup)
 
-    common = [str(program), "-port=2602", "-nosound", f"-mod={arguments.mods}"]
-    processes, log = [], ""
-    try:
-        processes.append(subprocess.Popen(common + [f"-config={folder / 'server.cfg'}", f"-profiles={folder / 'server'}", "-name=probe", "-autoInit"], cwd=server))
-        time.sleep(20)
-        processes.append(subprocess.Popen(common + ["-client", "-connect=127.0.0.1", f"-password={password}", f"-profiles={folder / 'client'}", "-name=headless"], cwd=server))
-        give_up_at = time.monotonic() + TIME_LIMIT
-        while time.monotonic() < give_up_at and processes[0].poll() is None and "EOT_DONE|" not in log:
+        def launch(role, args):
+            home = folder / role
+            home.mkdir()
+            cores = min(4 if role == "server" else 2, max(1, (os.cpu_count() or 2) // 2))
+            command = [*common, f"-profiles={home}", f"-name=EOT_{role}", f"-cpuCount={cores}", *args]
+            process = subprocess.Popen(command, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                       stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            cleanup.callback(stop, process)
+            return process
+
+        dedicated = launch("server", ["-config=server.cfg", "-autoInit", "-limitFPS=60"])
+        time.sleep(2)
+        client = launch("hc", ["-client", "-connect=127.0.0.1", f"-password={password}"])
+        deadline = time.monotonic() + TIME_LIMIT
+        reason = "timeout"
+        while time.monotonic() < deadline:
+            if dedicated.poll() is not None or client.poll() is not None:
+                reason = "premature process exit"
+                break
+            log = read_role(folder / "server")
+            if "EOT_DONE|" in log:
+                reason = "complete"
+                break
             time.sleep(2)
-            logs = sorted((folder / "server").rglob("*.rpt"))
-            # Only the log of this run: mixing several would blame one for the errors of another
-            log = logs[-1].read_text(errors="replace") if logs else ""
-    finally:
-        for process in processes:
-            process.terminate()
-        installed.unlink(missing_ok=True)
-    report = judge(log, arguments.mode, hashlib.sha1(pbo.read_bytes()).hexdigest())
-    (folder / "report.json").write_text(json.dumps(report, indent=1))
+    log = read_role(folder / "server")
+    peer = read_role(folder / "hc")
+    report = judge(log, arguments.mode, digest, peer=peer, version=arguments.version, run_id=run_id)
+    report.update(commit=commit, has_local_changes=bool(status.stdout) if status.returncode == 0 else None,
+                  profile=str(folder), stop=reason)
+    if reason != "complete":
+        report["failed"].append(reason)
+        report["rung"] = "OFFLINE"
+    (folder / "report.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
     return report
 
 
@@ -149,13 +326,16 @@ def main():
     parser.add_argument("--version", choices=["Vanilla", "RHS d"], default="Vanilla", help="RHS d also needs its mods in --mods")
     parser.add_argument("--mods", default="")
     parser.add_argument("--read-log", type=Path)
+    parser.add_argument("--hc-log", type=Path)
     parser.add_argument("--read-input", type=Path)
     arguments = parser.parse_args()
     if arguments.read_input:
         read_input(arguments.read_input.read_text(errors="replace"))
         return
     if arguments.read_log:
-        report = judge(arguments.read_log.read_text(errors="replace"), arguments.mode)
+        peer = arguments.hc_log.read_text(errors="replace") if arguments.hc_log else ""
+        report = judge(arguments.read_log.read_text(errors="replace"), arguments.mode,
+                       peer=peer, version=arguments.version)
     elif arguments.server:
         report = run(arguments)
     else:
