@@ -315,6 +315,7 @@ EOT_jobDistance = [1200, 7000];        // metres between the two places
 
 // --- Papers and ferries --------------------------------------------------------------------
 EOT_patDownTime = 5;                   // seconds
+EOT_patDownPoses = ["AmovPercMstpSlowWrflDnon_gear", "AmovPknlMstpSnonWnonDnon_gear"];
 EOT_patDownReach = 2;                  // metres within which a guard can search somebody
 // How Arma simulates what goes off. The same in every mod, other than the names of the things themselves
 EOT_explosiveKinds = ["shotgrenade", "shotmine", "shotdirectionalbomb", "shottimebomb", "shotboundingmine", "shotrocket", "shotmissile"];

@@ -3,10 +3,14 @@
 
 EOT_fnc_initInput = {
 	EOT_isCuffed = false;
+	EOT_hasHandsUp = false;
+	EOT_handsRevision = 0;
 	// Everybody can sprint for as long as he likes
 	player enableStamina false;
 	player addEventHandler ["Respawn", {
 		EOT_isCuffed = false;
+		EOT_hasHandsUp = false;
+		EOT_handsRevision = EOT_handsRevision + 1;
 		player forceWalk false;
 		player enableStamina false;
 	}];
@@ -19,15 +23,15 @@ EOT_fnc_initInput = {
 	};
 	player addEventHandler ["GetOutMan", {
 		// Who gets out with his hands up keeps them up
-		if (call EOT_fnc_areHandsUp && {(player getVariable ["EOT_custody", ""]) == ""}) then {
-			player action ["SwitchWeapon", player, player, 100];
-			player playActionNow "Surrender";
+		if (call EOT_fnc_shouldRaiseHands) then {
+			[true] call EOT_fnc_raiseHands;
 		} else {
 			[] spawn EOT_fnc_recoverPose;
 		};
 	}];
 	player addEventHandler ["GetInMan", {
 		params ["", "", "_vehicle"];
+		EOT_handsRevision = EOT_handsRevision + 1;
 		// Getting in takes both hands
 		if (call EOT_fnc_areHandsUp) then {
 			EOT_hasHandsUp = false;
@@ -140,6 +144,16 @@ EOT_fnc_areHandsUp = {
 	missionNamespace getVariable ["EOT_hasHandsUp", false]
 };
 
+EOT_fnc_keepSurrender = {
+	params ["_raised", "_cuffed", "_phase"];
+	_raised && {!_cuffed} && {_phase in ["", "CHECK", "ANSWERED"]}
+};
+
+EOT_fnc_shouldRaiseHands = {
+	alive player && {!([player] call EOT_fnc_isDown)}
+	&& {[call EOT_fnc_areHandsUp, EOT_isCuffed, player getVariable ["EOT_custody", ""]] call EOT_fnc_keepSurrender}
+};
+
 EOT_fnc_toggleHands = {
 	EOT_hasHandsUp = !(call EOT_fnc_areHandsUp);
 	[player, EOT_hasHandsUp] remoteExecCall ["EOT_fnc_requestHands", 2];
@@ -153,10 +167,9 @@ EOT_fnc_toggleHands = {
 		[_note] call EOT_fnc_inform;
 	};
 	if (EOT_hasHandsUp) then {
-		player action ["SwitchWeapon", player, player, 100];
-		player playActionNow "Surrender";
+		[false] call EOT_fnc_raiseHands;
 	} else {
-		[player, ""] remoteExec ["switchMove", 0];
+		player switchMove "";
 	};
 };
 

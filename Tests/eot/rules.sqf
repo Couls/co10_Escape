@@ -67,6 +67,15 @@ private _check = {
 ["running_is_bolting_and_not_refusing", (["LAST_WARNING", 9, false, true, false] call EOT_fnc_nextChallengePhase) == "BOLTED"] call _check;
 ["driver_gets_time_to_step_out", !([true, 4] call EOT_fnc_canBeginCheck) && {[true, 5] call EOT_fnc_canBeginCheck} && {[false, 0] call EOT_fnc_canBeginCheck}] call _check;
 ["pat_down_needs_close_continuous_sight", [1.9, true] call EOT_fnc_canSearchHere && {!([2.4, true] call EOT_fnc_canSearchHere)} && {!([1.9, false] call EOT_fnc_canSearchHere)}] call _check;
+private _gunsCarried = ["rifle", "launcher", "pistol"];
+["sidearm_hidden_in_holster", !([_gunsCarried, "", "AmovPercMstpSnonWnonDnon"] call EOT_fnc_weaponShows)] call _check;
+["sidearm_in_hand_is_visible", [_gunsCarried, "pistol", "AmovPercMstpSlowWpstDnon"] call EOT_fnc_weaponShows] call _check;
+["holster_key_conceals_long_gun", !([_gunsCarried, "", ""] call EOT_fnc_weaponShows) && {!([_gunsCarried, "rifle", "AmovPercMstpSnonWnonDnon"] call EOT_fnc_weaponShows)}] call _check;
+["redrawing_rifle_ends_concealment", [_gunsCarried, "rifle", "AmovPercMstpSrasWrflDnon"] call EOT_fnc_weaponShows] call _check;
+["pat_down_misses_sidearms", !([[2, 2, 4096]] call EOT_fnc_searchFindsGun)] call _check;
+["pat_down_finds_packed_long_guns", [[2, 1]] call EOT_fnc_searchFindsGun && {[[4]] call EOT_fnc_searchFindsGun}] call _check;
+["surrender_exit_keeps_hands_during_check", [true, false, "CHECK"] call EOT_fnc_keepSurrender && {[true, false, "ANSWERED"] call EOT_fnc_keepSurrender}] call _check;
+["surrender_exit_stops_on_release_or_cuffs", !([false, false, ""] call EOT_fnc_keepSurrender) && {!([true, true, ""] call EOT_fnc_keepSurrender)} && {!([true, false, "ESCORT"] call EOT_fnc_keepSurrender)}] call _check;
 ["clean_answer_means_release", ([[], "explain", 0] call EOT_fnc_judgeCheck) == "RELEASE"] call _check;
 ["evidence_means_arrest", ([["carries a weapon"], "explain", 1] call EOT_fnc_judgeCheck) == "ARREST"] call _check;
 ["fight_comes_before_prisoners", ([true, 99, false] call EOT_fnc_judgeCapture) == "WAIT"] call _check;

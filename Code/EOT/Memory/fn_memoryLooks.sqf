@@ -206,12 +206,17 @@ EOT_fnc_bearingName = {
 	[(_angle + 360) mod 360] call EOT_fnc_directionName
 };
 
-// Rifles and launchers show on the back. A pistol in its holster does not, one in the hand does
+// The normal holster key and inventory transfers both leave the hands empty.
+// During transitions Arma can still name the last weapon in an unarmed pose.
+EOT_fnc_weaponShows = {
+	params ["_guns", "_selected", "_animation"];
+	_selected != "" && {_selected in _guns} && {!("wnon" in toLowerANSI _animation)}
+};
+
 EOT_fnc_hasVisibleWeapon = {
 	params ["_person"];
-	primaryWeapon _person != "" || {secondaryWeapon _person != ""} || {
-		handgunWeapon _person != "" && {currentWeapon _person == handgunWeapon _person} && {!weaponLowered _person}
-	}
+	private _guns = [primaryWeapon _person, secondaryWeapon _person, handgunWeapon _person];
+	[_guns, currentWeapon _person, animationState _person] call EOT_fnc_weaponShows
 };
 
 // A uniform alone alarms nobody. Body armour, a helmet or a weapon does

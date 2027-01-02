@@ -78,11 +78,24 @@ EOT_fnc_isFaceKnown = {
 };
 
 // --- Search ---
+// The weapon slot is shared by vanilla and RHS. Pistols (2) escape a pat-down.
+EOT_fnc_searchFindsGun = {
+	params ["_weaponTypes"];
+	_weaponTypes findIf {_x in [1, 4]} >= 0
+};
+
 // Only what is on him. What he has hidden elsewhere stays hidden. Works with the items of any mod
 EOT_fnc_findContraband = {
 	params ["_player"];
 	private _found = [];
-	if (weapons _player select {!(_x isKindOf ["Binocular", configFile >> "CfgWeapons"])} isNotEqualTo []) then {
+	private _guns = [primaryWeapon _player, secondaryWeapon _player] - [""];
+	{
+		if (!isNull _x) then {
+			_guns append (weaponCargo _x);
+		};
+	} forEach [uniformContainer _player, vestContainer _player, backpackContainer _player];
+	private _types = _guns apply {getNumber (configFile >> "CfgWeapons" >> _x >> "type")};
+	if ([_types] call EOT_fnc_searchFindsGun) then {
 		_found pushBack "a weapon";
 	};
 	private _isDangerous = (magazines _player) findIf {
@@ -118,6 +131,57 @@ EOT_fnc_canSearchHere = {
 	_distance <= EOT_patDownReach && {_hasSight}
 };
 
+// Only the guard animates. The player remains free to draw, move away or interrupt the search.
+EOT_fnc_animatePatDown = {
+	params ["_player", "_guard", "_context", "_kind"];
+	private _number = (_guard getVariable ["EOT_searchNumber", 0]) + 1;
+	_guard setVariable ["EOT_searchNumber", _number];
+	[_player, _guard, _context, _kind, _number] spawn {
+		params ["_player", "_guard", "_context", "_kind", "_number"];
+		private _state = [_player] call EOT_fnc_playerState;
+		private _started = time;
+		private _lastPose = "";
+		private _active = {
+			if (!alive _guard || {!alive _player} || {[_player] call EOT_fnc_isDown}
+				|| {!isNull objectParent _guard} || {!isNull objectParent _player}
+				|| {lifeState _guard == "INCAPACITATED"} || {behaviour _guard == "COMBAT"}
+				|| {(_guard getVariable ["EOT_searchNumber", 0]) != _number}
+				|| {!([_guard distance _player, [_guard, _player] call EOT_fnc_hasSightline] call EOT_fnc_canSearchHere)}) exitWith {false};
+			if (_kind == "FERRY") exitWith {
+				((_state get "task") getOrDefault ["number", -1]) == (_context get "number")
+				&& {[_player, _context] call EOT_fnc_isTaskPossible}
+			};
+			private _custody = _state get "custody";
+			if ((_custody getOrDefault ["guard", objNull]) != _guard) exitWith {false};
+			if (_kind == "YARD") exitWith {
+				(_custody get "phase") == "JAILED" && {"yardSearchAt" in _custody}
+			};
+			(_custody get "phase") == "CHECK" && {_custody getOrDefault ["isSearching", false]}
+		};
+		if !(call _active) exitWith {};
+		[_guard, _player] remoteExec ["doWatch", _guard];
+		{
+			if !(call _active) exitWith {};
+			if (isClass (configFile >> "CfgMovesMaleSdr" >> "States" >> _x)) then {
+				_lastPose = _x;
+				[_guard, [_x, 0, 1, true]] remoteExec ["switchMove", _guard];
+			};
+			private _until = _started + EOT_patDownTime * (_forEachIndex + 1) / count EOT_patDownPoses;
+			waitUntil {
+				sleep 0.2;
+				time >= _until || {!(call _active)}
+			};
+		} forEach EOT_patDownPoses;
+		if (!alive _guard || {lifeState _guard == "INCAPACITATED"} || {(_guard getVariable ["EOT_searchNumber", 0]) != _number}) exitWith {};
+		if (_lastPose != "" && {animationState _guard == _lastPose}) then {
+			[_guard, ""] remoteExec ["switchMove", _guard];
+		};
+		if (behaviour _guard != "COMBAT") then {
+			[_guard, objNull] remoteExec ["doWatch", _guard];
+		};
+	};
+};
+
 EOT_fnc_searchSuspect = {
 	params ["_player", "_custody"];
 	private _guard = _custody get "guard";
@@ -147,10 +211,11 @@ EOT_fnc_searchSuspect = {
 	if !(_custody getOrDefault ["isSearching", false]) exitWith {
 		_custody set ["isSearching", true];
 		_custody set ["decideAt", time + EOT_patDownTime];
-		[_guard, "Gesture_Point"] remoteExec ["playActionNow", _guard];
+		[_player, _guard, _custody, "CHECK"] call EOT_fnc_animatePatDown;
 		[_player, _guard, "Arms out. I'm going to search you."] call EOT_fnc_sayToPlayer;
 		true
 	};
+	_custody set ["isSearching", false];
 	_custody set ["isSearched", true];
 	private _found = [_player] call EOT_fnc_findContraband;
 	if (_found isNotEqualTo []) then {

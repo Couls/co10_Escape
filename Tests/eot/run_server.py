@@ -79,7 +79,7 @@ def add_headless_slot(sqm):
     return sqm[:end].replace(b"items=5;", b"items=6;") + HC + sqm[end:]
 
 
-def build_probe(version, run_id, root, presence=False):
+def build_probe(version, run_id, root, presence=False, interactions=False):
     base_config, mods, islands, duo_config = build.load_configs()
     mission = dict(next(entry for entry in duo_config["Missions"] if entry["mod"] == version), name="EscapeProbe")
     mission["require"] = [*mission.get("require", []), "A3_Characters_F"]
@@ -102,9 +102,12 @@ def build_probe(version, run_id, root, presence=False):
     destination.mkdir(parents=True)
     for name in ("probes.sqf", "rules.sqf"):
         shutil.copyfile(TESTS / name, destination / name)
-    if presence:
+    if presence or interactions:
         probes = destination / "probes.sqf"
-        probes.write_bytes(b"#define EOT_PRESENCE_ONLY\n" + probes.read_bytes())
+        flags = b"#define EOT_PRESENCE_ONLY\n"
+        if interactions:
+            flags += b"#define EOT_INTERACTIONS_ONLY\n"
+        probes.write_bytes(flags + probes.read_bytes())
     with open(folder / "init.sqf", "a", encoding="utf-8") as init_file:
         init_file.write('\ncall compile preprocessFileLineNumbers "Tests\\eot\\probes.sqf";\n')
     pbo = root / (folder.name + ".pbo")
@@ -144,12 +147,14 @@ def measure_fps(log):
             "lowest_10s": lowest, "minimum": min(sample[2] for sample in readings)}
 
 
-def judge(log, mode, pbo_hash="", *, peer="", version="Vanilla", run_id="", presence=False, manifest=None):
+def judge(log, mode, pbo_hash="", *, peer="", version="Vanilla", run_id="", presence=False, interactions=False, manifest=None):
     """Require a matching HC and dedicated server from exactly one completed packed run."""
     if manifest is None:
         manifest = json.loads((TESTS / "manifest.json").read_text())
-    if presence:
-        groups = ("core_boot", "mp_hc_locality", "world_guards", "reported_pursuit")
+    if presence or interactions:
+        groups = ("core_boot", "mp_hc_locality")
+        if presence:
+            groups += ("world_guards", "reported_pursuit")
         manifest = dict(manifest, probes={key: manifest["probes"][key] for key in groups})
     expected = [f"{probe}/{name}" for probe, names in manifest["probes"].items() for name in names]
     probes = re.findall(r"EOT_PROBE\|(PASS|FAIL)\|(\w+)\|(\w+)\|(.*)", log)
@@ -197,9 +202,9 @@ def judge(log, mode, pbo_hash="", *, peer="", version="Vanilla", run_id="", pres
         "fps": fps,
         "is_fps_low": low,
     }
-    report["scope"] = "presence" if presence else "full"
+    report["scope"] = "interactions" if interactions else ("presence" if presence else "full")
     report["passed"] = not failed and not errors and in_order
-    report["rung"] = "ENGINE-HEADLESS" if report["passed"] and not presence else "OFFLINE"
+    report["rung"] = "ENGINE-HEADLESS" if report["passed"] and report["scope"] == "full" else "OFFLINE"
     return report
 
 
@@ -263,7 +268,7 @@ def run(arguments):
         sys.exit(f"Refusing redirected test profile directory: {profiles}")
     with tempfile.TemporaryDirectory(dir=profiles) as temp:
         manifest = json.loads((TESTS / "manifest.json").read_text())
-        pbo = build_probe(arguments.version, run_id, Path(temp), arguments.presence)
+        pbo = build_probe(arguments.version, run_id, Path(temp), arguments.presence, arguments.interactions)
         blob = pbo.read_bytes()
     digest = hashlib.sha1(blob).hexdigest()
     folder = profiles / f"{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-eot-{arguments.mode}-{digest[:12]}"
@@ -315,7 +320,7 @@ def run(arguments):
     log = read_role(folder / "server")
     peer = read_role(folder / "hc")
     report = judge(log, arguments.mode, digest, peer=peer, version=arguments.version, run_id=run_id,
-                   presence=arguments.presence, manifest=manifest)
+                   presence=arguments.presence, interactions=arguments.interactions, manifest=manifest)
     report.update(commit=commit, has_local_changes=bool(status.stdout) if status.returncode == 0 else None,
                   profile=str(folder), stop=reason)
     if reason != "complete":
@@ -339,7 +344,9 @@ def read_input(log):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--server")
-    parser.add_argument("--presence", action="store_true", help="Run only boot, HC, world and pursuit probes. Never grants full sign-off.")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--presence", action="store_true", help="Run only boot, HC, world and pursuit probes. Never grants full sign-off.")
+    scope.add_argument("--interactions", action="store_true", help="Run boot, custody interactions, shop and HC checks without the long world scenarios.")
     parser.add_argument("--mode", choices=["STANDALONE", "LAMBS_ESCAPE"], default="STANDALONE")
     parser.add_argument("--version", choices=["Vanilla", "RHS d"], default="Vanilla", help="RHS d also needs its mods in --mods")
     parser.add_argument("--mods", default="")
@@ -353,7 +360,7 @@ def main():
     if arguments.read_log:
         peer = arguments.hc_log.read_text(errors="replace") if arguments.hc_log else ""
         report = judge(arguments.read_log.read_text(errors="replace"), arguments.mode,
-                       peer=peer, version=arguments.version, presence=arguments.presence)
+                       peer=peer, version=arguments.version, presence=arguments.presence, interactions=arguments.interactions)
     elif arguments.server:
         report = run(arguments)
     else:

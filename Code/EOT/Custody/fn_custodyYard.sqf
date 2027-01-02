@@ -119,14 +119,20 @@ EOT_fnc_updateStay = {
 	if (_mayGoOut && {([_jail] call EOT_fnc_yardOf) isNotEqualTo []}) exitWith {
 		private _side = _custody getOrDefault ["arrestingSide", A3E_VAR_Side_Ind];
 		private _search = (["jailhouse", _jail get "position", _side] call EOT_fnc_adaptationLevel) > 0;
-		if (_search && {!("yardSearchAt" in _custody)}) exitWith {
-			[_player, _guard, "Come within arm's reach for a search before yard time."] call EOT_fnc_sayToPlayer;
-			_custody set ["yardSearchAt", time];
+		if (_search && {(_guard distance _player) > EOT_patDownReach}) exitWith {
+			if !(_custody getOrDefault ["askedToApproach", false]) then {
+				_custody set ["askedToApproach", true];
+				[_player, _guard, "Come within arm's reach for a search before yard time."] call EOT_fnc_sayToPlayer;
+			};
+			_custody deleteAt "yardSearchAt";
 			false
 		};
-		if (_search && {(_guard distance _player) > EOT_patDownReach}) exitWith {
+		if (_search && {!("yardSearchAt" in _custody)}) exitWith {
+			_custody deleteAt "askedToApproach";
+			[_player, _guard, "Hold still. A quick search before yard time."] call EOT_fnc_sayToPlayer;
 			_custody set ["yardSearchAt", time];
-			false
+			[_player, _guard, _custody, "YARD"] call EOT_fnc_animatePatDown;
+			true
 		};
 		if (_search && {time < (_custody get "yardSearchAt") + EOT_patDownTime}) exitWith {
 			true

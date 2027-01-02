@@ -597,7 +597,7 @@ EOT_fnc_inspectPassenger = {
 			if !([_inspector distance _player, [_inspector, _player] call EOT_fnc_hasSightline] call EOT_fnc_canSearchHere) exitWith {};
 			if ((_port get "state") != "MOORED" || {((_port get "line") param [0, ""]) isNotEqualTo getPlayerUID _player}) exitWith {};
 			[_player, _port, true] call EOT_fnc_inspectPassenger;
-		}, createHashMapFromArray [["port", _port], ["reach", EOT_patDownReach]]] call EOT_fnc_offerTask;
+		}, createHashMapFromArray [["port", _port], ["reach", EOT_patDownReach], ["patDown", true]]] call EOT_fnc_offerTask;
 	};
 	if (!_isKnown && _isSearching && {([_player] call EOT_fnc_findContraband) isNotEqualTo []}) exitWith {
 		[_player, _inspector, "What is this? Hands up!", true] call EOT_fnc_sayToPlayer;

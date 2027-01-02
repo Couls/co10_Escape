@@ -90,6 +90,76 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["core_boot", "gunships_default_to_teams_of_four", getNumber (missionConfigFile >> "Params" >> "A3E_Param_Gunships" >> "default") == 1] call _assert;
 	["core_boot", "every_zone_has_its_number", A3E_Zones findIf {isNil "_x"} < 0] call _assert;
 
+	// Exercise real cargo and animation states on a local actor without changing the test player's kit.
+	[] call {
+		private _spot = [];
+		{
+			_spot = [_x, 250, 6] call EOT_fnc_findClearGround;
+			if (_spot isNotEqualTo []) exitWith {};
+		} forEach [[14500, 16700, 0], [10500, 11800, 0], [19200, 15500, 0]];
+		if (_spot isEqualTo []) exitWith {
+			diag_log "EOT_ERROR|No dry ground for the custody probes";
+		};
+		private _subject = (createGroup [west, true]) createUnit ["B_Soldier_F", _spot, [], 0, "NONE"];
+		// All local AI actors share the empty UID. Keep the live task tick on the subject of the test.
+		EOT_testPlayer = _subject;
+		_subject setPosATL _spot;
+		_subject setCaptive true;
+		_subject allowDamage false;
+		_subject disableAI "MOVE";
+		_subject disableAI "AUTOTARGET";
+		_subject disableAI "TARGET";
+		removeAllWeapons _subject;
+		removeVest _subject;
+		removeBackpack _subject;
+		removeHeadgear _subject;
+		_subject addBackpack "B_Carryall_oli";
+		_subject addWeapon "hgun_P07_F";
+		private _exitCar = createVehicle ["C_Offroad_01_F", _spot getPos [8, 180], [], 0, "CAN_COLLIDE"];
+		_subject moveInDriver _exitCar;
+		private _drove = driver _exitCar == _subject;
+		moveOut _subject;
+		sleep 0.2;
+		[_subject, true] call EOT_fnc_showSurrender;
+		sleep 0.7;
+		["core_boot", "driver_exits_in_surrender_pose", _drove && {isNull objectParent _subject} && {"ssurwnon" in toLowerANSI animationState _subject} && {currentWeapon _subject == ""}, [animationState _subject, currentWeapon _subject]] call _assert;
+		deleteVehicle _exitCar;
+		_subject setPosATL _spot;
+		private _inspector = [_spot getPos [1.3, 0]] call _spawnGuard;
+		_inspector setPosATL (_spot getPos [1.3, 0]);
+		_inspector setDir (_inspector getDir _subject);
+		_inspector setBehaviour "CARELESS";
+		[_inspector] call DUO_fnc_setSoldierSkill;
+		sleep 1;
+		private _state = [_subject] call EOT_fnc_playerState;
+		private _evidence = [_subject, _inspector, _state] call EOT_fnc_collectEvidence;
+		["core_boot", "holstered_sidearm_survives_id_and_search", handgunWeapon _subject == "hgun_P07_F" && {!([_subject] call EOT_fnc_hasVisibleWeapon)} && {!("carries a weapon" in _evidence)} && {!("a weapon" in ([_subject] call EOT_fnc_findContraband))}, [currentWeapon _subject, animationState _subject, _evidence]] call _assert;
+		private _bag = backpackContainer _subject;
+		_bag addWeaponCargoGlobal ["hgun_P07_F", 1];
+		["core_boot", "bagged_sidearm_is_concealed", "hgun_P07_F" in weaponCargo _bag && {!("a weapon" in ([_subject] call EOT_fnc_findContraband))}] call _assert;
+		_bag addWeaponCargoGlobal ["arifle_MX_F", 1];
+		["core_boot", "bagged_rifle_only_found_on_search", !([_subject] call EOT_fnc_hasVisibleWeapon) && {"a weapon" in ([_subject] call EOT_fnc_findContraband)}, weaponCargo _bag] call _assert;
+		private _task = [_subject, "Stand for a search", "search", EOT_patDownTime, _inspector, {}, createHashMapFromArray [["patDown", true]]] call EOT_fnc_offerTask;
+		_task set ["startedAt", time];
+		[_subject, _inspector, _task, "FERRY"] call EOT_fnc_animatePatDown;
+		private _stood = [{animationState _inspector == EOT_patDownPoses # 0}, 2] call _waitFor;
+		private _knelt = [{animationState _inspector == EOT_patDownPoses # 1}, 3.5] call _waitFor;
+		["core_boot", "pat_down_checks_upper_and_lower_body", _stood && {_knelt}, [_stood, _knelt, animationState _inspector, _inspector distance _subject, [_inspector, _subject] call EOT_fnc_hasSightline, behaviour _inspector, count (_state get "task"), EOT_patDownPoses apply {isClass (configFile >> "CfgMovesMaleSdr" >> "States" >> _x)}]] call _assert;
+		[_subject, _state] call EOT_fnc_endTask;
+		["core_boot", "interrupted_pat_down_releases_guard", [{EOT_patDownPoses findIf {animationState _inspector == _x} < 0}, 2] call _waitFor, animationState _inspector] call _assert;
+		private _store = +(values EOT_hubs # 0);
+		_store set ["freeUntil", time + 90];
+		_store set ["clerk", objNull];
+		_store set ["stock", createHashMapFromArray [["MEAL", 1], ["SPARE", 1]]];
+		private _service = createHashMapFromArray [["hub", _store]];
+		private _rows = ([_subject, _service] call EOT_fnc_viewShop) # 2;
+		[_subject, _service, "MEAL"] call EOT_fnc_useShop;
+		["core_boot", "looting_never_buys_a_meal", (_rows apply {_x # 0}) isEqualTo ["SPARE"] && {((_store get "stock") get "MEAL") == 1}, _rows] call _assert;
+		EOT_testPlayer = _player;
+		deleteVehicle _inspector;
+		deleteVehicle _subject;
+	};
+
 	private _command = DUO_headquarters # 0;
 #ifdef EOT_PRESENCE_ONLY
 	removeAllWeapons _player;
@@ -98,11 +168,13 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	_player setPosATL (A3E_StartPos getPos [400, 0]);
 	sleep 5;
 	_player setCaptive true;
+#ifndef EOT_INTERACTIONS_ONLY
 	private _postDeadline = time + 90;
 	waitUntil {
 		sleep 2;
 		A3E_Zones findIf {!isNil "_x" && {(_x get "type") == "ROADBLOCK"}} >= 0 || {time > _postDeadline}
 	};
+#endif
 #else
 	// --- Ways off the island ---
 	private _opportunities = values (EOT_ops get "opportunities");
@@ -856,6 +928,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["mp_hc_locality", "memory_never_leaves_the_server", [{!isNil "EOT_foreignRequest"}, 10] call _waitFor && {EOT_foreignRequest}] call _assert;
 	["mp_hc_locality", "foreign_requests_are_rejected", !([_player] call EOT_fnc_isFromOwner)] call _assert;
 
+#ifndef EOT_INTERACTIONS_ONLY
 	// A registered scheduler entry alone says nothing about what a traveller will actually meet.
 	private _posts = A3E_Zones select {!isNil "_x" && {(_x get "type") == "ROADBLOCK"}};
 	["world_guards", "co10_roadblock_exists", _posts isNotEqualTo [], count _posts] call _assert;
@@ -1083,6 +1156,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["reported_pursuit", "second_report_puts_wire_on_the_road", _wired, _wirePoint] call _assert;
 	["reported_pursuit", "third_report_sends_a_rammer_to_the_grid", _pursuing, _rammerPoint] call _assert;
 
+#endif
 	sleep 10;
 	removeMissionEventHandler ["EachFrame", _sampler];
 	diag_log "EOT_DONE|";

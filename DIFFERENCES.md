@@ -175,6 +175,10 @@ An aircraft or boat report authorises pursuit of that vehicle only. A road patro
 
 **False calls.** A living post protests. Fresh eyewitness reports contradict false sightings and clearances. Control can demand a code word, and each name allows two calls per channel across the whole team. Control answers only over the radio. In a blind spot you hear nothing. A single mast gives a bearing within 40 degrees, and two or more narrow it to 22 degrees.
 
+**Concealment.** Guards look for a gun in your hands. Putting it away with 0 or storing it in your inventory conceals it. Pat-downs find stowed long guns but miss hidden pistols. The inspector checks high and low while the player can move or draw. Ferry inspections, checkpoint searches and searches before yard time share these rules.
+
+**Shops after a robbery.** For 90 seconds the shelves are open for looting. A meal, a lead over dinner, paid work and personal favours require a willing owner.
+
 **Deliveries.** A parcel can travel in your pocket or in a vehicle. Arrest puts only carried parcels in evidence. The delivery deadline still runs while you are inside.
 
 **RHS and ACE.** Dealers sell, and pursuers drive, what the lists of the loaded version contain. ACE Refuel has a hose at every pump of the map that never runs dry, so those are closed for ACE as well. ACE would kill soldiers who are knocked out, because this mission lets no wounded ones lie around, so it is allowed for that one soldier only. Shops sell ACE's bandages and water when ACE is loaded, and the actions are also in ACE's self-interaction menu.

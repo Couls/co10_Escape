@@ -204,6 +204,10 @@ EOT_fnc_isTaskPossible = {
 	private _hasStarted = (_task get "startedAt") >= 0;
 	private _isStill = !_hasStarted || {(_player distance (_task get "position")) < EOT_taskLeash};
 	private _isCalm = !(_task get "isHonest") || {!([_player] call EOT_fnc_hasVisibleWeapon)};
+	if (_task getOrDefault ["patDown", false] && {_hasStarted}) then {
+		_isCalm = alive _anchor && {lifeState _anchor != "INCAPACITATED"}
+			&& {[_anchor distance _player, [_anchor, _player] call EOT_fnc_hasSightline] call EOT_fnc_canSearchHere};
+	};
 	alive _player
 	&& {!([_player] call EOT_fnc_isDown)}
 	&& {(_player getVariable ["EOT_custody", ""]) == (_task get "custody")}
@@ -242,6 +246,12 @@ EOT_fnc_requestTaskStart = {
 	if (count _task == 0 || {(_task get "number") != _number} || {(_task get "startedAt") >= 0}) exitWith {};
 	_task set ["position", getPosATL _player];
 	_task set ["startedAt", time];
+	if (_task getOrDefault ["patDown", false]) then {
+		if !([_player, _task] call EOT_fnc_isTaskPossible) exitWith {
+			[_player, [_player] call EOT_fnc_playerState] call EOT_fnc_endTask;
+		};
+		[_player, _task get "anchor", _task, "FERRY"] call EOT_fnc_animatePatDown;
+	};
 };
 
 // The key was released, or the circle is full. The server's own clock says which

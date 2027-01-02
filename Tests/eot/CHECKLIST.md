@@ -43,7 +43,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
       have lost you, the squad stops shooting and searches the last place, and does not come straight to the new one. The same
       with a helicopter overhead, and with a second player who keeps his clothes: they go on hunting him.
 - [ ] The same in view of a soldier: the message says so, and they keep shooting. Change back and forth: it works only once.
-- [ ] Change with a rifle on your back: the message names it, and they shoot again when they see you.
+- [ ] Put a rifle away with 0. Changing clothes with empty hands no longer flags the gun. Draw the rifle again in sight of a guard and confirm the disguise breaks.
 - [ ] Change while a patrol car comes, and while a car rams yours: get out, change, and let them drive past.
 - [ ] Change from a pile in a village, from a dead civilian, from a dead soldier and from a box. The old clothes lie on the
       ground.
@@ -217,6 +217,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Open wallet with Ctrl+Shift+I and through ACE. Check the tucked banknote, document sleeve, legible details, scrolling and two selectable IDs at 4:3 and 16:9. With no display, cash and details reach chat and choices reach the action menu.
 - [ ] At a staffed roadblock and a ferry desk, watch two to four civilians, join, step out and cut in twice. Check that a known face can still be recognised.
 - [ ] Raise hands in a stopped car. Check engine shutdown, the five-second exit warning, voluntary exit with hands up, then the door pull-out on a second try. Check the RPT for an undefined hands flag.
+- [ ] Repeat both exits with a pistol selected and then a rifle. Confirm empty hands and the raised-hands pose locally and on a second client, including during the ID check. Lower hands immediately or fire and confirm that no delayed animation overrides that choice.
+- [ ] Use the normal inventory or 0 to conceal a weapon. A holstered or packed pistol passes a pat-down. Drawing it attracts attention. A stowed rifle is found during the search. No extra action appears in the wheel or ACE menu.
+- [ ] At the checkpoint, ferry and jail, watch the guard check high and low. Break sight, step away or interrupt the hold. The guard must stop and the player must still control movement.
 - [ ] Reserve a ferry, miss departure, then board the next sailing of that kind. Only boarding and sailing costs cash. Lose the ferry en route and verify one refund.
 - [ ] At a check [3] shows your papers and [4] offers money. Running still works while a guard searches you.
 - [ ] Kill the guard who asks for a number: nobody answers. Let a teammate answer by radio instead.

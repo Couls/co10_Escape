@@ -28,7 +28,8 @@ EOT_fnc_collectEvidence = {
 	if (([_player] call EOT_fnc_readArmour) isNotEqualTo ["", ""]) then {
 		_evidence pushBack "wears armour";
 	};
-	if (weapons _player isNotEqualTo []) then {
+	// Arma can briefly restore the last weapon as a surrendering driver gets out.
+	if (!(_state get "isSurrendering") && {[_player] call EOT_fnc_hasVisibleWeapon}) then {
 		_evidence pushBack "carries a weapon";
 	};
 	private _headquarters = [side group _guard] call EOT_fnc_headquartersOf;
@@ -49,13 +50,14 @@ EOT_fnc_collectEvidence = {
 EOT_fnc_startIdCheck = {
 	params ["_player", "_guard"];
 	private _state = [_player] call EOT_fnc_playerState;
+	private _evidence = [_player, _guard, _state] call EOT_fnc_collectEvidence;
 	_state set ["isSurrendering", false];
 	_state set ["custody", createHashMapFromArray [
 		["guard", _guard],
 		["phase", "CHECK"],
 		["startedAt", time],
 		["decideAt", time + ([_player, _guard] call EOT_fnc_answerTime)],
-		["evidence", [_player, _guard, _state] call EOT_fnc_collectEvidence],
+		["evidence", _evidence],
 		["separatedSince", -1],
 		["downSince", -1],
 		["loosened", 0],
@@ -232,7 +234,7 @@ EOT_fnc_updatePrisoner = {
 				[_player, _guard] spawn EOT_fnc_startRunner;
 			};
 			// His hands were empty when the check began, so a weapon in them means that he has drawn it
-			private _hasDrawn = time > (_custody get "startedAt") + 3 && {currentWeapon _player in ([primaryWeapon _player, handgunWeapon _player] - [""])} && {!weaponLowered _player};
+			private _hasDrawn = time > (_custody get "startedAt") + 3 && {[_player] call EOT_fnc_hasVisibleWeapon} && {!weaponLowered _player};
 			if (_hasDrawn) exitWith {
 				[_player, _guard, "He has a gun!", true] call EOT_fnc_sayToPlayer;
 				[_player] call EOT_fnc_endCustody;

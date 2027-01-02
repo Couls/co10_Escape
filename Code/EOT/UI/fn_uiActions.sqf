@@ -29,6 +29,46 @@ EOT_fnc_createVerbs = {
 	EOT_aceVerbs = ["deal", "carry", "stopRide", "radio", "submit", "lower", "surrender"];
 };
 
+EOT_fnc_showSurrender = {
+	params ["_unit", "_afterExit"];
+	_unit action ["SwitchWeapon", _unit, _unit, -1];
+	if (_afterExit) then {
+		_unit switchMove ["AmovPercMstpSsurWnonDnon", 0, 1, true];
+	} else {
+		_unit playActionNow "Surrender";
+	};
+};
+
+// GetOutMan can precede the engine restoring the occupant's last weapon. Let the
+// dismount finish, then holster locally. A newer choice cancels any pending correction.
+EOT_fnc_raiseHands = {
+	params ["_leavingVehicle"];
+	EOT_handsRevision = EOT_handsRevision + 1;
+	[player, EOT_handsRevision, _leavingVehicle] spawn {
+		params ["_unit", "_revision", "_leavingVehicle"];
+		private _stillRaised = {
+			_unit == player && {_revision == EOT_handsRevision} && {call EOT_fnc_shouldRaiseHands}
+		};
+		if (_leavingVehicle) then {
+			private _deadline = diag_tickTime + 1.5;
+			uiSleep 0.15;
+			waitUntil {
+				uiSleep 0.05;
+				!(call _stillRaised) || {diag_tickTime >= _deadline}
+				|| {isNull objectParent _unit && {!isSwitchingWeapon _unit} && {!("getout" in toLowerANSI animationState _unit)}}
+			};
+		};
+		if (!(call _stillRaised) || {!isNull objectParent _unit}) exitWith {};
+		[_unit, _leavingVehicle] call EOT_fnc_showSurrender;
+		if (!_leavingVehicle) exitWith {};
+		uiSleep 0.5;
+		if (!(call _stillRaised) || {!isNull objectParent _unit}) exitWith {};
+		if !("ssur" in toLowerANSI animationState _unit) then {
+			[_unit, true] call EOT_fnc_showSurrender;
+		};
+	};
+};
+
 // Searching the surroundings in every frame would cost too much, so the result is kept for a moment
 EOT_fnc_nearbyClothes = {
 	if (time > (missionNamespace getVariable ["EOT_clothesCheckedAt", -1]) + 0.7) then {
