@@ -1,15 +1,48 @@
 /* Checks in the real game, on a dedicated server with a headless client and no player. run_server.py adds
    this to a test build and reads the results from the server log. What needs a human at the screen is in
    CHECKLIST.md. manifest.json lists every assertion in order. */
-if (!isServer) exitWith {};
+addMissionEventHandler ["ScriptError", {
+	diag_log format ["EOT_ERROR|%1", _this];
+}];
+
+// Both machines must load the same test package and actual addons.
+private _mode = "STANDALONE";
+if (!isNil "lambs_danger_fnc_brain" || {!isNil "lambs_wp_fnc_taskPatrol"}) then {
+	_mode = "INCOMPLETE";
+	if (!isNil "lambs_danger_fnc_brain" && {!isNil "lambs_wp_fnc_taskPatrol"} && {lambs_main_radioDisabled}) then {
+		_mode = "LAMBS_ESCAPE";
+	};
+};
+private _patches = ["ace_main", "ace_medical", "rhsusf_c_troops", "rhs_c_troops"];
+private _loaded = {isClass (configFile >> "CfgPatches" >> _x)} count _patches;
+private _version = ["INCOMPLETE", "Vanilla"] select (_loaded == 0);
+if (_loaded == count _patches) then {
+	_version = "RHS d";
+};
+private _runId = getMissionConfigValue ["EOT_probeId", ""];
+if (!isServer) exitWith {
+	if (!hasInterface) then {
+		[_mode, _version, _runId] spawn {
+			params ["_mode", "_version", "_runId"];
+			private _deadline = diag_tickTime + 60;
+			waitUntil {
+				uiSleep 0.2;
+				!isNull player || {diag_tickTime >= _deadline}
+			};
+			if (local player && {player isKindOf "HeadlessClient_F"} && {clientOwner > 2}) then {
+				diag_log format ["EOT_ROLE|HC|%1|%2|%3|", _mode, _version, _runId];
+			};
+		};
+	};
+};
+if (isDedicated) then {
+	diag_log format ["EOT_ROLE|SERVER|%1|%2|%3|", _mode, _version, _runId];
+};
 
 private _assert = {
 	params ["_probe", "_name", "_isRight", ["_details", ""]];
 	diag_log format ["EOT_PROBE|%1|%2|%3|%4", ["FAIL", "PASS"] select (_isRight isEqualTo true), _probe, _name, _details];
 };
-addMissionEventHandler ["ScriptError", {
-	diag_log format ["EOT_ERROR|%1", _this];
-}];
 // The server starts without players, and the mission waits for the first one
 if (isNil "EOT_testPlayer") then {
 	private _group = createGroup west;
@@ -40,6 +73,13 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _isReady = [{!isNil "EOT_contacts" && {getMarkerType "EOT_mark_JAIL0" != "" || {EOT_jails isEqualTo []}}}, 60] call _waitFor;
 
 	// --- Start-up ---
+	// diag_fpsMin covers the preceding 16 frames. Sample every 12 throughout the probes.
+	EOT_probeStart = diag_tickTime;
+	private _sampler = addMissionEventHandler ["EachFrame", {
+		if (diag_frameNo mod 12 == 0) then {
+			diag_log format ["EOT_FPS|%1|%2|%3|", diag_tickTime - EOT_probeStart, diag_fps, diag_fpsMin];
+		};
+	}];
 	["core_boot", "escape_systems_ready", _isReady] call _assert;
 	["core_boot", "roaming_systems_registered", (A3E_CronProcesses apply {_x # 0}) arrayIntersect ["A3E_fnc_RoadBlocks", "A3E_fnc_AmbientPatrols", "A3E_fnc_MilitaryTraffic"] isEqualTo ["A3E_fnc_RoadBlocks", "A3E_fnc_AmbientPatrols", "A3E_fnc_MilitaryTraffic"]] call _assert;
 	["core_boot", "no_civilian_clothes_in_prison", (nearestObjects [A3E_StartPos, ["ReammoBox_F", "WeaponHolder"], 12]) findIf {([_x, _player] call EOT_fnc_uniformIn) != ""} < 0] call _assert;
@@ -631,7 +671,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["mp_hc_locality", "foreign_requests_are_rejected", !([_player] call EOT_fnc_isFromOwner)] call _assert;
 
 	sleep 10;
-	diag_log format ["EOT_FPS|%1|%2", diag_fps, diag_fpsMin];
+	removeMissionEventHandler ["EachFrame", _sampler];
 	diag_log "EOT_DONE|";
 };
 call compile preprocessFileLineNumbers "Tests\eot\rules.sqf";
