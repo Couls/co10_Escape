@@ -6,7 +6,7 @@
 DUO_scalingRange = [2, 10];
 DUO_scaledSettings = [
 	// Name                          2 players  10 players
-	["A3E_MaxAmbientAIGroups",       6,         12],     // roaming squads
+	["A3E_MaxAmbientAIGroups", [6, 15] select EOT_isActive, [12, 15] select EOT_isActive], // co10's fixed patrol budget on Altis
 	["A3E_MaxMilitaryTrafficGroups", 3,         5],      // military vehicles on the roads
 	["A3E_MaxCivilianCommutersGroups", 9,       14],     // civilian cars on the roads
 	["DUO_maxInfantry",              36,        90],     // no roaming squad spawns above this many enemies within 2 km
@@ -24,7 +24,7 @@ call DUO_fnc_scaleToPlayers;
 
 // --- Population -----------------------------------------------------------------------
 DUO_maxVillageSquads = 2;
-A3E_MinSpawnCircleDistance = 900;
+A3E_MinSpawnCircleDistance = [900, 800] select EOT_isActive;
 A3E_MaxSpawnCircleDistance = 1500;
 
 // --- Shared picture of the players ----------------------------------------------------

@@ -66,6 +66,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _spawnGuard = {
 		params ["_position"];
 		private _guard = (createGroup A3E_VAR_Side_Ind) createUnit [a3e_arr_Escape_InfantryTypes_Ind # 0, _position, [], 0, "NONE"];
+		[_guard] call DUO_fnc_setSoldierSkill;
 		_guard setDir (_guard getDir _player);
 		_guard disableAI "MOVE";
 		_guard
@@ -132,13 +133,18 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _protections = ["V_PlateCarrier1_rgr", "V_TacVest_oli", "V_Chestrig_oli", "H_HelmetB", "H_Cap_blu"] apply {[_x] call EOT_fnc_protectionOf};
 	private _isArmoured = (_protections # 0) >= EOT_vestArmour && {(_protections # 1) >= EOT_vestArmour} && {(_protections # 3) >= EOT_helmetArmour};
 	["clothing_swap", "protection_comes_from_the_config", _isArmoured && {(_protections # 2) < EOT_vestArmour} && {(_protections # 4) < EOT_helmetArmour}, _protections] call _assert;
-	_pile addItemCargoGlobal ["U_I_CombatUniform", 1];
-	["clothing_swap", "army_uniform_is_found_as_well", ([_pile, _player] call EOT_fnc_uniformIn) == "U_I_CombatUniform"] call _assert;
+	// Clearing a ground holder can queue its deletion. Use a fresh drop for the second change.
+	private _armyPile = createVehicle ["GroundWeaponHolder", _ground getPos [1, 90], [], 0, "CAN_COLLIDE"];
+	_armyPile addItemCargoGlobal ["U_I_CombatUniform", 1];
+	private _armyUniform = [_armyPile, _player] call EOT_fnc_uniformIn;
+	["clothing_swap", "army_uniform_is_found_as_well", _armyUniform == "U_I_CombatUniform", [getItemCargo _armyPile, _armyUniform, uniform _player]] call _assert;
 	removeVest _player;
 	removeHeadgear _player;
 	removeAllWeapons _player;
 	_player forceAddUniform "U_I_CombatUniform";
-	["clothing_swap", "uniform_without_armour_is_harmless", [_player] call EOT_fnc_isDisguised] call _assert;
+	["clothing_swap", "uniform_without_armour_is_harmless", uniform _player == "U_I_CombatUniform" && {[_player] call EOT_fnc_isDisguised}, uniform _player] call _assert;
+	deleteVehicle _armyPile;
+	deleteVehicle _pile;
 
 	// --- Shaking them off ---
 	private _changer = [_player] call EOT_fnc_playerState;
@@ -238,7 +244,20 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["district_adaptation", "next_district_learns_nothing", ([[200 + EOT_districtSize, 200, 0]] call _levelsAt) isEqualTo [0, 0, 0, 0, 0, 0, 0, 0]] call _assert;
 	EOT_memory set ["districtAdaptation", createHashMap];
 
-	_guard = [_ground getPos [20, 0]] call _spawnGuard;
+	// Use the cleared patch itself. A guard twenty metres north can be behind a wall.
+	_player setPosATL _ground;
+	_guard = [_ground getPos [7, 0]] call _spawnGuard;
+	private _visible = false;
+	{
+		private _candidate = _ground getPos [7, _x];
+		if (!surfaceIsWater _candidate) then {
+			_guard setPosATL _candidate;
+			_guard setDir (_guard getDir _player);
+			sleep 0.1;
+			_visible = [_guard, _player] call EOT_fnc_hasSightline;
+		};
+		if (_visible) exitWith {};
+	} forEach [0, 90, 180, 270];
 	_player addWeaponGlobal "arifle_MX_F";
 	private _surrender = [_player] call EOT_fnc_playerState;
 	_surrender set ["isSurrendering", true];
@@ -248,7 +267,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	_player setCaptive true;
 	_guard setVariable ["EOT_isHeld", false];
 	[group _guard, [_guard]] call EOT_fnc_callOutLost;
-	["disguise_challenge_runner", "raised_hands_are_not_lost_from_sight", ((group _guard) getVariable ["EOT_standDownUntil", 0]) > time] call _assert;
+	["disguise_challenge_runner", "raised_hands_are_not_lost_from_sight", _visible && {((group _guard) getVariable ["EOT_standDownUntil", 0]) > time}, [_visible, _guard distance _player, captive _player, _surrender get "isSurrendering"]] call _assert;
 	_player setCaptive false;
 	_player removeWeaponGlobal "arifle_MX_F";
 	_surrender set ["isSurrendering", false];
@@ -256,17 +275,46 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	deleteVehicle _guard;
 
 	// --- Fighting ---
-	private _house = ((nearestObjects [A3E_StartPos, ["House"], 3000]) select {[_x] call EOT_fnc_canBeCleared}) # 0;
+	private _house = objNull;
+	private _approach = [];
+	{
+		if ([_x] call EOT_fnc_canBeCleared) then {
+			private _candidate = _x;
+			private _entrance = _candidate buildingExit 0;
+			if (_entrance isEqualTo [0, 0, 0]) then {
+				_entrance = _candidate buildingPos 0;
+			};
+			// A dry route with a clear line to the door keeps the test independent of the random prison.
+			{
+				private _start = _entrance getPos [45, _x];
+				private _isDry = [0, 10, 20, 30, 40, 45] findIf {surfaceIsWater (_entrance getPos [_x, _entrance getDir _start])} < 0;
+				private _eye = AGLToASL (_start vectorAdd [0, 0, 1.5]);
+				private _door = AGLToASL (_entrance vectorAdd [0, 0, 1.5]);
+				if (_isDry && {([_candidate, "GEOM"] checkVisibility [_eye, _door]) > 0.9}) exitWith {
+					_house = _candidate;
+					_approach = _start;
+				};
+			} forEach [0, 45, 90, 135, 180, 225, 270, 315];
+		};
+		if (!isNull _house) exitWith {};
+	} forEach (nearestObjects [A3E_StartPos, ["House"], 3000]);
+	if (isNull _house) then {
+		_house = ((nearestObjects [A3E_StartPos, ["House"], 3000]) select {[_x] call EOT_fnc_canBeCleared}) # 0;
+		_approach = _house getPos [45, 0];
+	};
 	private _rooms = _house buildingPos -1;
 	["combat_tactics", "house_known_by_its_walls", ([_rooms # 0] call EOT_fnc_houseAt) isEqualTo _house && {isNull ([_house getPos [80, 0]] call EOT_fnc_houseAt) || {([_house getPos [80, 0]] call EOT_fnc_houseAt) != _house}}, typeOf _house] call _assert;
 	private _squad = createGroup A3E_VAR_Side_Ind;
 	_squad setVariable ["DUO_exempt", true];
 	for "_number" from 1 to 6 do {
-		_squad createUnit [a3e_arr_Escape_InfantryTypes_Ind # 0, _house getPos [45, 0], [], 5, "FORM"];
+		private _soldier = _squad createUnit [a3e_arr_Escape_InfantryTypes_Ind # 0, _approach, [], 5, "NONE"];
+		[_soldier] call DUO_fnc_setSoldierSkill;
 	};
 	_player setPosATL (_house getPos [400, 0]);
+	[_squad] call EOT_fnc_newTactic;
 	[_squad, units _squad, _house, false] spawn EOT_fnc_clearHouse;
-	["combat_tactics", "rooms_are_searched", [{(units _squad) findIf {private _soldier = _x; _rooms findIf {(_x distance _soldier) < 3} >= 0} >= 0}, EOT_assaultTime] call _waitFor, count _rooms] call _assert;
+	private _entered = [{(units _squad) findIf {private _soldier = _x; _rooms findIf {(_x distance _soldier) < 3} >= 0} >= 0}, EOT_assaultTime] call _waitFor;
+	["combat_tactics", "rooms_are_searched", _entered, [typeOf _house, count _rooms, (units _squad) apply {_x distance2D _house}]] call _assert;
 	["combat_tactics", "searchers_are_free_again", [{(units _squad) findIf {_x getVariable ["EOT_isLent", false]} < 0}, EOT_assaultTime + 10] call _waitFor] call _assert;
 	["combat_tactics", "entry_is_called_out", "AT_DOOR" in (_squad getVariable ["EOT_lastCalls", createHashMap]), keys (_squad getVariable ["EOT_lastCalls", createHashMap])] call _assert;
 	private _enemyPosition = _ground getPos [150, 0];
@@ -785,6 +833,23 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		&& {(_checkpoint get "groups") findIf {alive leader _x && {isNull objectParent leader _x}} >= 0}
 	}, 20] call _waitFor;
 	["world_guards", "approaching_roadblock_wakes_guard_patrols", _checkpointReady] call _assert;
+	["world_guards", "upstream_roaming_budgets", A3E_MaxAmbientAIGroups == 15 && {A3E_MaxMilitaryTrafficGroups >= 3} && {A3E_MinSpawnCircleDistance == 800} && {A3E_MaxSpawnCircleDistance == 1500} && {call DUO_fnc_isArmourAllowed}, [A3E_MaxAmbientAIGroups, A3E_MaxMilitaryTrafficGroups, A3E_MinSpawnCircleDistance, A3E_MaxSpawnCircleDistance]] call _assert;
+	private _roadCrews = [];
+	private _roaming = [{
+		_roadCrews = (missionNamespace getVariable ["A3E_MilitaryTrafficGroups", []]) select {
+			private _car = _x getVariable ["A3E_groupVehicle", objNull];
+			canMove _car && {alive driver _car} && {group driver _car == _x} && {!(_x getVariable ["DUO_exempt", false])}
+		};
+		_roadCrews isNotEqualTo [] && {A3E_AmbientAIGroups findIf {alive leader _x && {isNull objectParent leader _x}} >= 0}
+	}, 45] call _waitFor;
+	["world_guards", "foot_patrols_and_military_traffic_coexist", _roaming, [count A3E_AmbientAIGroups, _roadCrews apply {typeOf (_x get "A3E_groupVehicle")}]] call _assert;
+	private _armouredTraffic = [{
+		(missionNamespace getVariable ["A3E_MilitaryTrafficGroups", []]) findIf {
+			private _vehicle = _x getVariable ["A3E_groupVehicle", objNull];
+			canMove _vehicle && {alive driver _vehicle} && {alive gunner _vehicle} && {_vehicle isKindOf "Tank" || {_vehicle isKindOf "Wheeled_APC_F"}}
+		} >= 0
+	}, 45] call _waitFor;
+	["world_guards", "armour_roams_without_a_dispatch", _armouredTraffic, (missionNamespace getVariable ["A3E_MilitaryTrafficGroups", []]) apply {typeOf (_x getVariable ["A3E_groupVehicle", objNull])}] call _assert;
 	private _fields = A3E_Zones select {!isNil "_x" && {(_x get "type") == "AIRFIELD"}};
 	private _field = _fields param [0, createHashMap];
 	if (_fields isNotEqualTo []) then {

@@ -26,7 +26,7 @@ Compared with co10's `master` at commit `f006a4c` (21 December 2026). "co10" bel
 
 The way through co10's mission still works: break out of the prison, find a map, call for pickup from a communications centre, reach the landing zone and throw smoke. Ammo depots, motor pools, mortar sites, crash sites, roadblocks, patrol boats, intel, traps, civilians, weather and local statistics are all still there.
 
-On Altis the server checks all teams together every five seconds to wake nearby garrisons. Roadblocks favour main roads with two approaches. Once roaming armour is allowed, the next free military traffic slot favours armour if none is patrolling. The main airfield has an APC and, at normal or high enemy frequency, a tank. Both use the loaded army's vehicle lists.
+On Altis the server checks all teams together every five seconds to wake nearby garrisons. Up to 15 roadblocks favour through roads 1.5 to 2 km away and at least 1.5 km apart. Military traffic favours a light patrol car and an armoured vehicle before drawing other vehicles from the loaded armies' usual lists. The main airfield has an APC and, at normal or high enemy frequency, a tank.
 
 ## How the enemy finds you
 
@@ -192,15 +192,15 @@ Both versions match squad size to the team by default. co10 keeps everything els
 
 | | co10 | 2 players | 10 players |
 |---|---|---|---|
-| Roaming squads | 15 | 6 | 12 |
-| Military vehicles on the roads | 3 | 2 | 4 |
+| Roaming squads on Altis | 15 | 15 | 15 |
+| Military vehicles on the roads | 3 | 3 | 5 |
 | Squads hunting at once | No fixed limit | 3 | 7 |
 | Places the enemy keeps track of | No limit | 3 | 5 |
 | Support at once | No limit | 1 | 3 |
-| Break after a fight without new roaming squads | None | 4 minutes | 1 minute |
-| Before armour roams, unless somebody carries a launcher | No wait | 20 minutes | 10 minutes |
+| Break after a fight without new roaming squads on Altis | None | None | None |
+| Before armour roams on Altis | No wait | No wait | No wait |
 
-Villages hold at most two squads, where co10 adds more the larger the village is.
+On Altis, roaming patrols normally spawn 800 to 1,500 metres away. Villages follow the lobby density and their area. Communications centres have six squads, ammunition depots four, motor pools five and roadblocks two. Below 30 server FPS the scheduler spaces new patrols at least 15 seconds apart in each pool once two groups are out, and newly visited villages start with at most two squads. Other maps keep the smaller patrol budgets and early armour grace period.
 
 ## RHS
 

@@ -24,15 +24,17 @@ private _squadDensity = _squadDensities param [_spawnCountSetting - 1, 0.01];
 (getMarkerSize _marker) params ["_width", "_height"];
 private _villageSize = ceil (_squadDensity * sqrt _area) + round ((_width + _height) / 200);
 
-// Altis packs villages so tightly that several wake at once. Limit the squads in each, and keep a
-// village quiet when enough enemies are already near.
-private _squadCount = _villageSize min DUO_maxVillageSquads;
-private _nearbyEnemies = call DUO_fnc_countNearbyEnemies;
-if (_nearbyEnemies > DUO_maxInfantry * 0.6) then {
-	_squadCount = 1;
-};
-if (_nearbyEnemies > DUO_maxInfantry) then {
-	_squadCount = selectRandom [0, 0, 1];
+// Escape Duo: normally honour co10's area and lobby density. Limit simultaneous village wakes under load.
+private _squadCount = _villageSize;
+if (!EOT_isActive || {diag_fps < EOT_roamingFps}) then {
+	_squadCount = _villageSize min DUO_maxVillageSquads;
+	private _nearbyEnemies = call DUO_fnc_countNearbyEnemies;
+	if (_nearbyEnemies > DUO_maxInfantry * 0.6) then {
+		_squadCount = 1;
+	};
+	if (!EOT_isActive && {_nearbyEnemies > DUO_maxInfantry}) then {
+		_squadCount = selectRandom [0, 0, 1];
+	};
 };
 
 private _groups = [];
