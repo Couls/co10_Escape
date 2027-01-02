@@ -7,7 +7,8 @@ EOT_fnc_canDivert = {
 		case "RAMMER";
 		case "PATROL": {_kind == "CAR" && !_armed};
 		case "ARMOUR": {_kind == "ARMOUR" && _armed};
-		case "TRUCK": {_kind == "TRUCK"};
+		// The normal reinforcement dispatch loads infantry. An ambient truck has only a driver.
+		case "TRUCK": {false};
 		case "SEARCH_HELICOPTER": {_kind == "HELICOPTER"};
 		case "INTERCEPT": {_kind == "JET"};
 		case "DRONE": {_kind == "DRONE"};
@@ -84,6 +85,11 @@ EOT_fnc_resumeTraffic = {
 	if (!alive driver _vehicle || {group driver _vehicle != _group} || {!canMove _vehicle}) exitWith {false};
 	if (count A3E_MilitaryTrafficGroups >= A3E_MaxMilitaryTrafficGroups) exitWith {false};
 	_group setVariable ["EOT_diverted", false];
+	_group setVariable ["EOT_postId", nil];
+	_group setVariable ["EOT_callSign", nil];
+	{
+		_x setVariable ["EOT_postId", nil];
+	} forEach units _group;
 	_group setVariable ["DUO_exempt", false];
 	_group setVariable ["A3E_groupVehicle", _vehicle];
 	A3E_MilitaryTrafficGroups pushBackUnique _group;

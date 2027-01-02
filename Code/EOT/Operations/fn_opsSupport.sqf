@@ -21,9 +21,20 @@ EOT_fnc_needsPursuit = {
 	_category in ["AIR", "SEA"] || {_hasPatrol && {_elapsed >= EOT_patrolChanceTime} && {_gap >= EOT_patrolGap}}
 };
 
+EOT_fnc_pursuitScope = {
+	params ["_category", "_groundEscalated"];
+	if (_category in ["AIR", "SEA"]) exitWith {
+		"VEHICLE"
+	};
+	["PATROL", "GROUND"] select _groundEscalated
+};
+
 EOT_fnc_assessPatrol = {
 	params ["_headquarters", "_alert"];
 	private _category = _alert getOrDefault ["category", "LAND"];
+	if (_category == "LAND") then {
+		_headquarters deleteAt "offRoadUntil";
+	};
 	private _patrol = _headquarters getOrDefault ["patrol", createHashMap];
 	private _hasPatrol = count _patrol > 0;
 	private _elapsed = time - (_patrol getOrDefault ["sentAt", time]);
@@ -32,15 +43,17 @@ EOT_fnc_assessPatrol = {
 		_gap = ((_patrol get "support") get "vehicle") distance2D (_alert get "position");
 	};
 	if !([_category, _hasPatrol, _elapsed, _gap] call EOT_fnc_needsPursuit) exitWith {};
-	_headquarters set ["escalatedUntil", time + EOT_escalationTime];
-	if (_category in ["AIR", "SEA"]) then {
+	if (([_category, false] call EOT_fnc_pursuitScope) == "VEHICLE") then {
 		_headquarters set ["offRoadUntil", time + EOT_airTrailTime];
+	} else {
+		_headquarters set ["escalatedUntil", time + EOT_escalationTime];
 	};
 	if (!_hasPatrol) exitWith {};
 	private _support = _patrol get "support";
 	_headquarters set ["patrol", createHashMap];
 	_support set ["isRoutine", true];
 	_support set ["stoodDown", true];
+	_support set ["next", "HOME"];
 	if ((_support get "state") == "INBOUND") then {
 		[_support] call DUO_fnc_sendHome;
 	};
@@ -160,7 +173,7 @@ EOT_fnc_dispatchRoad = {
 	private _road = objNull;
 	for "_offset" from 0 to 330 step 30 do {
 		private _centre = _reported getPos [_distance, _start + _offset];
-		private _choices = [_centre, [], 0, _minimum] call EOT_fnc_roadblockRoads;
+		private _choices = [_centre, [], 0, _minimum, 1e9] call EOT_fnc_roadblockRoads;
 		if (_choices isNotEqualTo [] && {((_choices # 0) nearEntities ["LandVehicle", 12]) isEqualTo []}) exitWith {
 			_road = _choices # 0;
 		};

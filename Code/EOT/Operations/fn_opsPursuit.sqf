@@ -4,7 +4,7 @@
 
 EOT_fnc_createPursuit = {
 	// Kind and quarter of the map: when each of its tokens is free again. And how often a vehicle was reported
-	EOT_pursuit = createHashMapFromArray [["tokens", createHashMap], ["reports", createHashMap]];
+	EOT_pursuit = createHashMapFromArray [["tokens", createHashMap], ["reports", createHashMap], ["launcherTeams", createHashMap]];
 };
 
 // --- Rule without side effects ---
@@ -109,8 +109,9 @@ EOT_fnc_considerPursuit = {
 	_reports set [_reportKey, createHashMapFromArray [["count", _count], ["expiresAt", _alert get "expiresAt"]]];
 	[_reports, EOT_maxVehicles, "expiresAt"] call EOT_fnc_limitMap;
 	private _position = _alert get "position";
-	private _escalated = time < (_headquarters getOrDefault ["escalatedUntil", -1]);
-	private _kinds = [_alert getOrDefault ["category", "LAND"], _alert getOrDefault ["isArmed", false], _count, _escalated] call EOT_fnc_choosePursuit;
+	private _category = _alert getOrDefault ["category", "LAND"];
+	private _scope = [_category, time < (_headquarters getOrDefault ["escalatedUntil", -1])] call EOT_fnc_pursuitScope;
+	private _kinds = [_category, _alert getOrDefault ["isArmed", false], _count, _scope != "PATROL"] call EOT_fnc_choosePursuit;
 	if ("INTERCEPT" in _kinds && {([_headquarters] call EOT_fnc_interceptorTypes) isEqualTo []}) then {
 		_kinds = ["AIRCRAFT"];
 	};
@@ -126,6 +127,9 @@ EOT_fnc_considerPursuit = {
 		private _tokens = EOT_pursuit get "tokens";
 		private _key = [_kind, _kind + _quarter] select (_kind in ["SPIKES", "LAUNCHERS"]);
 		_capacity = [_capacity, DUO_maxSupport] call EOT_fnc_pursuitCapacity;
+		if (_kind == "LAUNCHERS" && {!([_key] call EOT_fnc_launcherSectorFree)}) then {
+			_capacity = 0;
+		};
 		if (_kind == "INTERCEPT" && {!([_headquarters] call EOT_fnc_canIntercept)}) then {
 			_capacity = 0;
 		};
@@ -239,7 +243,7 @@ EOT_fnc_sendPursuit = {
 	private _deployed = switch (_kind) do {
 		case "SPIKES": {[_position, _heading, _side] call EOT_fnc_closeRoad};
 		case "RAMMER": {[_position, _side, _headquarters, _vehicleKey, _heading] call EOT_fnc_sendRammer};
-		case "LAUNCHERS": {[_position, _heading, _side] call EOT_fnc_sendLaunchers};
+		case "LAUNCHERS": {[_position, _heading, _side, _reservation # 0] call EOT_fnc_sendLaunchers};
 		case "BOAT": {[_position, _heading, _side, _headquarters] call EOT_fnc_sendPatrolBoat};
 		case "INTERCEPT": {[_position, _heading, _headquarters] call EOT_fnc_sendInterceptor};
 		default {false};
@@ -372,7 +376,10 @@ EOT_fnc_driveRammer = {
 	private _lastKnown = _position;
 	private _giveUpAt = time + 420;
 	while {alive _driver && {canMove _vehicle} && {time < _giveUpAt} && {time < _lastSeenAt + 180}} do {
-		private _target = [_vehicle, _headquarters get "id", _vehicleKey] call EOT_fnc_findFugitive;
+		([_vehicle, _headquarters get "id", _vehicleKey] call EOT_fnc_findFugitive) params ["_decision", "_target"];
+		if (_decision == "ABORT") exitWith {
+			doStop _driver;
+		};
 		private _delay = 2;
 		if (!isNull _target) then {
 			// He follows what he sees, and calls it in now and then
@@ -397,22 +404,51 @@ EOT_fnc_driveRammer = {
 	[[_vehicle] + units _group, 120] spawn EOT_fnc_cleanUpLater;
 };
 
-// A player in a vehicle whom the crew can really see. Who looks harmless is only chased in a wanted vehicle
+EOT_fnc_judgeDriver = {
+	params ["_visible", "_down", "_captive", "_wanted"];
+	switch (true) do {
+		case (!_visible): {"LOST"};
+		case (_down): {"ABORT"};
+		case (_captive && !_wanted): {"LOST"};
+		default {"CHASE"};
+	}
+};
+
+// The driver may be out of sight or visibly down. Only the latter ends the pursuit immediately.
 EOT_fnc_findFugitive = {
 	params ["_vehicle", "_headquarters", "_vehicleKey"];
-	private _players = (call A3E_fnc_GetPlayers) select {
+	private _decision = "LOST";
+	private _target = objNull;
+	{
 		private _ride = objectParent _x;
-		!isNull _ride && {driver _ride == _x} && {(_ride distance _vehicle) < 400}
-		&& {([_ride] call EOT_fnc_vehicleKey) == _vehicleKey}
-		&& {!captive _x || {[_headquarters, _vehicleKey, time] call EOT_fnc_isVehicleWanted}}
-		&& {[driver _vehicle, _x] call EOT_fnc_hasSightline}
-	};
-	_players param [0, objNull]
+		if (!isNull _ride && {driver _ride == _x} && {(_ride distance _vehicle) < 400} && {([_ride] call EOT_fnc_vehicleKey) == _vehicleKey}) exitWith {
+			private _visible = [driver _vehicle, _x] call EOT_fnc_hasSightline;
+			private _wanted = [_headquarters, _vehicleKey, time] call EOT_fnc_isVehicleWanted;
+			_decision = [_visible, [_x] call EOT_fnc_isDown, captive _x, _wanted] call EOT_fnc_judgeDriver;
+			if (_decision == "CHASE") then {
+				_target = _x;
+			};
+		};
+	} forEach (call A3E_fnc_GetPlayers);
+	[_decision, _target]
 };
 
 // --- Soldiers with launchers ---
+EOT_fnc_mayPostLaunchers = {
+	params ["_stillPosted", "_availableAt", "_now"];
+	!_stillPosted && {_now >= _availableAt}
+};
+
+EOT_fnc_launcherSectorFree = {
+	params ["_key"];
+	private _team = (EOT_pursuit get "launcherTeams") getOrDefault [_key, createHashMap];
+	private _alive = (_team getOrDefault ["members", []]) findIf {alive _x} >= 0;
+	[_alive, _team getOrDefault ["availableAt", -1], time] call EOT_fnc_mayPostLaunchers
+};
+
 EOT_fnc_sendLaunchers = {
-	params ["_position", "_heading", "_side"];
+	params ["_position", "_heading", "_side", "_key"];
+	if !([_key] call EOT_fnc_launcherSectorFree) exitWith {false};
 	private _types = [_side] call EOT_fnc_launcherTypes;
 	private _road = [_position, _heading] call EOT_fnc_findRoadAhead;
 	if (_types isEqualTo [] || {_road isEqualTo []}) exitWith {false};
@@ -420,9 +456,20 @@ EOT_fnc_sendLaunchers = {
 	if (_pad isEqualTo []) exitWith {false};
 	private _squad = createGroup [_side, true];
 	[_squad] call A3E_fnc_onEnemyGroupSpawn;
+	private _team = createHashMapFromArray [["members", []]];
+	(EOT_pursuit get "launcherTeams") set [_key, _team];
 	for "_number" from 1 to 3 do {
 		private _soldier = _squad createUnit [selectRandom _types, _pad # 0, [], 3, "FORM"];
 		[_soldier] call DUO_fnc_setSoldierSkill;
+		(_team get "members") pushBack _soldier;
+		_soldier setVariable ["EOT_launcherSector", _key];
+		_soldier addEventHandler ["Killed", {
+			params ["_casualty"];
+			private _team = (EOT_pursuit get "launcherTeams") get (_casualty getVariable "EOT_launcherSector");
+			if ((_team get "members") findIf {alive _x && {_x != _casualty}} < 0) then {
+				_team set ["availableAt", time + DUO_supportLossCooldown];
+			};
+		}];
 	};
 	[_squad] call A3E_fnc_Guard;
 	[units _squad, 900] spawn EOT_fnc_cleanUpLater;
