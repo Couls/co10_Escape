@@ -153,8 +153,10 @@ EOT_fnc_watchVehicle = {
 
 EOT_fnc_reportVehicle = {
 	params ["_guard", "_player", "_offence"];
+	if (!alive _player || {[_player] call EOT_fnc_isDown}) exitWith {};
 	private _vehicle = objectParent _player;
 	if (isNull _vehicle || {!alive _guard} || {[_guard] call EOT_fnc_isSpeaking}) exitWith {};
+	if (!isNull driver _vehicle && {[driver _vehicle] call EOT_fnc_isDown}) exitWith {};
 	private _key = format ["EOT_vehicleReport_%1", [side group _guard] call EOT_fnc_headquartersOf];
 	if (time < (_vehicle getVariable [_key, -1])) exitWith {};
 	_vehicle setVariable [_key, time + EOT_vehicleReportPause];

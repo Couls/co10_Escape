@@ -87,6 +87,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["core_boot", "deleted_payload_as_object", (_player call EOT_fnc_payloadEntity) isEqualTo _player] call _assert;
 	["core_boot", "deleted_payload_as_array", ([_player] call EOT_fnc_payloadEntity) isEqualTo _player] call _assert;
 	["core_boot", "lambs_radio_disabled", lambs_main_radioDisabled] call _assert;
+	["core_boot", "gunships_default_to_teams_of_four", getNumber (missionConfigFile >> "Params" >> "A3E_Param_Gunships" >> "default") == 1] call _assert;
 	["core_boot", "every_zone_has_its_number", A3E_Zones findIf {isNil "_x"} < 0] call _assert;
 
 	private _command = DUO_headquarters # 0;
@@ -966,6 +967,8 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		_found param [0, createHashMap]
 	};
 	private _flightAt = time;
+	private _priorSupportTime = _command get "nextSupport";
+	private _groundBeforeFlight = _command getOrDefault ["escalatedUntil", -1];
 	private _firstGrid = [10000, 14500, 0];
 	private _airAlert = ["PROBE-AIR", "AIR", _firstGrid, false] call _reportVehicle;
 	private _flightLogged = (EOT_memory get "alerts") findIf {(_x get "id") == (_airAlert get "id") && {(_x get "vehicleKey") == "PROBE-AIR"}} >= 0;
@@ -988,6 +991,12 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	}, 40] call _waitFor;
 	["reported_pursuit", "second_report_sends_jet_ahead", _intercepting, typeOf (_jet getOrDefault ["vehicle", objNull])] call _assert;
 	["reported_pursuit", "jet_relieves_search_helicopter", _intercepting && {_loitering} && {(_helicopter get "state") == "LEAVING"}] call _assert;
+	["reported_pursuit", "air_reports_never_unlock_ground_support", (_command getOrDefault ["escalatedUntil", -1]) == _groundBeforeFlight, [_groundBeforeFlight, _command getOrDefault ["escalatedUntil", -1]]] call _assert;
+	// End the air fixture before asking the same two-player headquarters for a road response.
+	if (_intercepting) then {
+		[_jet] call DUO_fnc_sendHome;
+	};
+	_command set ["nextSupport", _priorSupportTime];
 
 	// Choose a real road clear of the test actor and all previous probes.
 	private _roadGrid = [];
@@ -1007,18 +1016,51 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _posted = false;
 	private _wired = false;
 	private _pursuing = false;
+	private _outpaced = false;
+	private _patrolDetails = [];
 	if (_usable) then {
+		// Dispatch by radio near existing traffic and give the actual patrol time to respond.
+		private _cars = (missionNamespace getVariable ["A3E_MilitaryTrafficGroups", []]) select {
+			[_command, "PATROL", _x, _x getVariable ["A3E_groupVehicle", objNull]] call EOT_fnc_availableCrew
+		};
+		private _availableCars = _cars apply {_x getVariable ["A3E_groupVehicle", objNull]};
+		private _firstRoad = _roadGrid getPos [2200, 270];
+		if (_cars isNotEqualTo []) then {
+			private _startCar = (_cars # 0) getVariable "A3E_groupVehicle";
+			_firstRoad = _startCar getPos [1100, _roadGrid getDir _startCar];
+		};
+		private _patrolAt = time;
+		["PROBE-LAND", "LAND", [_firstRoad] call EOT_fnc_quantizePosition, true] call _reportVehicle;
+		private _choices = [_command, [["PATROL", 35], ["ARMOUR", 70]]] call EOT_fnc_limitSupport;
+		private _patrolOnly = _choices isEqualTo [["PATROL", 35]];
+		if (_patrolOnly) then {
+			[_command, "PATROL"] call DUO_fnc_callSupport;
+		};
+		private _roadPatrol = createHashMap;
+		private _answered = [{
+			_roadPatrol = _command getOrDefault ["patrol", createHashMap];
+			(_roadPatrol getOrDefault ["sentAt", -1]) >= _patrolAt && {[_patrolAt, "Send a patrol car"] call _orderWasHeard}
+		}, 30] call _waitFor;
+		if (_answered) then {
+			sleep EOT_patrolChanceTime;
+		};
+		private _support = _roadPatrol getOrDefault ["support", createHashMap];
+		private _responseCar = _support getOrDefault ["vehicle", objNull];
+		private _gap = _responseCar distance2D _roadGrid;
+		private _borrowedCar = _support getOrDefault ["fromTraffic", false];
+		private _onRoad = _patrolOnly && {_answered} && {alive _responseCar} && {_gap >= EOT_patrolGap} && {(_command getOrDefault ["escalatedUntil", -1]) <= time}
+			&& {_availableCars isEqualTo [] || {_borrowedCar && {_responseCar in _availableCars}}};
 		private _previousUnits = allUnits;
+		private _beforeWire = nearestObjects [_wirePoint, ["Land_Razorwire_F"], 10];
 		private _reportedAt = time;
 		["PROBE-LAND", "LAND", _roadGrid, true] call _reportVehicle;
+		_outpaced = _onRoad && {_support getOrDefault ["stoodDown", false]} && {(_command getOrDefault ["escalatedUntil", -1]) > time};
+		_patrolDetails = [_answered, typeOf _responseCar, _gap, count _cars, _borrowedCar, _support getOrDefault ["state", ""]];
 		_posted = [{
 			private _newSoldiers = (_wirePoint nearEntities ["CAManBase", 100]) - _previousUnits;
 			private _carriers = _newSoldiers select {alive _x && {side group _x in (_command get "sides")} && {secondaryWeapon _x != ""}};
 			(count _carriers >= 3) && {[_reportedAt, "Send an anti-tank team"] call _orderWasHeard}
 		}, 35] call _waitFor;
-		private _beforeWire = nearestObjects [_wirePoint, ["Land_Razorwire_F"], 10];
-		_reportedAt = time;
-		["PROBE-LAND", "LAND", _roadGrid, true] call _reportVehicle;
 		_wired = [{
 			private _newWire = (nearestObjects [_wirePoint, ["Land_Razorwire_F"], 10]) - _beforeWire;
 			_newWire findIf {alive _x && {isOnRoad (getPosATL _x)}} >= 0 && {[_reportedAt, "Put wire across the road"] call _orderWasHeard}
@@ -1036,6 +1078,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 			} >= 0 && {[_reportedAt, "Send a pursuit car"] call _orderWasHeard}
 		}, 35] call _waitFor;
 	};
+	["reported_pursuit", "second_ground_report_outpaces_real_patrol", _outpaced, _patrolDetails] call _assert;
 	["reported_pursuit", "armed_report_posts_three_launcher_carriers", _posted, _wirePoint] call _assert;
 	["reported_pursuit", "second_report_puts_wire_on_the_road", _wired, _wirePoint] call _assert;
 	["reported_pursuit", "third_report_sends_a_rammer_to_the_grid", _pursuing, _rammerPoint] call _assert;

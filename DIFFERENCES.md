@@ -169,6 +169,8 @@ A smuggler owes you a passage after a favour. At trust 3 a cell you worked for o
 
 An intercept jet can replace the search helicopter on a repeat aircraft report. The pilot sweeps ahead of the reported heading. Losing the jet rules out a replacement for 30 minutes.
 
+An aircraft or boat report authorises pursuit of that vehicle only. A road patrol needs a later report showing it has fallen behind before the commander upgrades a ground chase. Each sector can field one anti-tank team. Losing the whole team buys 30 minutes without a replacement. A pursuit car breaks off if its crew sees that the driver is down.
+
 **Pursuit.** Once a patrol has been outpaced or lost, the second report of a vehicle can put wire across its route. The third can bring a pursuit car. Armed and armoured vehicles can meet a launcher team. The driver aims ahead only while seeing the reported car. Losing sight leaves the last observed route. Wire and launcher teams have regional limits. Aircraft and pursuit cars have island-wide limits. Failed deployments release their reservations.
 
 **False calls.** A living post protests. Fresh eyewitness reports contradict false sightings and clearances. Control can demand a code word, and each name allows two calls per channel across the whole team. Control answers only over the radio. In a blind spot you hear nothing. A single mast gives a bearing within 40 degrees, and two or more narrow it to 22 degrees.

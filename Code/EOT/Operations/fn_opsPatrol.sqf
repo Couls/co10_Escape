@@ -290,6 +290,11 @@ EOT_fnc_acknowledgeCall = {
 	]] call EOT_fnc_transmit;
 };
 
+EOT_fnc_mayRedirectPatrol = {
+	params ["_stoodDown", "_finished", "_routine", "_state"];
+	!_stoodDown && {!_finished} && {!_routine} && {_state != "GETTING_OUT"}
+};
+
 // Headquarters has news that the patrol has not heard itself
 EOT_fnc_orderPatrol = {
 	params ["_support", "_place", "_newsAt"];
@@ -307,7 +312,7 @@ EOT_fnc_orderPatrol = {
 			private _support = _transmission get "support";
 			_support set ["isOrdered", false];
 			// Meanwhile they may have got into a fight, lost the car or been given up
-			private _isStillFree = !(_support get "isFinished") && {!(_support get "isRoutine")} && {(_support get "state") != "GETTING_OUT"};
+			private _isStillFree = [_support getOrDefault ["stoodDown", false], _support get "isFinished", _support get "isRoutine", _support get "state"] call EOT_fnc_mayRedirectPatrol;
 			if (!_isStillFree || {([_support] call EOT_fnc_ableMembers) isEqualTo []} || {[_support] call EOT_fnc_isPatrolFighting}) exitWith {};
 			[_support, _transmission get "place", _transmission get "newsAt"] call EOT_fnc_sendPatrolTo;
 			_support set ["isAnswered", true];
@@ -322,6 +327,7 @@ EOT_fnc_orderPatrol = {
 // Everybody who can gets in and drives there. Close to the place they walk
 EOT_fnc_sendPatrolTo = {
 	params ["_support", "_place", "_newsAt"];
+	if (_support getOrDefault ["stoodDown", false] || {_support get "isFinished"}) exitWith {};
 	if (count ([_support] call EOT_fnc_entryOfPatrol) == 0) then {
 		[_support] call EOT_fnc_registerPatrol;
 	};
@@ -498,6 +504,7 @@ EOT_fnc_gatherPatrol = {
 	} forEach _oldGroups;
 	[_group, _nearby] call DUO_fnc_restoreNormalBehaviour;
 	_group setVariable ["EOT_postId", _support get "postId"];
+	_group setVariable ["EOT_diverted", _support getOrDefault ["fromTraffic", false]];
 	_group setVariable ["EOT_callSign", [_support get "postId"] call EOT_fnc_callsignOfPost];
 	_group setVariable ["DUO_strength", count _nearby];
 	_group setVariable ["DUO_exempt", true];
@@ -640,7 +647,7 @@ EOT_fnc_finishMounting = {
 	};
 	if (!_isReady) exitWith {};
 	[_support] call EOT_fnc_startDrive;
-	if ((_support get "next") == "HOME") then {
+	if (_support getOrDefault ["stoodDown", false] || {(_support get "next") == "HOME"}) then {
 		[_support] call DUO_fnc_sendHome;
 	};
 };
