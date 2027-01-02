@@ -29,7 +29,11 @@ private _wasSent = switch (_type) do {
 		|| {[_headquarters, _sighting] call DUO_fnc_sendSquadOnFoot}
 	};
 	case "SEARCH_HELICOPTER": {
-		[_headquarters, _type, [a3e_arr_searchChopper] call _chooseOwn, _sighting] call DUO_fnc_sendSearchAircraft
+		// Escape Duo: a missing variant in the faction pool cannot answer the call.
+		private _types = ([_headquarters, a3e_arr_searchChopper] call DUO_fnc_ownVehicleTypes) select {
+			isClass (configFile >> "CfgVehicles" >> _x)
+		};
+		_types isNotEqualTo [] && {[_headquarters, _type, selectRandom _types, _sighting] call DUO_fnc_sendSearchAircraft}
 	};
 	case "AIRDROP": {
 		[_headquarters, [a3e_arr_O_transport_heli + a3e_arr_I_transport_heli] call _chooseOwn, _sighting] call DUO_fnc_sendAirdrop
@@ -44,6 +48,8 @@ private _wasSent = switch (_type) do {
 	default {false};
 };
 
+// Escape Duo: distinguish a request heard on the net from a real dispatch in the server log.
+diag_log format ["EOT_DISPATCH|%1|%2", _type, ["UNAVAILABLE", "DEPLOYED"] select _wasSent];
 if (_wasSent) then {
 	_headquarters set ["nextSupport", time + DUO_supportCooldown];
 } else {

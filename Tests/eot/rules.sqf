@@ -281,6 +281,8 @@ private _sideLength = {
 ["ground_patrol_must_have_a_chance", !(["LAND", true, 5, 1500] call EOT_fnc_needsPursuit)] call _check;
 ["outpaced_ground_patrol_calls_interceptors", (["LAND", true, 55, 1250] call EOT_fnc_needsPursuit)] call _check;
 ["close_patrol_keeps_the_chase", !(["LAND", true, 55, 150] call EOT_fnc_needsPursuit)] call _check;
+["blocked_pursuit_returns_only_its_own_slot", ([[61, 61, 90], 61] call EOT_fnc_releasePursuitSlot) isEqualTo [61, 90]] call _check;
+["expired_pursuit_does_not_cancel_new_dispatch", ([[105], 45] call EOT_fnc_releasePursuitSlot) isEqualTo [105]] call _check;
 ["rammer_aims_ahead_of_a_visible_car", ([[100, 50, 0], [10, 0, 0], 30] call EOT_fnc_ramPoint) isEqualTo [110, 50, 0]] call _check;
 ["patrol_car_comes_first", ([[["PATROL", 35], ["TRUCK", 35], ["GUNSHIP", 95]], false, false] call EOT_fnc_supportStep) isEqualTo [["PATROL", 35]]] call _check;
 ["nothing_else_comes_while_it_answers", ([[["PATROL", 35], ["TRUCK", 35]], true, false] call EOT_fnc_supportStep) isEqualTo []] call _check;

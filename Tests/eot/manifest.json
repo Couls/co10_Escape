@@ -209,6 +209,8 @@
   "ground_patrol_must_have_a_chance",
   "outpaced_ground_patrol_calls_interceptors",
   "close_patrol_keeps_the_chase",
+  "blocked_pursuit_returns_only_its_own_slot",
+  "expired_pursuit_does_not_cancel_new_dispatch",
   "rammer_aims_ahead_of_a_visible_car",
   "patrol_car_comes_first",
   "nothing_else_comes_while_it_answers",

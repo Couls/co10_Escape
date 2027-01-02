@@ -19,6 +19,7 @@
 			"sqm" : "Altis",
 			"mod" : "Vanilla",
 			"name" : "co10_Escape_Duo_Vanilla",
+			"require" : ["A3_Props_F_Tank_Military_Wrecks"],
 			"replace" : { "PLAYERUNIT_2" : "B_medic_F", "PLAYERUNIT_10" : "B_soldier_AT_F" }
 		}
 	]

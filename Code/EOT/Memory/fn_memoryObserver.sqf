@@ -142,7 +142,7 @@ EOT_fnc_watchVehicle = {
 	if (_hasJustEntered && {_witnesses isNotEqualTo []} && {!([_player] call EOT_fnc_isRidden)}) then {
 		[_witnesses # 0, _player, "stolen"] call EOT_fnc_reportVehicle;
 	};
-	if (_vehicleKey == "" || {_hasJustEntered} || {driver _vehicle != _player} || {[_player] call EOT_fnc_isRidden}) exitWith {};
+	if (_vehicleKey == "" || {_hasJustEntered} || {driver _vehicle != _player} || {abs speed _vehicle < 8} || {[_player] call EOT_fnc_isRidden}) exitWith {};
 	{
 		private _headquarters = [side group _x] call EOT_fnc_headquartersOf;
 		if (!captive _player || {_x distance _vehicle <= EOT_plateDistance && {[_headquarters, _vehicleKey, time] call EOT_fnc_isVehicleWanted}}) exitWith {

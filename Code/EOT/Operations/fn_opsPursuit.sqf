@@ -77,6 +77,23 @@ EOT_fnc_launcherTypes = {
 	}
 };
 
+// Keep a slot while the order is on the air. A failed deployment frees only its own reservation.
+EOT_fnc_releasePursuitSlot = {
+	params ["_busyUntil", "_expiry"];
+	private _index = _busyUntil find _expiry;
+	if (_index >= 0) then {
+		_busyUntil deleteAt _index;
+	};
+	_busyUntil
+};
+
+EOT_fnc_cancelPursuitOrder = {
+	params ["_reservation"];
+	_reservation params ["_key", "_expiry"];
+	private _tokens = EOT_pursuit get "tokens";
+	[_tokens getOrDefault [_key, []], _expiry] call EOT_fnc_releasePursuitSlot;
+};
+
 // --- Deciding ---
 // A report about a vehicle has reached headquarters
 EOT_fnc_considerPursuit = {
@@ -100,6 +117,11 @@ EOT_fnc_considerPursuit = {
 	private _quarter = format ["%1_%2", floor (2 * (_position # 0) / worldSize), floor (2 * (_position # 1) / worldSize)];
 	{
 		private _kind = _x;
+		if (_kind == "AIRCRAFT") then {
+			// The main support list tracks availability, active aircraft and loss cooldowns.
+			[_position, _headquarters, _alert get "heading"] call EOT_fnc_sendHelicopter;
+			continue;
+		};
 		(EOT_pursuitLimits get _kind) params ["_capacity", "_cooldown"];
 		private _tokens = EOT_pursuit get "tokens";
 		private _key = [_kind, _kind + _quarter] select (_kind in ["SPIKES", "LAUNCHERS"]);
@@ -110,17 +132,13 @@ EOT_fnc_considerPursuit = {
 		([_tokens getOrDefault [_key, []], time, _cooldown, _capacity] call EOT_fnc_takeToken) params ["_isGranted", "_busyUntil"];
 		_tokens set [_key, _busyUntil];
 		if (_isGranted) then {
-			if (_kind == "AIRCRAFT") then {
-				[_kind, _position, _alert get "heading", _headquarters, _vehicleKey] spawn EOT_fnc_sendPursuit;
-			} else {
-				[_kind, _alert, _headquarters] call EOT_fnc_announcePursuit;
-			};
+			[_kind, _alert, _headquarters, [_key, _busyUntil # (count _busyUntil - 1)]] call EOT_fnc_announcePursuit;
 		};
 	} forEach _kinds;
 };
 
 EOT_fnc_announcePursuit = {
-	params ["_kind", "_alert", "_headquarters"];
+	params ["_kind", "_alert", "_headquarters", "_reservation"];
 	private _order = switch (_kind) do {
 		case "SPIKES": {"Put wire across the road"};
 		case "RAMMER": {"Send a pursuit car"};
@@ -129,18 +147,28 @@ EOT_fnc_announcePursuit = {
 		case "INTERCEPT": {"Scramble an intercept jet"};
 	};
 	private _text = format ["%1. %2. Last heading %3.", [_headquarters] call EOT_fnc_suspectOf, _order, [_alert get "heading"] call EOT_fnc_compassName];
-	["SECTOR", objNull, _text, createHashMapFromArray [
+	private _call = ["SECTOR", objNull, _text, createHashMapFromArray [
 		["isBase", true],
 		["side", (_headquarters get "sides") # 0],
-		["order", [_kind, _alert get "position", _alert get "heading", _headquarters, _alert get "vehicleKey"]],
+		["order", [_kind, _alert get "position", _alert get "heading", _headquarters, _alert get "vehicleKey", _reservation]],
+		["reservation", _reservation],
+		["onCancelled", {
+			params ["_transmission"];
+			[_transmission get "reservation"] call EOT_fnc_cancelPursuitOrder;
+		}],
 		["deadline", (_alert get "createdAt") + DUO_sightingLifetime],
 		["onSent", {
 			params ["_transmission"];
 			if (time < (_transmission get "deadline")) then {
 				(_transmission get "order") spawn EOT_fnc_sendPursuit;
+			} else {
+				[_transmission get "reservation"] call EOT_fnc_cancelPursuitOrder;
 			};
 		}]
 	]] call EOT_fnc_transmit;
+	if ((_call get "status") == "DROPPED") then {
+		[_reservation] call EOT_fnc_cancelPursuitOrder;
+	};
 };
 
 EOT_fnc_interceptorTypes = {
@@ -164,9 +192,9 @@ EOT_fnc_canIntercept = {
 // Make one pass ahead of the reported heading. The pilot has to find the aircraft himself.
 EOT_fnc_sendInterceptor = {
 	params ["_position", "_heading", "_headquarters"];
-	if !([_headquarters] call EOT_fnc_canIntercept) exitWith {};
+	if !([_headquarters] call EOT_fnc_canIntercept) exitWith {false};
 	private _types = [_headquarters] call EOT_fnc_interceptorTypes;
-	if (_types isEqualTo []) exitWith {};
+	if (_types isEqualTo []) exitWith {false};
 	{
 		if ((_x get "type") == "SEARCH_HELICOPTER" && {((_x get "headquarters") get "id") == (_headquarters get "id")} && {(_x get "state") != "LEAVING"}) then {
 			[_x] call DUO_fnc_sendHome;
@@ -179,6 +207,7 @@ EOT_fnc_sendInterceptor = {
 	private _destination = _position getPos [EOT_interceptLead, _heading];
 	[_group, _destination, "SAD", "AWARE"] call DUO_fnc_giveOrder;
 	["INTERCEPT", _jet, _group, EOT_fnc_updateInterceptor, [["searchUntil", time + DUO_sightingLifetime]]] call DUO_fnc_addSupport;
+	true
 };
 
 EOT_fnc_updateInterceptor = {
@@ -195,19 +224,23 @@ EOT_fnc_updateInterceptor = {
 };
 
 EOT_fnc_sendPursuit = {
-	params ["_kind", "_position", "_heading", "_headquarters", "_vehicleKey"];
+	params ["_kind", "_position", "_heading", "_headquarters", "_vehicleKey", "_reservation"];
 	private _side = (_headquarters get "sides") # 0;
 	if (A3E_VAR_Side_Ind in (_headquarters get "sides")) then {
 		_side = A3E_VAR_Side_Ind;
 	};
-	switch (_kind) do {
+	private _deployed = switch (_kind) do {
 		case "SPIKES": {[_position, _heading, _side] call EOT_fnc_closeRoad};
 		case "RAMMER": {[_position, _side, _headquarters, _vehicleKey, _heading] call EOT_fnc_sendRammer};
 		case "LAUNCHERS": {[_position, _heading, _side] call EOT_fnc_sendLaunchers};
 		case "BOAT": {[_position, _heading, _side, _headquarters] call EOT_fnc_sendPatrolBoat};
-		case "AIRCRAFT": {[_position, _headquarters, _heading] call EOT_fnc_sendHelicopter};
 		case "INTERCEPT": {[_position, _heading, _headquarters] call EOT_fnc_sendInterceptor};
+		default {false};
 	};
+	if (!_deployed) then {
+		[_reservation] call EOT_fnc_cancelPursuitOrder;
+	};
+	diag_log format ["EOT_PURSUIT|%1|%2", _kind, ["UNAVAILABLE", "DEPLOYED"] select _deployed];
 };
 
 // Nothing may appear before the eyes of a player
@@ -248,7 +281,7 @@ EOT_fnc_cleanUpLater = {
 EOT_fnc_closeRoad = {
 	params ["_position", "_heading", "_side"];
 	private _road = [_position, _heading] call EOT_fnc_findRoadAhead;
-	if (_road isEqualTo []) exitWith {};
+	if (_road isEqualTo []) exitWith {false};
 	_road params ["_roadPosition", "_roadDirection"];
 	private _wire = createVehicle ["Land_Razorwire_F", _roadPosition, [], 0, "CAN_COLLIDE"];
 	_wire setDir _roadDirection;
@@ -261,6 +294,7 @@ EOT_fnc_closeRoad = {
 	};
 	[_wire] spawn EOT_fnc_watchWire;
 	[_things, 600] spawn EOT_fnc_cleanUpLater;
+	true
 };
 
 // It can be seen, driven around and shot away. Who drives over it loses his tyres
@@ -298,7 +332,7 @@ EOT_fnc_sendRammer = {
 	params ["_position", "_side", "_headquarters", "_vehicleKey", "_heading"];
 	private _types = [_headquarters] call EOT_fnc_patrolTypes;
 	private _road = [_position, _heading, 550] call EOT_fnc_findRoadAhead;
-	if (_types isEqualTo [] || {_road isEqualTo []}) exitWith {};
+	if (_types isEqualTo [] || {_road isEqualTo []}) exitWith {false};
 	_road params ["_start", "_direction"];
 	if (cos (_direction - _heading) > 0) then {
 		_direction = _direction + 180;
@@ -312,6 +346,12 @@ EOT_fnc_sendRammer = {
 	_group setBehaviour "CARELESS";
 	_group setSpeedMode "FULL";
 
+	[_vehicle, _group, _position, _headquarters, _vehicleKey] spawn EOT_fnc_driveRammer;
+	true
+};
+
+EOT_fnc_driveRammer = {
+	params ["_vehicle", "_group", "_position", "_headquarters", "_vehicleKey"];
 	private _driver = driver _vehicle;
 	private _lastSeenAt = time;
 	private _lastKnown = _position;
@@ -358,9 +398,9 @@ EOT_fnc_sendLaunchers = {
 	params ["_position", "_heading", "_side"];
 	private _types = [_side] call EOT_fnc_launcherTypes;
 	private _road = [_position, _heading] call EOT_fnc_findRoadAhead;
-	if (_types isEqualTo [] || {_road isEqualTo []}) exitWith {};
+	if (_types isEqualTo [] || {_road isEqualTo []}) exitWith {false};
 	private _pad = [_road # 0, 15, 70, 1] call EOT_fnc_findPad;
-	if (_pad isEqualTo []) exitWith {};
+	if (_pad isEqualTo []) exitWith {false};
 	private _squad = createGroup [_side, true];
 	[_squad] call A3E_fnc_onEnemyGroupSpawn;
 	for "_number" from 1 to 3 do {
@@ -369,6 +409,7 @@ EOT_fnc_sendLaunchers = {
 	};
 	[_squad] call A3E_fnc_Guard;
 	[units _squad, 900] spawn EOT_fnc_cleanUpLater;
+	count units _squad > 0
 };
 
 // --- At sea and in the air ---
@@ -382,7 +423,7 @@ EOT_fnc_sendPatrolBoat = {
 			_start = _candidate;
 		};
 	} forEach [0, 45, -45, 90, -90, 135, -135, 180];
-	if (_types isEqualTo [] || {_start isEqualTo []}) exitWith {};
+	if (_types isEqualTo [] || {_start isEqualTo []}) exitWith {false};
 	([_start, _start getDir _position, selectRandom _types, _side] call BIS_fnc_spawnVehicle) params ["_boat", "_crew", "_group"];
 	{
 		[_x] call DUO_fnc_setSoldierSkill;
@@ -396,6 +437,7 @@ EOT_fnc_sendPatrolBoat = {
 		_waypoint setWaypointCompletionRadius 100;
 	} forEach [_position, _position getPos [1000, _heading]];
 	[[_boat] + _crew, 480] spawn EOT_fnc_cleanUpLater;
+	true
 };
 
 // Only the reported grid and heading guide an approach. Real positions exclude visible spawns.

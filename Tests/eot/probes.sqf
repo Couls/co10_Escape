@@ -2,7 +2,7 @@
    this to a test build and reads the results from the server log. What needs a human at the screen is in
    CHECKLIST.md. manifest.json lists every assertion in order. */
 addMissionEventHandler ["ScriptError", {
-	diag_log format ["EOT_ERROR|%1", _this];
+	diag_log format ["EOT_ERROR|%1", _this select [0, 3]];
 }];
 
 // Both machines must load the same test package and actual addons.
