@@ -89,6 +89,20 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	["core_boot", "lambs_radio_disabled", lambs_main_radioDisabled] call _assert;
 	["core_boot", "every_zone_has_its_number", A3E_Zones findIf {isNil "_x"} < 0] call _assert;
 
+	private _command = DUO_headquarters # 0;
+#ifdef EOT_PRESENCE_ONLY
+	removeAllWeapons _player;
+	removeVest _player;
+	removeHeadgear _player;
+	_player setPosATL (A3E_StartPos getPos [400, 0]);
+	sleep 5;
+	_player setCaptive true;
+	private _postDeadline = time + 90;
+	waitUntil {
+		sleep 2;
+		A3E_Zones findIf {!isNil "_x" && {(_x get "type") == "ROADBLOCK"}} >= 0 || {time > _postDeadline}
+	};
+#else
 	// --- Ways off the island ---
 	private _opportunities = values (EOT_ops get "opportunities");
 	private _boats = _opportunities select {(_x get "kind") == "SEA"};
@@ -544,7 +558,6 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	deleteVehicle _peer;
 	deleteVehicle _officer;
 
-	private _command = DUO_headquarters # 0;
 	["hubs_economy_underworld", "interceptor_is_available_to_this_army", ([_command] call EOT_fnc_interceptorTypes) isNotEqualTo [] && {[_command] call EOT_fnc_canIntercept}] call _assert;
 	["hubs_economy_underworld", "patrol_cars_have_no_weapons", ([_command] call EOT_fnc_patrolTypes) isNotEqualTo [] && {([_command] call EOT_fnc_patrolTypes) findIf {[_x] call EOT_fnc_isArmedType} < 0}, [_command] call EOT_fnc_patrolTypes] call _assert;
 
@@ -808,6 +821,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	deleteVehicle _truck;
 	deleteVehicle _box;
 
+#endif
 	// --- Locality and secrets ---
 	private _headlessClients = entities "HeadlessClient_F";
 	["mp_hc_locality", "headless_client_is_connected", _headlessClients findIf {owner _x > 2} >= 0] call _assert;
@@ -897,6 +911,10 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// A moving aircraft outruns a road patrol. This earns escalation through a real alert,
 	// without setting a support flag or bypassing the radio queue.
 	private _beforeFlight = (DUO_support select {!(_x get "isRoutine")}) apply {_x get "vehicle"};
+	private _availableFlights = (DUO_support select {
+		(_x get "type") == "AIR_PATROL" && {(_x get "state") != "LEAVING"}
+		&& {[_command, "SEARCH_HELICOPTER", _x get "group", _x get "vehicle"] call EOT_fnc_availableCrew}
+	}) apply {_x get "vehicle"};
 	private _reportVehicle = {
 		params ["_plate", "_category", "_grid", "_armed"];
 		private _details = createHashMapFromArray [
@@ -938,6 +956,9 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		count _helicopter > 0 && {[_flightAt, "Send the helicopter"] call _orderWasHeard}
 	}, 40] call _waitFor;
 	["reported_pursuit", "search_helicopter_loiters_ahead_of_report", _loitering, typeOf (_helicopter getOrDefault ["vehicle", objNull])] call _assert;
+	private _used = _helicopter getOrDefault ["vehicle", objNull];
+	private _unique = {(_x get "vehicle") == _used} count DUO_support == 1;
+	["reported_pursuit", "one_controller_reuses_available_search_flight", _loitering && {_unique} && {_availableFlights isEqualTo [] || {_used in _availableFlights}}, [count _availableFlights, _used in _availableFlights]] call _assert;
 	private _jetAt = time;
 	["PROBE-AIR", "AIR", [11500, 14500, 0], false] call _reportVehicle;
 	private _jet = createHashMap;
