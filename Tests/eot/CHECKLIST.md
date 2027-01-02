@@ -232,7 +232,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Out through a hole in the wire, with a guard's key, and with a bribe. After each, the other prisoners follow through the same gap.
 - [ ] The other prisoners stand and walk, also after shots nearby, and stop when you talk to them.
 - [ ] Knock out a guard from behind, without mods and with ACE. He lies there, lives, and gets up again.
-- [ ] Stop the transport: your gear and envelopes are in the vehicle.
+- [ ] Wreck the transport. Surviving captives are out and cuffed, unbooked gear and envelopes are beside the wreck once, booked gear stays at the jailhouse. Check both vanilla and ACE.
+- [ ] Let the escort call finish. The next transfer to that district gets two armed vehicles. Interrupt the call or leave no crew alive. Only a delayed search of the expected route should follow.
+- [ ] A reported breakout shortens yard hours, removes unattended tools and adds a pre-yard search. During questioning, break sight or start a fight and verify the answer timer pauses.
 - [ ] Speak for a silenced post, and for one that lives. Answer the question for the word with and without a codebook.
 
 **Leads and the map**

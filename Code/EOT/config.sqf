@@ -103,6 +103,9 @@ EOT_departureTime = 12;                // seconds of driving before the cut to t
 EOT_interceptDistance = 1000;          // metres within which a free teammate rules out the cut
 EOT_arrivalDistance = 60;              // metres to the jailhouse at which the prisoner gets out and walks
 EOT_breakdownTime = 90;                // seconds without moving until the vehicle counts as stopped
+EOT_transportSpacing = 22;             // metres between vehicles in an armed escort
+EOT_transportWreck = 0.9;              // hull damage that stops a prisoner transfer
+EOT_transportInjury = 0.25;            // minimum vanilla injury for a survivor of a wreck
 EOT_captureChance = 0.6;               // that guards want a player alive, decided each time he goes down
 EOT_captureDistance = 150;             // metres from which a guard goes to somebody who is down
 EOT_captureCalm = 15;                  // seconds without seeing another player before he goes
@@ -332,6 +335,7 @@ EOT_bribePrices = createHashMapFromArray [["MINOR", 70], ["MAJOR", 170], ["HEAVY
 
 // --- Life in a jailhouse -------------------------------------------------------------------
 EOT_bookingTime = 12;                  // seconds under the eyes of a guard
+EOT_yardEarlyClose = 1;               // hours before sunset after a local jailhouse report
 EOT_questionTime = 15;                 // seconds to answer each of the three questions
 EOT_yardHalf = 7.75;                   // metres from the middle of the yard to its fence, which is one piece of wire
 EOT_yardSlope = [1, 2];                // metres of difference in height across it, and on the second try
