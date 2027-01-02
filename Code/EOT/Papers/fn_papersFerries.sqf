@@ -203,6 +203,11 @@ EOT_fnc_createInspector = {
 
 EOT_fnc_sleepPort = {
 	params ["_port"];
+	private _inspector = _port get "inspector";
+	if (!isNull _inspector) then {
+		[_inspector] call EOT_fnc_removeService;
+	};
+	_port deleteAt "originalInspector";
 	_port set ["isAwake", false];
 	{
 		[_x] call EOT_fnc_removeService;
@@ -498,6 +503,7 @@ EOT_fnc_viewInspector = {
 		case (_place == 0): {
 			_lines pushBack "Papers, please.";
 			_rows pushBack ["PRESENT", "Show your papers", "", count (([_player] call EOT_fnc_playerState) get "serialCheck") == 0];
+			_rows append ([_player, _port get "inspector"] call EOT_fnc_officerRows);
 			if (!_checkpoint) then {
 				_rows pushBack ["BRIBE", "Slip him some money", "", true];
 			};
@@ -523,6 +529,9 @@ EOT_fnc_useInspector = {
 	private _inspector = _port get "inspector";
 	private _state = [_player] call EOT_fnc_playerState;
 	private _playerId = _state get "id";
+	if ((_row select [0, 4]) == "TIP:") exitWith {
+		[_player, _inspector, _row] call EOT_fnc_askOfficer;
+	};
 	switch (_row) do {
 		case "JOIN": {
 			(_port get "line") pushBackUnique _playerId;
@@ -575,7 +584,7 @@ EOT_fnc_inspectPassenger = {
 	private _isAlert = [_position, "covertCiv", side group _inspector] call EOT_fnc_isPostAlert
 		|| {(["covertCiv", _position, side group _inspector] call EOT_fnc_adaptationLevel) > 0}
 		|| {(["contactHeat", _position, side group _inspector] call EOT_fnc_adaptationLevel) > 0};
-	private _isSearching = [_position, "loudCiv"] call EOT_fnc_isPostAlert;
+	private _isSearching = [_player, _inspector] call EOT_fnc_needsPatDown;
 	private _isKnown = [_inspector, _player] call EOT_fnc_isFaceKnown || {!([_player] call EOT_fnc_isDisguised)};
 	// On alert he also searches people
 	if (!_isKnown && _isSearching && !_searched) exitWith {

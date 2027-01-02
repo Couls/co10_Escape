@@ -326,6 +326,7 @@ EOT_passageWait = [600, 1200];         // seconds until an arranged boat sails
 EOT_fenceRestockTime = 2400;
 EOT_backRoomShare = 0.2;               // share of the shops with a back room
 EOT_corruptShare = 0.2;                // share of the guards who take money
+EOT_stingRisk = [0, 0.4, 0.85];        // chance of a trap at a compromised meet by underworld level
 EOT_overhearDistance = 12;             // metres at which another guard hears about it
 EOT_bribePrices = createHashMapFromArray [["MINOR", 70], ["MAJOR", 170], ["HEAVY", 300]];
 

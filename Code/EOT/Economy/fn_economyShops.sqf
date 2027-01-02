@@ -35,6 +35,11 @@ EOT_fnc_findItemClass = {
 EOT_fnc_fillStock = {
 	params ["_hub"];
 	private _stock = _hub get "stock";
+	if (_hub getOrDefaultCall ["hasBackRoom", {random 1 < EOT_backRoomShare}, true]) then {
+		_stock set ["AMMO", 3];
+		_stock set ["BACKPAPER", 2];
+		_stock set ["PUMPKEY", 1];
+	};
 	{
 		_x params ["_name", "", "", "_classNames", "_range"];
 		if (([_classNames] call EOT_fnc_findItemClass) != "") then {
@@ -365,6 +370,16 @@ EOT_fnc_robShop = {
 		[_clerk, "AmovPercMstpSsurWnonDnon"] remoteExec ["switchMove", 0];
 	};
 	[_player, _loot] call EOT_fnc_changeCash;
+	if (_hub getOrDefault ["hasBackRoom", false] && {alive _clerk} && {[_clerk, _player] call EOT_fnc_hasSightline}) exitWith {
+		(_hub get "knownFaces") pushBackUnique (([_player] call EOT_fnc_playerState) get "id");
+		[_hub get "position", -1] call EOT_fnc_changeReputation;
+		{
+			if ((_x get "kind") == "FENCE") then {
+				[_x, ([_player] call EOT_fnc_playerState) get "id", -2] call EOT_fnc_changeTrust;
+			};
+		} forEach (values EOT_contacts);
+		[_player, _clerk, "My friends will hear about this."] call EOT_fnc_sayToPlayer;
+	};
 	// Without a witness it is only found out, and nobody knows who it was
 	if !([_hub, _player, _offence] call EOT_fnc_reportCrime) then {
 		[_hub, "Closed after the trouble."] call EOT_fnc_closeHub;
@@ -391,7 +406,9 @@ EOT_fnc_requestSearch = {
 	if (_isSoldier && {rankId _body >= 3}) then {
 		_range = EOT_officerCash;
 	};
-	[_player, round (_range call EOT_fnc_randomBetween)] call EOT_fnc_changeCash;
+	private _cash = [round (_range call EOT_fnc_randomBetween), _body getVariable ["EOT_bribeCash", 0]] call EOT_fnc_bodyCash;
+	_body setVariable ["EOT_bribeCash", 0];
+	[_player, _cash] call EOT_fnc_changeCash;
 	[_player, _body, _isSoldier] call EOT_fnc_searchPapers;
 	if (_isSoldier) then {
 		[_player, _body] call EOT_fnc_takeRadio;

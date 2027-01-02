@@ -201,6 +201,8 @@ EOT_fnc_replaceContact = {
 	_contact set ["name", selectRandom (EOT_contactNames - [_contact get "name"])];
 	_contact set ["state", "CLEAN"];
 	_contact set ["trust", createHashMap];
+	_contact deleteAt "stingRoll";
+	_contact deleteAt "hasStung";
 	_contact set ["favours", []];
 	_contact deleteAt "freedBy";
 	_contact set ["goneAt", -1];
@@ -237,6 +239,25 @@ EOT_fnc_updateContacts = {
 		private _person = _y get "person";
 		if (!isNull _person && {!alive _person}) then {
 			[_y] call EOT_fnc_loseContact;
+		};
+		private _hub = EOT_hubs get (_y get "hub");
+		private _level = ["underworld", _hub get "position"] call EOT_fnc_adaptationLevel;
+		if ([_y get "kind", _y get "state", _level] call EOT_fnc_shouldRelocate && {isNull _person || {[getPosATL _person] call EOT_fnc_isUnseen}}) then {
+			private _district = [_hub get "position"] call EOT_fnc_districtName;
+			private _safe = (values EOT_hubs) select {
+				!(_x get "isStation") && {!(_x get "hasPeople")} && {([_x get "position"] call EOT_fnc_districtName) != _district}
+				&& {([_x] call EOT_fnc_contactsOf) isEqualTo []}
+			};
+			if (_safe isNotEqualTo []) then {
+				[_y] call EOT_fnc_loseContact;
+				if (!isNull _person) then {
+					[_person] call EOT_fnc_removeService;
+					deleteVehicle _person;
+				};
+				_y set ["hub", (selectRandom _safe) get "id"];
+				_y set ["person", objNull];
+				_y set ["pad", []];
+			};
 		};
 	} forEach EOT_contacts;
 	call EOT_fnc_updatePassages;
@@ -282,6 +303,9 @@ EOT_fnc_viewContact = {
 		default {"Who sent you?"};
 	};
 	private _lines = [_greeting];
+	if ((_contact get "kind") == "FENCE") then {
+		_lines pushBack [(_contact get "till") == 0] call EOT_fnc_describeTill;
+	};
 	// What can be seen is all the warning there is
 	if (_state == "WATCHED") then {
 		_lines pushBack "There is a fresh chalk mark on the wall. He keeps his voice down.";
@@ -476,6 +500,9 @@ EOT_fnc_robContact = {
 	private _person = _contact get "person";
 	[_person] call EOT_fnc_removeService;
 	_person enableAI "MOVE";
+	if ((_contact get "kind") == "FENCE") then {
+		[_contact, _player] spawn EOT_fnc_defendTill;
+	};
 	_person doMove ((getPosATL _person) getPos [200, _player getDir _person]);
 };
 

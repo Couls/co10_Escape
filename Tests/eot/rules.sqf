@@ -239,7 +239,21 @@ private _lostFerry = createHashMapFromArray [["receipts", [[_receipt, 30]]]];
 ["known_face_cannot_be_bought", ([true, false, true, 500, 100] call EOT_fnc_judgeBribe) == "REPORTED"] call _check;
 ["greedy_guard_wants_more", ([true, false, false, 50, 100] call EOT_fnc_judgeBribe) == "TOO_LITTLE"] call _check;
 ["enough_money_buys_a_favour", ([true, false, false, 100, 100] call EOT_fnc_judgeBribe) == "TAKEN"] call _check;
+private _livePatrol = createHashMapFromArray [["nextCallAt", 178], ["isWaiting", false], ["name", "Delta 7"]];
+["patrol_time_comes_from_dispatch", ([_livePatrol, 101] call EOT_fnc_patrolTip) == "Delta 7 checks in about 77 seconds from now."] call _check;
+["no_sale_without_a_patrol", ([createHashMap, 101] call EOT_fnc_patrolTip) == ""] call _check;
+_livePatrol set ["isWaiting", true];
+["overdue_patrol_gives_no_future_tip", ([_livePatrol, 101] call EOT_fnc_patrolTip) == ""] call _check;
+["body_holds_all_bribes", ([25, 70 + 170] call EOT_fnc_bodyCash) == 265] call _check;
+private _ledger = createHashMapFromArray [["BACKPAPER", 1]];
+["back_room_shares_last_item", [_ledger, "BACKPAPER", true] call EOT_fnc_takeBackStock && {!([_ledger, "BACKPAPER", true] call EOT_fnc_takeBackStock)}] call _check;
+_ledger set ["AMMO", 1];
+["blackout_preserves_back_stock", !([_ledger, "AMMO", false] call EOT_fnc_takeBackStock) && {(_ledger get "AMMO") == 1}] call _check;
+["second_report_increases_sting_risk", !(["COMPROMISED", 1, 0.75] call EOT_fnc_isSting) && {["COMPROMISED", 2, 0.75] call EOT_fnc_isSting} && {!(["CLEAN", 2, 0.01] call EOT_fnc_isSting)}] call _check;
+["exposed_fence_moves_after_second_report", ["FENCE", "WATCHED", 2] call EOT_fnc_shouldRelocate && {!(["FENCE", "CLEAN", 2] call EOT_fnc_shouldRelocate)} && {!(["FENCE", "WATCHED", 1] call EOT_fnc_shouldRelocate)}] call _check;
 ["second_bribe_costs_more", (["MINOR", 1, 0] call EOT_fnc_bribePrice) > (["MINOR", 0, 0] call EOT_fnc_bribePrice) && {(["MINOR", 0, 2] call EOT_fnc_bribePrice) > (["MINOR", 0, 0] call EOT_fnc_bribePrice)}] call _check;
+["paired_guard_only_after_report", ([0, true, false, true] call EOT_fnc_inspectorAction) == "NONE" && {([1, true, false, true] call EOT_fnc_inspectorAction) == "PAIR"}] call _check;
+["bent_officer_rotates_only_when_safe", ([2, true, false, true] call EOT_fnc_inspectorAction) == "ROTATE" && {([2, true, true, true] call EOT_fnc_inspectorAction) == "PAIR"} && {([2, false, false, true] call EOT_fnc_inspectorAction) == "PAIR"}] call _check;
 
 // --- Yard, shifts and false radio calls ---
 ["yard_is_for_quiet_days", [true, false, false] call EOT_fnc_mayUseYard && {!([false, false, false] call EOT_fnc_mayUseYard)} && {!([true, true, false] call EOT_fnc_mayUseYard)} && {!([true, false, true] call EOT_fnc_mayUseYard)}] call _check;
