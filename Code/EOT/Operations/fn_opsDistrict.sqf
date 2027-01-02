@@ -210,6 +210,7 @@ EOT_fnc_updateExtraGuards = {
 		if (!isNil "_x" && {(_x get "type") == "ROADBLOCK"}) then {
 			private _marker = _x get "marker";
 			private _side = _x getOrDefault ["side", A3E_VAR_Side_Ind];
+			[_marker, _x get "active", _side] call EOT_fnc_updateRoadLine;
 			private _wanted = [true, false, ["loudMil", getMarkerPos _marker, _side] call EOT_fnc_adaptationLevel, 0] call EOT_fnc_extraSquads;
 			if (_wanted > 0 || {_marker in EOT_extraGuards}) then {
 				[_marker, getMarkerPos _marker, _side, _x get "active", _wanted, true, []] call EOT_fnc_updateSquads;

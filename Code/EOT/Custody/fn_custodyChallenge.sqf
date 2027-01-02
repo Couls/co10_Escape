@@ -15,6 +15,11 @@ EOT_fnc_nextChallengePhase = {
 	}
 };
 
+EOT_fnc_canBeginCheck = {
+	params ["_isSeated", "_elapsed"];
+	!_isSeated || {_elapsed >= EOT_exitGrace}
+};
+
 EOT_fnc_startChallenge = {
 	params ["_guard", "_player"];
 	private _state = [_player] call EOT_fnc_playerState;
@@ -97,6 +102,13 @@ EOT_fnc_updateChallenge = {
 			};
 		};
 		case "COMPLIED": {
+			private _seated = !isNull objectParent _player;
+			if (_seated && {!("exitAskedAt" in _challenge)}) then {
+				_challenge set ["exitAskedAt", time];
+				[_vehicle, false] remoteExec ["engineOn", _vehicle];
+				[_player, _guard, "Step out now. Keep your hands up!", true] call EOT_fnc_sayToPlayer;
+			};
+			if !([_seated, time - (_challenge getOrDefault ["exitAskedAt", time])] call EOT_fnc_canBeginCheck) exitWith {};
 			if ([_guard, _player, _challenge] call EOT_fnc_keepDistance) exitWith {};
 			if ([_guard, _player] call EOT_fnc_approachPlayer) then {
 				[_player, false] call EOT_fnc_endChallenge;

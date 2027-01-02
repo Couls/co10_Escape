@@ -499,7 +499,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	deleteVehicle _car;
 
 	// --- Papers, ferries and the radio ---
-	["papers_ferry_spoof", "ports_are_in_deep_water", count EOT_ports >= 2 && {(values EOT_ports) findIf {!([_x get "mooring", EOT_harbourDepth] call EOT_fnc_isDeepWater)} < 0}, count EOT_ports] call _assert;
+	["papers_ferry_spoof", "ports_are_in_deep_water", count EOT_ports == EOT_portCount && {(values EOT_ports) findIf {!([_x get "mooring", EOT_harbourDepth] call EOT_fnc_isDeepWater)} < 0}, count EOT_ports] call _assert;
 	private _evidence = [];
 	private _deliveryCar = createVehicle ["C_Offroad_01_F", _ground, [], 0, "CAN_COLLIDE"];
 	_deliveryCar setDir 0;
@@ -520,6 +520,9 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _stowed = ["PARCEL:STOW:"] call _moveParcel;
 	[_player, _hub, _secondJob get "id"] call EOT_fnc_takeJob;
 	[_player, ["ID", "Test", "legit"] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
+	private _wallet = [_player, [_player, "CARRY"] call EOT_fnc_personalService] call EOT_fnc_viewService;
+	private _money = format ["%1 euros", ([_player] call EOT_fnc_pocketOf) get "cash"];
+	["papers_ferry_spoof", "wallet_shows_money_and_id", (_wallet # 0) == "Open wallet" && {((_wallet # 1) # 0) == _money} && {(_wallet # 2) findIf {"Identity card" in (_x # 1)} >= 0}] call _assert;
 	[_player, _evidence] call EOT_fnc_seizePapers;
 	["papers_ferry_spoof", "arrest_takes_money_and_papers", ([_player] call EOT_fnc_pouchOf) isEqualTo [] && {count _evidence == 1} && {(([_player] call EOT_fnc_pocketOf) get "cash") == 0}] call _assert;
 	_player setPosATL (_ground getPos [12, 90]);

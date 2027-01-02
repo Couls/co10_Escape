@@ -11,6 +11,21 @@ EOT_fnc_shouldCastOff = {
 	_currentTime >= _sailAt
 };
 
+EOT_fnc_departureFare = {
+	params ["_passed", "_hasTicket", "_cash", "_kind"];
+	private _price = EOT_farePrices get _kind;
+	[0, _price] select (_passed && _hasTicket && _cash >= _price)
+};
+
+EOT_fnc_refundFerry = {
+	params ["_port"];
+	{
+		_x params ["_pocket", "_fare"];
+		_pocket set ["cash", (_pocket get "cash") + _fare];
+	} forEach (_port getOrDefault ["receipts", []]);
+	_port set ["receipts", []];
+};
+
 // --- Ports ---
 // Ports lie near the harbours of Escape 2.0, and up to two more are looked for along the coast
 EOT_fnc_createPorts = {
@@ -64,6 +79,7 @@ EOT_fnc_scheduleSailing = {
 	_port set ["sailAt", time + (_wait call EOT_fnc_randomBetween)];
 	_port set ["passengers", []];
 	_port set ["unpaid", []];
+	_port set ["receipts", []];
 	_port set ["state", "MOORED"];
 	private _otherPorts = (keys EOT_ports) - [_port get "id"];
 	_port set ["destination", ""];
@@ -100,7 +116,7 @@ EOT_fnc_updatePorts = {
 			_distance = _distance min (_x distance2D (_port get "shore"));
 		} forEach _players;
 		if (_port get "isAwake") then {
-			if (_distance > EOT_peopleRange # 1) then {
+			if (_distance > EOT_peopleRange # 1 && {(_port get "state") != "SAILING"}) then {
 				[_port] call EOT_fnc_sleepPort;
 			};
 		} else {
@@ -234,11 +250,12 @@ EOT_fnc_updateSailing = {
 	};
 	private _isLost = isNull _boat || {!alive _boat} || {!alive (_port get "pilot")};
 	if ((_port get "state") in ["MOORED", "SAILING"] && {_isLost}) exitWith {
+		[_port] call EOT_fnc_refundFerry;
 		_port set ["state", "LOST"];
 		_port set ["sailAt", time + (EOT_sailingWindow # 0)];
 		// The port stays on the map, because there will be another ferry
 		if (_port getOrDefault ["isHeard", false]) then {
-			["FERRY", "Harbour talk", _port get "place", "The ferry does not sail. Tickets stay good for the next one, or for one of another port.", "closed"] call EOT_fnc_addLead;
+			["FERRY", "Harbour talk", _port get "place", "The ferry was lost. Fares have been returned. Unused tickets stay good for the next trip of that kind here.", "closed"] call EOT_fnc_addLead;
 		};
 	};
 	switch (_port get "state") do {
@@ -276,12 +293,14 @@ EOT_fnc_updateSailing = {
 	};
 };
 
-// The fare is paid only now. Who has bribed his way through is found out if the port is on alert
+// Reservations cost nothing until cast-off. A bribe at the desk cannot buy the onboard check.
 EOT_fnc_castOff = {
 	params ["_port", "_aboard"];
+	if ((_port get "state") != "MOORED") exitWith {};
 	private _ticketKey = [_port] call EOT_fnc_ticketKey;
 	private _inspector = _port get "inspector";
-	private _isAlert = [_port get "shore", "underworld"] call EOT_fnc_isPostAlert;
+	private _riders = [];
+	private _needs = [["ID", "TICKET"], ["ID", "PASS", "TICKET"]] select ((_port get "kind") == "EXIT");
 	{
 		private _playerId = ([_x] call EOT_fnc_playerState) get "id";
 		private _hasPassed = _playerId in (_port get "passengers");
@@ -289,12 +308,30 @@ EOT_fnc_castOff = {
 		private _tickets = ([_x] call EOT_fnc_pouchOf) select {
 			(_x get "kind") == "TICKET" && {(_x get "port") == _ticketKey}
 		};
-		if (_hasPassed && {_tickets isNotEqualTo []}) then {
-			[_x, _tickets # 0] call EOT_fnc_takePaper;
-		};
-		if (!_hasPassed || {_hasGap && _isAlert}) then {
+		if (!_hasPassed) then {
 			[_port, _x] call EOT_fnc_noticeStowaway;
+			_riders pushBack _x;
+			continue;
 		};
+		private _pocket = [_x] call EOT_fnc_pocketOf;
+		private _papers = [_x] call EOT_fnc_shownPapers;
+		private _known = alive _inspector && {[_inspector, _x] call EOT_fnc_isFaceKnown};
+		private _verdict = [_papers, _needs, _known, _hasGap, time, _ticketKey] call EOT_fnc_judgePapers;
+		private _valid = (_verdict # 0) in ["PASS", "SERIAL"] && {[_x] call EOT_fnc_isDisguised};
+		if (_hasGap && {_papers findIf {!([_x, time] call EOT_fnc_isSerialGood)} >= 0}) then {
+			_valid = false;
+		};
+		private _fare = [_valid, _tickets isNotEqualTo [], _pocket get "cash", _port get "kind"] call EOT_fnc_departureFare;
+		if (_fare == 0) then {
+			[_x] remoteExec ["moveOut", _x];
+			[_x, _port get "shore"] remoteExec ["setPosATL", _x];
+			[_x, "The crew turned you back. Check your papers, disguise and fare."] call EOT_fnc_informPlayer;
+			continue;
+		};
+		[_x, -_fare] call EOT_fnc_changeCash;
+		(_port get "receipts") pushBack [_pocket, _fare];
+		[_x, _tickets # 0] call EOT_fnc_takePaper;
+		_riders pushBack _x;
 	} forEach _aboard;
 
 	_port set ["state", "SAILING"];
@@ -303,7 +340,7 @@ EOT_fnc_castOff = {
 	private _text = format ["The ferry %1 has cast off.", _port get "place"];
 	["OPS", objNull, _text, createHashMapFromArray [["isBase", true]]] call EOT_fnc_transmit;
 	if ((_port get "kind") == "HOP") exitWith {
-		[_port, _aboard] spawn EOT_fnc_sailAlongCoast;
+		[_port, _riders] spawn EOT_fnc_sailAlongCoast;
 	};
 	_pilot enableAI "MOVE";
 	_boat setFuel 1;
@@ -327,7 +364,12 @@ EOT_fnc_sailAlongCoast = {
 		[_x, "EOT_fnc_playCut", [format ["Some time later, at the port %1", _destination get "place"]]] call EOT_fnc_sendToPlayer;
 	} forEach _aboard;
 	sleep 2;
+	private _boat = _port get "boat";
+	if (!alive _boat || {!alive (_port get "pilot")}) exitWith {};
 	{
+		if !(_x in _boat) then {
+			continue;
+		};
 		[_x] remoteExec ["moveOut", _x];
 		[_x, (_destination get "shore") getPos [3 + 2 * _forEachIndex, 90 * _forEachIndex]] remoteExec ["setPosATL", _x];
 	} forEach _aboard;
@@ -355,7 +397,10 @@ EOT_fnc_viewTimetable = {
 	private _price = EOT_farePrices get (_port get "kind");
 	private _isSailing = (_port get "state") == "MOORED";
 	private _lines = (call EOT_fnc_listSailings) + ["Off the island you need an identity card, a travel pass and a ticket. Along the coast a card and a ticket will do."];
-	private _rows = [["TICKET", format ["Ticket: %1", [_port] call EOT_fnc_describeSailing], format ["%1 euros", _price], _isSailing && {_cash >= _price}]];
+	private _key = [_port] call EOT_fnc_ticketKey;
+	private _reserved = ([_player] call EOT_fnc_pouchOf) findIf {(_x get "kind") == "TICKET" && {(_x get "port") == _key}} >= 0;
+	_lines pushBack format ["Pay %1 euros on departure. Keep the fare in your wallet.", _price];
+	private _rows = [["TICKET", format ["Reserve: %1", [_port] call EOT_fnc_describeSailing], ["", "reserved"] select _reserved, _isSailing && {!_reserved} && {_cash >= _price}]];
 	["Ferries", _lines, _rows]
 };
 
@@ -363,7 +408,6 @@ EOT_fnc_useTimetable = {
 	params ["_player", "_service", "_row"];
 	if (_row != "TICKET") exitWith {};
 	private _port = _service get "port";
-	[_player, -(EOT_farePrices get (_port get "kind"))] call EOT_fnc_changeCash;
 	private _details = createHashMapFromArray [["port", [_port] call EOT_fnc_ticketKey]];
 	[_player, ["TICKET", format ["%1, port %2", [_port] call EOT_fnc_describeSailing, _port get "place"], "legit", "", _details] call EOT_fnc_makePaper] call EOT_fnc_givePaper;
 };
@@ -385,6 +429,11 @@ EOT_fnc_fillLine = {
 // Once a second at every port that is awake
 EOT_fnc_updateLines = {
 	{
+		if ((_y get "line") isNotEqualTo [] && {alive (_y get "inspector")}) then {
+			[_y] call EOT_fnc_updateLine;
+		};
+	} forEach EOT_roadLines;
+	{
 		if (_y get "isAwake" && {(_y get "line") isNotEqualTo []}) then {
 			[_y] call EOT_fnc_updateLine;
 		};
@@ -393,6 +442,8 @@ EOT_fnc_updateLines = {
 
 EOT_fnc_updateLine = {
 	params ["_port"];
+	private _inspector = _port get "inspector";
+	if (!alive _inspector || {(_port get "line") findIf {_x isEqualType ""} < 0 && {(call A3E_fnc_GetPlayers) findIf {(_x distance _inspector) < 35} < 0}}) exitWith {};
 	private _line = (_port get "line") select {
 		if (_x isEqualType objNull) then {
 			alive _x && {!(_x getVariable ["A3E_IsScared", false])}
@@ -409,12 +460,11 @@ EOT_fnc_updateLine = {
 	private _first = _line param [0, ""];
 	if (time < (_port get "lineMovesAt") || {_first isEqualType ""}) exitWith {};
 	// A traveller is through, or is sent away. Both can be watched from behind
-	private _inspector = _port get "inspector";
 	private _isTurnedAway = random 1 < 0.2;
 	{
 		private _isNear = (_x distance _inspector) < 20;
 		if (_isNear) then {
-			[_x, _inspector, ["Next!", "No pass, no boat. Go home."] select _isTurnedAway] call EOT_fnc_sayToPlayer;
+			[_x, _inspector, ["Next!", "No pass. Go home."] select _isTurnedAway] call EOT_fnc_sayToPlayer;
 		};
 	} forEach (call A3E_fnc_GetPlayers);
 	_port set ["line", [_line, _first] call EOT_fnc_leaveLine];
@@ -430,21 +480,27 @@ EOT_fnc_viewInspector = {
 	private _playerId = ([_player] call EOT_fnc_playerState) get "id";
 	private _line = _port get "line";
 	private _place = _line find _playerId;
-	private _isSailing = (_port get "state") == "MOORED";
-	private _lines = [format ["%1, in about %2 minutes.", [_port] call EOT_fnc_describeSailing, ceil (((_port get "sailAt") - time) / 60) max 0]];
+	private _checkpoint = _port getOrDefault ["isCheckpoint", false];
+	private _isSailing = _checkpoint || {(_port get "state") == "MOORED"};
+	private _lines = ["Wait your turn. Have your identity card ready."];
+	if (!_checkpoint) then {
+		_lines = [format ["%1, in about %2 minutes.", [_port] call EOT_fnc_describeSailing, ceil (((_port get "sailAt") - time) / 60) max 0]];
+	};
 	private _rows = [];
 	switch (true) do {
 		case (!_isSailing): {
 			_lines = ["No boat at the moment."];
 		};
-		case (_playerId in (_port get "passengers")): {
+		case (_playerId in (_port getOrDefault ["passengers", []])): {
 			_lines pushBack "You are on the list. Go aboard.";
 			_rows pushBack ["BOARD", "Go aboard", "", true];
 		};
 		case (_place == 0): {
 			_lines pushBack "Papers, please.";
 			_rows pushBack ["PRESENT", "Show your papers", "", count (([_player] call EOT_fnc_playerState) get "serialCheck") == 0];
-			_rows pushBack ["BRIBE", "Slip him some money", "", true];
+			if (!_checkpoint) then {
+				_rows pushBack ["BRIBE", "Slip him some money", "", true];
+			};
 			_rows pushBack ["LEAVE", "Step out of the line", "", true];
 		};
 		case (_place > 0): {
@@ -458,7 +514,7 @@ EOT_fnc_viewInspector = {
 			_rows pushBack ["PUSH", "Push in", "", _line isNotEqualTo []];
 		};
 	};
-	["Inspector", _lines, _rows]
+	[["Inspector", "Checkpoint"] select _checkpoint, _lines, _rows]
 };
 
 EOT_fnc_useInspector = {
@@ -478,14 +534,22 @@ EOT_fnc_useInspector = {
 			private _count = (_state getOrDefault ["timesPushed", 0]) + 1;
 			_state set ["timesPushed", _count];
 			_port set ["line", [_port get "line", _playerId] call EOT_fnc_pushIn];
-			if (_count > 1) then {
+			if (_count > 1 || {(["covertCiv", getPosATL _inspector, side group _inspector] call EOT_fnc_adaptationLevel) > 0}) then {
 				[_inspector, _player] call EOT_fnc_startChallenge;
 			} else {
 				[_player, _inspector, "Hey! There is a line here. Don't try that again."] call EOT_fnc_sayToPlayer;
 			};
 		};
 		case "PRESENT": {
-			[_player, _port] call EOT_fnc_inspectPassenger;
+			if (_port getOrDefault ["isCheckpoint", false]) then {
+				if (!(_inspector getVariable ["EOT_isHeld", false]) && {count (_state get "challenge") == 0} && {[_inspector, _player] call EOT_fnc_hasSightline}) then {
+					_port set ["line", [_port get "line", _playerId] call EOT_fnc_leaveLine];
+					[_inspector, true] call EOT_fnc_holdGuard;
+					[_player, _inspector] call EOT_fnc_startIdCheck;
+				};
+			} else {
+				[_player, _port] call EOT_fnc_inspectPassenger;
+			};
 		};
 		case "BRIBE": {
 			// It gets him past this desk. Nobody has written him on the list
@@ -505,14 +569,27 @@ EOT_fnc_useInspector = {
 };
 
 EOT_fnc_inspectPassenger = {
-	params ["_player", "_port"];
+	params ["_player", "_port", ["_searched", false]];
 	private _inspector = _port get "inspector";
 	private _position = getPosATL _player;
-	private _isAlert = [_position, "covertCiv"] call EOT_fnc_isPostAlert
-		|| {(["contactHeat", _position] call EOT_fnc_adaptationLevel) > 0};
+	private _isAlert = [_position, "covertCiv", side group _inspector] call EOT_fnc_isPostAlert
+		|| {(["covertCiv", _position, side group _inspector] call EOT_fnc_adaptationLevel) > 0}
+		|| {(["contactHeat", _position, side group _inspector] call EOT_fnc_adaptationLevel) > 0};
 	private _isSearching = [_position, "loudCiv"] call EOT_fnc_isPostAlert;
 	private _isKnown = [_inspector, _player] call EOT_fnc_isFaceKnown || {!([_player] call EOT_fnc_isDisguised)};
 	// On alert he also searches people
+	if (!_isKnown && _isSearching && !_searched) exitWith {
+		[_player, _inspector, "Step beside me. Hold still for a search."] call EOT_fnc_sayToPlayer;
+		[_player, "Stand for a search", "search", EOT_patDownTime, _inspector, {
+			params ["_player", "_task", "_share"];
+			private _port = _task get "port";
+			private _inspector = _task get "anchor";
+			if (_share < 1 || {!alive _inspector} || {!([_player, _task] call EOT_fnc_isTaskPossible)}) exitWith {};
+			if !([_inspector distance _player, [_inspector, _player] call EOT_fnc_hasSightline] call EOT_fnc_canSearchHere) exitWith {};
+			if ((_port get "state") != "MOORED" || {((_port get "line") param [0, ""]) isNotEqualTo getPlayerUID _player}) exitWith {};
+			[_player, _port, true] call EOT_fnc_inspectPassenger;
+		}, createHashMapFromArray [["port", _port], ["reach", EOT_patDownReach]]] call EOT_fnc_offerTask;
+	};
 	if (!_isKnown && _isSearching && {([_player] call EOT_fnc_findContraband) isNotEqualTo []}) exitWith {
 		[_player, _inspector, "What is this? Hands up!", true] call EOT_fnc_sayToPlayer;
 		[_inspector, _player] call EOT_fnc_startChallenge;
@@ -533,6 +610,7 @@ EOT_fnc_inspectPassenger = {
 			[_inspector, _player, _papers # (_papers findIf {(_x get "kind") == "ID"}), {
 				params ["_player", "_isGood"];
 				private _port = ([_player] call EOT_fnc_playerState) get "portAtDesk";
+				if ((_port get "state") != "MOORED" || {((_port get "line") param [0, ""]) isNotEqualTo getPlayerUID _player} || {!alive (_port get "inspector")} || {(_player distance (_port get "inspector")) > EOT_serviceReach}) exitWith {};
 				if (_isGood) then {
 					[_player, _port] call EOT_fnc_letAboard;
 				} else {
