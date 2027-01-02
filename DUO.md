@@ -15,7 +15,9 @@ This is the short version. [DIFFERENCES.md](DIFFERENCES.md) compares the two poi
 
 **Squads have roles.** One follows your trail, one gets ahead of you and lies in wait, one sweeps the other side. They search likely hiding places, not your real position.
 
-**Helicopters and trucks come because of you, not on a timer.** When somebody has seen you and lives to report it, the commander calls for help. The more alarmed the enemy is, the heavier the help: a drone or a truck of soldiers first, then a search helicopter, a squad dropped ahead of you or an armoured vehicle. They search where the enemy thinks you are, follow new reports and go home when the trail is cold. Shoot one down and that kind stays away for half an hour.
+**Patrols are already out.** A search helicopter circles the airfield between refuelling breaks. Drones and jets cross the island. After a report, the commander calls on free crews nearby first. Soldiers guarding a post stay on duty. When no suitable patrol can answer, reinforcements can come from farther away.
+
+**A pursuit follows the reports.** A patrol car takes the first ground call. If a later sighting puts you well beyond its reach, listen for wire across the road, a car coming to ram you or an anti-tank team ahead of an armed vehicle. A reported aircraft gets an air response. A second report can bring an intercept jet. Change direction after breaking sight and they will search along the old heading.
 
 - Aircrews can really spot you, but only in clear view. Lying down, keeping still, staying under trees and moving at night all help.
 - Attack helicopters come only at the highest alert and never in the first half hour. The lobby setting "Attack helicopters" can limit them to teams of four or more, or turn them off.
