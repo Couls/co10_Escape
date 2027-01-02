@@ -195,6 +195,9 @@ EOT_fnc_updateZones = {
 				} else {
 					[_forEachIndex] call A3E_fnc_deactivateZone;
 				};
+				if (canSuspend) then {
+					uiSleep 0.001;
+				};
 			};
 		};
 	} forEach (missionNamespace getVariable ["A3E_Zones", []]);
