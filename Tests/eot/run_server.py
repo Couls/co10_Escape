@@ -82,6 +82,7 @@ def add_headless_slot(sqm):
 def build_probe(version, run_id, root):
     base_config, mods, islands, duo_config = build.load_configs()
     mission = dict(next(entry for entry in duo_config["Missions"] if entry["mod"] == version), name="EscapeProbe")
+    mission["require"] = [*mission.get("require", []), "A3_Characters_F"]
     previous = build.BUILD_FOLDER
     try:
         build.BUILD_FOLDER = root

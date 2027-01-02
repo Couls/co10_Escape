@@ -49,7 +49,12 @@ EOT_fnc_assessPatrol = {
 
 EOT_fnc_canLaunchSearch = {
 	params ["_headquarters"];
-	time >= ((_headquarters get "supportAvailableAt") getOrDefault ["SEARCH_HELICOPTER", 0])
+	private _active = DUO_support select {
+		!(_x get "isFinished") && {!(_x get "isRoutine")} && {(_x get "state") != "LEAVING"}
+	};
+	count _active < DUO_maxSupport
+	&& {time >= ((_headquarters get "supportAvailableAt") getOrDefault ["SEARCH_HELICOPTER", 0])}
+	&& {([_headquarters, a3e_arr_searchChopper] call DUO_fnc_ownVehicleTypes) findIf {isClass (configFile >> "CfgVehicles" >> _x)} >= 0}
 	&& {DUO_support findIf {
 		(_x get "type") in ["SEARCH_HELICOPTER", "INTERCEPT"]
 		&& {!(_x get "isFinished")} && {(_x get "state") != "LEAVING"}
@@ -68,6 +73,9 @@ EOT_fnc_limitSupport = {
 		[]
 	};
 	private _isEscalated = time < (_headquarters getOrDefault ["escalatedUntil", -1]) || {([_headquarters] call EOT_fnc_patrolTypes) isEqualTo []};
+	if !([_headquarters] call EOT_fnc_canLaunchSearch) then {
+		_types = _types select {(_x # 0) != "SEARCH_HELICOPTER"};
+	};
 	[_types, _isPatrolOut, _isEscalated] call EOT_fnc_supportStep
 };
 

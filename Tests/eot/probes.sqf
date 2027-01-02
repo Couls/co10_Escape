@@ -2,7 +2,7 @@
    this to a test build and reads the results from the server log. What needs a human at the screen is in
    CHECKLIST.md. manifest.json lists every assertion in order. */
 addMissionEventHandler ["ScriptError", {
-	diag_log format ["EOT_ERROR|%1", _this];
+	diag_log format ["EOT_ERROR|%1", _this select [0, 3]];
 }];
 
 // Both machines must load the same test package and actual addons.
@@ -506,6 +506,22 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	private _fence = ((values EOT_contacts) select {(_x get "kind") == "FENCE"}) # 0;
 	["hubs_economy_underworld", "fence_sells_things_that_exist", (_fence get "stock") findIf {(_x # 1) != "" && {([[_x # 1]] call EOT_fnc_findItemClass) == ""}} < 0, (_fence get "stock") apply {_x # 1}] call _assert;
 	["hubs_economy_underworld", "launchers_can_be_sent", ([A3E_VAR_Side_Ind] call EOT_fnc_launcherTypes) isNotEqualTo []] call _assert;
+	private _officer = [_ground] call _spawnGuard;
+	_officer setVariable ["EOT_isCorrupt", true];
+	_officer setBehaviour "SAFE";
+	private _peer = [_ground getPos [9, 0]] call _spawnGuard;
+	private _walletBefore = _pocket get "cash";
+	_pocket set ["cash", 1000];
+	private _refusal = [_player, _officer, "MINOR", false, true] call EOT_fnc_offerBribe;
+	["hubs_economy_underworld", "nearby_peer_prevents_bribe", _refusal == "WITNESSED" && {(_pocket get "cash") == 1000}] call _assert;
+	_peer setPosATL (_ground getPos [30, 0]);
+	private _sale = [_player, _officer, "MINOR", false, true] call EOT_fnc_offerBribe;
+	private _paid = 1000 - (_pocket get "cash");
+	_officer setDamage 1;
+	["hubs_economy_underworld", "cash_stays_on_fallen_officer", _sale == "TAKEN" && {_paid > 0} && {(_officer getVariable ["EOT_bribeCash", 0]) == _paid}] call _assert;
+	_pocket set ["cash", _walletBefore];
+	deleteVehicle _peer;
+	deleteVehicle _officer;
 
 	private _command = DUO_headquarters # 0;
 	["hubs_economy_underworld", "interceptor_is_available_to_this_army", ([_command] call EOT_fnc_interceptorTypes) isNotEqualTo [] && {[_command] call EOT_fnc_canIntercept}] call _assert;

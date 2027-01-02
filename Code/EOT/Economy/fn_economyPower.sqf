@@ -505,8 +505,10 @@ EOT_fnc_viewCarry = {
 	private _pocket = [_player] call EOT_fnc_pocketOf;
 	([_player] call EOT_fnc_listPapers) params ["_paperLines", "_paperRows"];
 	private _lines = [_pocket get "cash", _pocket get "spares", _paperLines, [_player] call EOT_fnc_describeCans, _pocket get "cargo"] call EOT_fnc_walletLines;
-	// In front of a guard only the papers are of use
+	// At a check the officer can see your papers and any money you offer him.
 	if ((_player getVariable ["EOT_custody", ""]) != "") exitWith {
+		private _guard = (([_player] call EOT_fnc_playerState) get "custody") getOrDefault ["guard", objNull];
+		_paperRows append ([_player, _guard] call EOT_fnc_officerRows);
 		["Open wallet", _lines, _paperRows]
 	};
 	private _rows = [_player] call EOT_fnc_listCanRows;
@@ -527,6 +529,10 @@ EOT_fnc_findTeammate = {
 
 EOT_fnc_useCarry = {
 	params ["_player", "", "_row"];
+	if ((_row select [0, 4]) == "TIP:") exitWith {
+		private _guard = (([_player] call EOT_fnc_playerState) get "custody") getOrDefault ["guard", objNull];
+		[_player, _guard, _row] call EOT_fnc_askOfficer;
+	};
 	if ((_row select [0, 7]) == "PARCEL:") exitWith {
 		[_player, _row] call EOT_fnc_moveParcel;
 	};

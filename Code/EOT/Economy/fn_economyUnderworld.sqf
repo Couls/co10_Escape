@@ -33,6 +33,49 @@ EOT_fnc_bribePrice = {
 	round ((EOT_bribePrices get _size) * _factor)
 };
 
+EOT_fnc_patrolTip = {
+	params ["_patrol", "_now"];
+	private _remaining = ceil ((_patrol getOrDefault ["nextCallAt", -1]) - _now);
+	if (_remaining <= 0 || {_patrol get "isWaiting"}) exitWith {
+		""
+	};
+	format ["%1 checks in about %2 seconds from now.", _patrol get "name", _remaining]
+};
+
+EOT_fnc_bodyCash = {
+	params ["_usual", "_taken"];
+	_usual + _taken
+};
+
+EOT_fnc_takeBackStock = {
+	params ["_stock", "_row", "_powered"];
+	private _left = _stock getOrDefault [_row, 0];
+	if (!_powered || {_left <= 0}) exitWith {
+		false
+	};
+	_stock set [_row, _left - 1];
+	true
+};
+
+EOT_fnc_isSting = {
+	params ["_state", "_level", "_risk"];
+	_state == "COMPROMISED" && {_risk < (EOT_stingRisk # _level)}
+};
+
+EOT_fnc_shouldRelocate = {
+	params ["_kind", "_state", "_level"];
+	_kind == "FENCE" && {_state in ["WATCHED", "COMPROMISED"]} && {_level >= 2}
+};
+
+EOT_fnc_inspectorAction = {
+	params ["_level", "_bent", "_busy", "_staffed"];
+	switch (true) do {
+		case (!_staffed || _level < 1): {"NONE"};
+		case (_level >= 2 && {_bent} && {!_busy}): {"ROTATE"};
+		default {"PAIR"};
+	}
+};
+
 // --- What things are worth ---
 /* [value in euros, CLEAN or ARMY]. The same thing always has the same price. BIS_fnc_itemType guesses wrong
    for weapons of some mods, and the slot that a weapon takes is the same in all of them. */
@@ -103,6 +146,11 @@ EOT_fnc_stockFence = {
 	if (random 1 < 0.5) then {
 		_stock pushBack ["CODEBOOK", "", "A codebook of the army", 300, 1, 1, ""];
 	};
+	{
+		if (isClass (configFile >> "CfgWeapons" >> _x)) then {
+			_stock pushBack ["MAGAZINE", _x, [_x] call EOT_fnc_itemName, 20, 2, 0, ""];
+		};
+	} forEach ["ACE_fieldDressing", "ACE_tourniquet"];
 	_contact set ["stock", _stock];
 	_contact set ["stockedAt", time];
 };
@@ -158,7 +206,7 @@ EOT_fnc_useFence = {
 	if (_action == "SELL") exitWith {
 		private _className = _row select [5];
 		private _offer = [_contact, _player, _className] call EOT_fnc_offerFor;
-		if (_offer <= 0 || {!(_className in ([_player] call EOT_fnc_sellableThings))}) exitWith {};
+		if (_offer <= 0 || {_offer > (_contact get "till")} || {!(_className in ([_player] call EOT_fnc_sellableThings))}) exitWith {};
 		if (_className == "ItemRadio") then {
 			[_player, _className] remoteExec ["unlinkItem", _player];
 		} else {
@@ -171,6 +219,7 @@ EOT_fnc_useFence = {
 	private _goods = (_contact get "stock") param [_index, []];
 	if (_goods isEqualTo []) exitWith {};
 	_goods params ["_what", "_className", "", "_price", "_count", "", "_magazine"];
+	if (_count <= 0 || {(([_player] call EOT_fnc_pocketOf) get "cash") < _price}) exitWith {};
 	_goods set [4, _count - 1];
 	_contact set ["till", (_contact get "till") + _price];
 	[_player, -_price] call EOT_fnc_changeCash;
@@ -205,7 +254,9 @@ EOT_fnc_useFence = {
 EOT_fnc_springSting = {
 	params ["_player", "_contact"];
 	private _person = _contact get "person";
-	private _isTrap = (_contact get "state") == "COMPROMISED" && {(["underworld", getPosATL _player] call EOT_fnc_adaptationLevel) >= 1} && {!(_contact getOrDefault ["hasStung", false])};
+	private _risk = _contact getOrDefaultCall ["stingRoll", {random 1}, true];
+	private _level = ["underworld", getPosATL _person] call EOT_fnc_adaptationLevel;
+	private _isTrap = [_contact get "state", _level, _risk] call EOT_fnc_isSting && {!(_contact getOrDefault ["hasStung", false])};
 	if (!_isTrap) exitWith {};
 	_contact set ["hasStung", true];
 	["LOCAL", _person, format ["They are here now, %1. Come quickly.", [[getPosATL _person] call EOT_fnc_quantizePosition] call EOT_fnc_describePlace], createHashMapFromArray [
@@ -225,8 +276,8 @@ EOT_fnc_springSting = {
 // One shop in five has one, and only people with a good name hear of it
 EOT_fnc_hasBackRoom = {
 	params ["_player", "_hub"];
-	_hub getOrDefaultCall ["hasBackRoom", {random 1 < EOT_backRoomShare}, true]
-	&& {(([_hub get "position"] call EOT_fnc_districtAt) get "reputation") >= 1}
+	_hub getOrDefault ["hasBackRoom", false]
+	&& {(([_hub get "position"] call EOT_fnc_districtAt) get "reputation") >= 1 || {(([_player] call EOT_fnc_playerState) get "id") in (_hub getOrDefault ["stash", createHashMap])}}
 };
 
 EOT_fnc_listBackRoom = {
@@ -244,6 +295,18 @@ EOT_fnc_listBackRoom = {
 	if ((_hub get "pumps") isNotEqualTo []) then {
 		_rows pushBack ["PUMPKEY", "The key to the pumps, no questions", "60 euros", _cash >= 60];
 	};
+	{
+		if ((_x # 0) in ["AMMO", "BACKPAPER", "PUMPKEY"]) then {
+			if (((_hub get "stock") getOrDefault [_x # 0, 0]) < 1) then {
+				_x set [2, "sold out"];
+				_x set [3, false];
+			};
+			if !([_hub] call EOT_fnc_hasMainPower) then {
+				_x set [2, "no power"];
+				_x set [3, false];
+			};
+		};
+	} forEach _rows;
 	_rows
 };
 
@@ -261,6 +324,7 @@ EOT_fnc_ownMagazine = {
 
 EOT_fnc_useBackRoom = {
 	params ["_player", "_hub", "_row"];
+	if (_row in ["AMMO", "BACKPAPER", "PUMPKEY"] && {!([_hub get "stock", _row, [_hub] call EOT_fnc_hasMainPower] call EOT_fnc_takeBackStock)}) exitWith {};
 	private _state = [_player] call EOT_fnc_playerState;
 	private _stash = _hub getOrDefault ["stash", createHashMap, true];
 	private _pay = {
@@ -319,21 +383,28 @@ EOT_fnc_isCorrupt = {
 /* [player, guard, MINOR | MAJOR | HEAVY, is there evidence that he knows the face]. Takes the money and returns the result
    of judgeBribe. After trouble in the district, guards stand in pairs more often, and then nobody takes it. */
 EOT_fnc_offerBribe = {
-	params ["_player", "_guard", "_size", "_isFaceKnown"];
+	params ["_player", "_guard", "_size", "_isFaceKnown", ["_verbal", false]];
+	if (!alive _guard || {lifeState _guard == "INCAPACITATED"}) exitWith {
+		"WITNESSED"
+	};
 	private _alertLevel = ["underworld", getPosATL _player, side group _guard] call EOT_fnc_adaptationLevel;
 	private _isOverheard = ([_guard, EOT_overhearDistance] call EOT_fnc_findGuards) findIf {
-		_x != _guard && {[_x, _guard] call EOT_fnc_hasSightline}
+		_x != _guard && {side group _x == side group _guard}
 	} >= 0;
 	private _timesBefore = _guard getVariable ["EOT_bribesTaken", 0];
 	private _price = [_size, _timesBefore, _alertLevel] call EOT_fnc_bribePrice;
 	private _pocket = [_player] call EOT_fnc_pocketOf;
-	private _result = [[_guard] call EOT_fnc_isCorrupt, _isOverheard, _isFaceKnown, _pocket get "cash", _price] call EOT_fnc_judgeBribe;
+	private _known = _isFaceKnown || {[_guard, ([_player] call EOT_fnc_playerState) get "id"] call EOT_fnc_doesWitnessKnow};
+	private _result = [[_guard] call EOT_fnc_isCorrupt, _isOverheard, _known, _pocket get "cash", _price] call EOT_fnc_judgeBribe;
 	switch (_result) do {
 		case "TAKEN": {
 			[_player, -_price] call EOT_fnc_changeCash;
 			_guard setVariable ["EOT_bribesTaken", _timesBefore + 1];
-			[_player, _guard, "I have seen nothing."] call EOT_fnc_sayToPlayer;
-			[getPosATL _guard] spawn EOT_fnc_findGap;
+			_guard setVariable ["EOT_bribeCash", (_guard getVariable ["EOT_bribeCash", 0]) + _price];
+			if (!_verbal) then {
+				[_player, _guard, "I have seen nothing."] call EOT_fnc_sayToPlayer;
+				[getPosATL _guard, side group _guard] spawn EOT_fnc_findGap;
+			};
 		};
 		case "TOO_LITTLE": {
 			[_player, _guard, format ["Is that all? %1 euros, or you come with me.", _price]] call EOT_fnc_sayToPlayer;
@@ -343,19 +414,120 @@ EOT_fnc_offerBribe = {
 		};
 		default {
 			[_player, _guard, "You want to buy me?", true] call EOT_fnc_sayToPlayer;
+			private _place = [getPosATL _guard] call EOT_fnc_quantizePosition;
+			["LOCAL", _guard, format ["Attempted bribe %1. Send a second man.", [_place] call EOT_fnc_describePlace], createHashMapFromArray [
+				["position", _place],
+				["onSent", {
+					params ["_transmission"];
+					["underworld", _transmission] call EOT_fnc_adaptDistrict;
+				}]
+			]] call EOT_fnc_transmit;
 		};
 	};
 	_result
 };
 
+// Only a live patrol on this guard's own net can give him a real check-in time.
+EOT_fnc_guardPatrol = {
+	params ["_guard"];
+	private _headquarters = [side group _guard] call DUO_fnc_findHeadquarters;
+	private _patrol = _headquarters getOrDefault ["patrol", createHashMap];
+	if (count _patrol == 0 || {(_patrol get "support") getOrDefault ["isOrdered", false]} || {([_patrol] call EOT_fnc_ableMembers) isEqualTo []}) exitWith {
+		createHashMap
+	};
+	_patrol
+};
+
+EOT_fnc_officerRows = {
+	params ["_player", "_guard"];
+	if (!alive _guard || {(_player distance _guard) > EOT_serviceReach} || {!([_guard, _player] call EOT_fnc_hasSightline)}) exitWith {
+		[]
+	};
+	private _level = ["underworld", getPosATL _guard, side group _guard] call EOT_fnc_adaptationLevel;
+	private _count = _guard getVariable ["EOT_bribesTaken", 0];
+	private _cash = ([_player] call EOT_fnc_pocketOf) get "cash";
+	private _namePrice = ["MAJOR", _count, _level] call EOT_fnc_bribePrice;
+	private _timePrice = ["MINOR", _count, _level] call EOT_fnc_bribePrice;
+	private _id = netId _guard;
+	private _rows = [
+		["TIP:ASK:" + _id, "Can we talk privately?", name _guard, true],
+		["TIP:NAME:" + _id, "Buy the post's callsign", format ["%1 euros", _namePrice], _cash >= _namePrice]
+	];
+	if (([[_guard] call EOT_fnc_guardPatrol, time] call EOT_fnc_patrolTip) != "") then {
+		_rows pushBack ["TIP:TIME:" + _id, "Buy patrol check-in time", format ["%1 euros", _timePrice], _cash >= _timePrice];
+	};
+	_rows
+};
+
+EOT_fnc_askOfficer = {
+	params ["_player", "_guard", "_row"];
+	if (([_player, _guard] call EOT_fnc_officerRows) findIf {(_x # 0) == _row && {_x # 3}} < 0) exitWith {};
+	if ((_row select [0, 8]) == "TIP:ASK:") exitWith {
+		private _answer = ["Nothing to discuss. Show me your papers.", "Maybe. Wait until my colleague is gone."] select ([_guard] call EOT_fnc_isCorrupt);
+		[_player, _guard, _answer] call EOT_fnc_sayToPlayer;
+	};
+	private _timing = (_row select [0, 9]) == "TIP:TIME:";
+	private _tip = [[_guard] call EOT_fnc_guardPatrol, time] call EOT_fnc_patrolTip;
+	if (_timing && {_tip == ""}) exitWith {};
+	private _result = [_player, _guard, ["MAJOR", "MINOR"] select _timing, [_guard, _player] call EOT_fnc_isFaceKnown, true] call EOT_fnc_offerBribe;
+	if (_result == "REPORTED") exitWith {
+		if ((_player getVariable ["EOT_custody", ""]) == "CHECK") then {
+			[_player, _guard, "offered a bribe"] call EOT_fnc_arrest;
+		} else {
+			[_guard, _player] call EOT_fnc_startChallenge;
+		};
+	};
+	if (_result != "TAKEN") exitWith {};
+	if (!_timing) then {
+		private _state = [_player] call EOT_fnc_playerState;
+		[_state, createHashMapFromArray [["speaker", _guard]]] call EOT_fnc_learnCallsign;
+		_tip = format ["We answer to %1. You never heard it from me.", [[_guard] call EOT_fnc_postOf] call EOT_fnc_callsignOfPost];
+	};
+	[_player, _guard, _tip] call EOT_fnc_sayToPlayer;
+};
+
+// A dealer can only draw a pistol he still has. Break contact as soon as the threat is gone.
+EOT_fnc_defendTill = {
+	params ["_contact", "_player"];
+	private _person = _contact get "person";
+	if (!local _person || {!alive _person} || {[_player] call EOT_fnc_isDown} || {!([_person, _player] call EOT_fnc_hasSightline)}) exitWith {};
+	private _stock = _contact get "stock";
+	private _index = _stock findIf {
+		(_x # 0) == "WEAPON" && {(_x # 4) > 0} && {getNumber (configFile >> "CfgWeapons" >> (_x # 1) >> "type") == 2}
+	};
+	if (_index < 0) exitWith {};
+	private _pistol = _stock # _index;
+	_pistol set [4, (_pistol # 4) - 1];
+	_person addMagazine (_pistol # 6);
+	_person addWeapon (_pistol # 1);
+	[_person] call DUO_fnc_setSoldierSkill;
+	(group _person) setBehaviour "COMBAT";
+	_person doTarget _player;
+	private _until = time + 5;
+	waitUntil {
+		sleep 0.25;
+		private _threat = alive _person && {alive _player} && {!([_player] call EOT_fnc_isDown)}
+			&& {[_player] call EOT_fnc_hasVisibleWeapon} && {[_person, _player] call EOT_fnc_hasSightline};
+		if (_threat) then {
+			_person doFire _player;
+		};
+		!_threat || {time >= _until}
+	};
+	if (alive _person) then {
+		_person doWatch objNull;
+		(group _person) setBehaviour "CARELESS";
+	};
+};
+
 // What is missing in the books is found later. It tells where, and not who
 EOT_fnc_findGap = {
-	params ["_position"];
+	params ["_position", "_side"];
 	if (random 1 < 0.5) exitWith {};
 	sleep ([600, 1200] call EOT_fnc_randomBetween);
 	private _place = [_position] call EOT_fnc_quantizePosition;
 	["LOCAL", objNull, format ["The books do not add up %1. Put two men on every check there.", [_place] call EOT_fnc_describePlace], createHashMapFromArray [
 		["isBase", true],
+		["side", _side],
 		["position", _place],
 		["onSent", {
 			params ["_transmission"];
