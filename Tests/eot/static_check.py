@@ -176,10 +176,9 @@ def check_manifest():
     """Every assertion of the engine probes, in order. Leaving one out is a failure and not a detail."""
     manifest = json.loads((TESTS / "manifest.json").read_text())
     text = (TESTS / "probes.sqf").read_text()
-    written = {}
-    for probe, name in re.findall(r'^\s*\["(\w+)", "(\w+)", .*\] call _assert;', text, re.MULTILINE):
-        written.setdefault(probe, []).append(name)
-    if written != manifest["probes"]:
+    written = re.findall(r'^\s*\["(\w+)", "(\w+)", .*\] call _assert;', text, re.MULTILINE)
+    expected = [(group, name) for group, names in manifest["probes"].items() for name in names]
+    if written != expected:
         report(TESTS / "probes.sqf", "assertions differ from manifest.json")
     rules = re.findall(r'^\s*\["(\w+)", .*\] call _check;', (TESTS / "rules.sqf").read_text(), re.MULTILINE)
     if rules != manifest["rules"]:

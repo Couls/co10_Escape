@@ -449,15 +449,17 @@
    "fresh_set_restores_reception_and_clears_badge",
    "wanted_vehicle_is_forgotten_in_time",
    "alerts_have_a_limit",
-   "decoy_cannot_evict_a_real_report",
-   "rifle_on_the_back_does_not_end_a_surrender",
-   "raised_hands_are_not_lost_from_sight"
+   "decoy_cannot_evict_a_real_report"
   ],
   "district_adaptation": [
    "report_that_fails_teaches_nothing",
    "report_moves_one_category",
    "every_category_can_be_reported",
    "next_district_learns_nothing"
+  ],
+  "surrender": [
+   "rifle_on_the_back_does_not_end_a_surrender",
+   "raised_hands_are_not_lost_from_sight"
   ],
   "combat_tactics": [
    "house_known_by_its_walls",
@@ -497,12 +499,7 @@
    "generator_panel_never_blanks",
    "half_a_can_costs_half",
    "blackout_cancels_old_offer",
-   "generator_blows_up_alone",
-   "can_has_a_round_for_each_litre",
-   "can_keeps_its_litres_in_the_inventory",
-   "can_survives_being_dropped",
-   "can_survives_being_picked_up",
-   "dropped_can_is_a_fuel_can"
+   "generator_blows_up_alone"
   ],
   "district_effects": [
    "owner_goes_home",
@@ -511,6 +508,13 @@
    "radio_tells_about_it",
    "guard_is_taken_back",
    "station_opens_again"
+  ],
+  "fuel_can_inventory": [
+   "can_has_a_round_for_each_litre",
+   "can_keeps_its_litres_in_the_inventory",
+   "can_survives_being_dropped",
+   "can_survives_being_picked_up",
+   "dropped_can_is_a_fuel_can"
   ],
   "hubs_economy_underworld": [
    "shop_sells_things_that_exist",

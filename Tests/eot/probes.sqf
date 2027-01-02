@@ -282,11 +282,11 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	_surrender set ["isSurrendering", true];
 	_surrender set ["challenge", createHashMapFromArray [["guard", _guard], ["phase", "DEMAND"], ["startedAt", time], ["position", getPosATL _player], ["seenAt", time]]];
 	[_player, _surrender] call EOT_fnc_updateChallenge;
-	["disguise_challenge_runner", "rifle_on_the_back_does_not_end_a_surrender", ((_surrender get "challenge") getOrDefault ["phase", "ENDED"]) == "COMPLIED", _surrender get "challenge"] call _assert;
+	["surrender", "rifle_on_the_back_does_not_end_a_surrender", ((_surrender get "challenge") getOrDefault ["phase", "ENDED"]) == "COMPLIED", _surrender get "challenge"] call _assert;
 	_player setCaptive true;
 	_guard setVariable ["EOT_isHeld", false];
 	[group _guard, [_guard]] call EOT_fnc_callOutLost;
-	["disguise_challenge_runner", "raised_hands_are_not_lost_from_sight", _visible && {((group _guard) getVariable ["EOT_standDownUntil", 0]) > time}, [_visible, _guard distance _player, captive _player, _surrender get "isSurrendering"]] call _assert;
+	["surrender", "raised_hands_are_not_lost_from_sight", _visible && {((group _guard) getVariable ["EOT_standDownUntil", 0]) > time}, [_visible, _guard distance _player, captive _player, _surrender get "isSurrendering"]] call _assert;
 	_player setCaptive false;
 	_player removeWeaponGlobal "arifle_MX_F";
 	_surrender set ["isSurrendering", false];
@@ -481,11 +481,11 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 	// --- Fuel cans. The count decides how finely a can keeps its litres, so it is logged for both versions ---
 	_hub set ["powerState", "RUNNING"];
 	private _canRounds = call EOT_fnc_canRounds;
-	["power_fuel_placement", "can_has_a_round_for_each_litre", _canRounds >= EOT_canLitres, [EOT_canItem, _canRounds, getText (configFile >> "CfgMagazines" >> EOT_canItem >> "displayName"), isClass (configFile >> "CfgPatches" >> "ace_main")]] call _assert;
+	["fuel_can_inventory", "can_has_a_round_for_each_litre", _canRounds >= EOT_canLitres, [EOT_canItem, _canRounds, getText (configFile >> "CfgMagazines" >> EOT_canItem >> "displayName"), isClass (configFile >> "CfgPatches" >> "ace_main")]] call _assert;
 	_player addBackpack "B_AssaultPack_khk";
 	[_player, [7]] call EOT_fnc_setCarriedCans;
 	sleep 3;
-	["power_fuel_placement", "can_keeps_its_litres_in_the_inventory", ([_player] call EOT_fnc_carriedCans) isEqualTo [7], magazinesAmmo [_player, true]] call _assert;
+	["fuel_can_inventory", "can_keeps_its_litres_in_the_inventory", ([_player] call EOT_fnc_carriedCans) isEqualTo [7], magazinesAmmo [_player, true]] call _assert;
 	// DropMagazine on self creates a real holder. An empty one can disappear during the animation.
 	private _nearbyPiles = {
 		nearestObjects [_player, ["WeaponHolder", "WeaponHolderSimulated"], 5]
@@ -507,7 +507,7 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 		&& {([_player] call EOT_fnc_carriedCans) isEqualTo []}
 	}, 10] call _waitFor;
 	private _cargoAfterDrop = ((call _nearbyPiles) - _oldPiles) apply {[typeOf _x, magazinesAmmoCargo _x]};
-	["power_fuel_placement", "can_survives_being_dropped", _isDropped, [_cargoAfterDrop, magazinesAmmo [_player, true]]] call _assert;
+	["fuel_can_inventory", "can_survives_being_dropped", _isDropped, [_cargoAfterDrop, magazinesAmmo [_player, true]]] call _assert;
 	private _recovered = false;
 	if (_isDropped && {!isNull _canPile}) then {
 		_player action ["TakeMagazine", _canPile, EOT_canItem];
@@ -516,13 +516,13 @@ A3E_fnc_GetPlayers = {[EOT_testPlayer]};
 			&& {isNull _canPile || {([magazinesAmmoCargo _canPile] call _countCans) isEqualTo []}}
 		}, 10] call _waitFor;
 	};
-	["power_fuel_placement", "can_survives_being_picked_up", _recovered, magazinesAmmo [_player, true]] call _assert;
+	["fuel_can_inventory", "can_survives_being_picked_up", _recovered, magazinesAmmo [_player, true]] call _assert;
 	_canPile = createVehicle ["GroundWeaponHolder", getPosATL _player, [], 0, "CAN_COLLIDE"];
 	_canPile addMagazineAmmoCargo [EOT_canItem, 1, [13, _canRounds] call EOT_fnc_roundsOfLitres];
 	[_canPile] call EOT_fnc_unpackCans;
 	sleep 1;
 	private _canObject = EOT_cans param [count EOT_cans - 1, objNull];
-	["power_fuel_placement", "dropped_can_is_a_fuel_can", typeOf _canObject == EOT_canObject && {(_canObject getVariable ["EOT_litres", -1]) == 13} && {([magazinesAmmoCargo _canPile] call _countCans) isEqualTo []}, [typeOf _canObject, magazinesAmmoCargo _canPile]] call _assert;
+	["fuel_can_inventory", "dropped_can_is_a_fuel_can", typeOf _canObject == EOT_canObject && {(_canObject getVariable ["EOT_litres", -1]) == 13} && {([magazinesAmmoCargo _canPile] call _countCans) isEqualTo []}, [typeOf _canObject, magazinesAmmoCargo _canPile]] call _assert;
 	// Only a measurement: an empty can does not depend on it
 	_player addMagazine [EOT_canItem, 0];
 	sleep 1;
