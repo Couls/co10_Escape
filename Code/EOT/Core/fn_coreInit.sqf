@@ -157,6 +157,7 @@ EOT_fnc_startServer = {
 			call EOT_fnc_updateSpoofs;
 		}] call EOT_fnc_repeat;
 		[5, {
+			call EOT_fnc_updateZones;
 			call EOT_fnc_updateHubs;
 			call EOT_fnc_updateExtraGuards;
 			call EOT_fnc_updateJobs;
