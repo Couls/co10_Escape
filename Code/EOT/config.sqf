@@ -116,6 +116,7 @@ EOT_captureTime = 90;                  // seconds he has to get there
 EOT_captureHope = 30;                  // seconds the mission waits for a guard when everybody is down
 EOT_teammateDistance = 150;            // metres within which a free teammate counts as being there for a rescue
 EOT_cuffNotches = 24;                  // notches of the game's circle. Each takes a second of unwatched work
+EOT_cuffSettleTime = 0.7;              // seconds standing still before settling into the cuff pose
 EOT_rescueNotches = 5;                 // notches a second in the chaos of a rescue
 EOT_untieTime = 2;                     // seconds a teammate needs to cut them off...
 EOT_untieDistance = 3;                 // ...and how near he has to be, in metres

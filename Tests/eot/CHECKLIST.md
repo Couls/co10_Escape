@@ -132,7 +132,7 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Go down while a teammate still fights: nobody comes for you until they have lost sight of him. If he shoots at them
       again, the guard leaves you. If he revives you first, the guard goes back to his squad.
 - [ ] In the cell you can walk as well. Standing still, in cuffs, your hands are together behind your back. The first
-      step is not delayed, you can turn round, and the pose is gone once the cuffs are off. Others see the same.
+      step is not delayed, you can turn round, and the pose is gone once the cuffs are off. Stand still for 20 seconds and check that the animation never restarts. Walk, stop and check for a single return to the pose. Others see the same.
 - [ ] The cut to the jailhouse is short, and you arrive inside a building and not in a wall.
 - [ ] The locker holds everything that was taken.
 - [ ] "Work on the cuffs" shows the game's circle with the icon in the middle and the right key. It fills by a notch a

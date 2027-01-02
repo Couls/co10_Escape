@@ -6,6 +6,8 @@ EOT_fnc_initInput = {
 	// Everybody can sprint for as long as he likes
 	player enableStamina false;
 	player addEventHandler ["Respawn", {
+		EOT_isCuffed = false;
+		player forceWalk false;
 		player enableStamina false;
 	}];
 	[] spawn {
@@ -161,13 +163,14 @@ EOT_fnc_toggleHands = {
 // --- Cuffs ---
 EOT_fnc_setCuffed = {
 	params ["_isCuffed"];
+	if (_isCuffed && {EOT_isCuffed}) exitWith {};
 	EOT_isCuffed = _isCuffed;
 	player forceWalk _isCuffed;
 	[0] call EOT_fnc_setLoosened;
 	// Nobody can walk with raised hands, so a prisoner must not stay in that pose
 	[] spawn EOT_fnc_recoverPose;
-	if (_isCuffed) then {
-		[] spawn EOT_fnc_keepHandsTied;
+	if (_isCuffed && {isNil "EOT_cuffWorker" || {scriptDone EOT_cuffWorker}}) then {
+		EOT_cuffWorker = [] spawn EOT_fnc_keepHandsTied;
 	};
 };
 
@@ -190,31 +193,48 @@ EOT_fnc_findCuffPose = {
 	(EOT_cuffPoses select {isClass (configFile >> "CfgMovesMaleSdr" >> "States" >> _x)}) param [0, ""]
 };
 
-/* Arma has no walk with tied hands, and nobody can walk out of this pose by himself. So the prisoner
-   leaves it with the first step and goes back to it when he stands still. */
+// A negative timestamp means the pose was already requested for this stop. Arma can
+// transition to another idle state without the prisoner taking a step.
+EOT_fnc_cuffPoseStep = {
+	params ["_stillSince", "_now", "_onFoot", "_walking", "_posed"];
+	if (!_onFoot) exitWith {
+		[_now, ""]
+	};
+	if (_walking) exitWith {
+		[_now, ["", "CLEAR"] select _posed]
+	};
+	if (_posed || {_stillSince < 0}) exitWith {
+		[-1, ""]
+	};
+	if (_now - _stillSince < EOT_cuffSettleTime) exitWith {
+		[_stillSince, ""]
+	};
+	[-1, "APPLY"]
+};
+
 EOT_fnc_keepHandsTied = {
 	private _pose = call EOT_fnc_findCuffPose;
+	if (_pose == "") exitWith {};
 	private _stillSince = time;
 	while {EOT_isCuffed && {alive player}} do {
 		// A revive takes him out of captivity, and somebody would shoot him before the next regular check
 		call EOT_fnc_updateCaptive;
 		private _isOnFoot = isNull objectParent player && {!([player] call EOT_fnc_isDown)};
 		private _isWalking = ["MoveForward", "MoveFastForward", "MoveSlowForward", "MoveBack", "TurnLeft", "TurnRight"] findIf {inputAction _x > 0} >= 0;
-		private _isPosed = animationState player == _pose;
-		if (!_isOnFoot || _isWalking) then {
-			_stillSince = time;
-		};
-		if (_isOnFoot && _isWalking && _isPosed) then {
-			[player, ""] remoteExec ["switchMove", 0];
-		};
-		if (_pose != "" && {!_isPosed} && {time > _stillSince + 0.7}) then {
-			[player, _pose] remoteExec ["switchMove", 0];
-			_stillSince = time;
+		private _step = [_stillSince, time, _isOnFoot, _isWalking, animationState player == _pose] call EOT_fnc_cuffPoseStep;
+		_stillSince = _step # 0;
+		switch (_step # 1) do {
+			case "CLEAR": {
+				player switchMove "";
+			};
+			case "APPLY": {
+				player switchMove [_pose, 0, 1, true];
+			};
 		};
 		sleep 0.05;
 	};
-	if (animationState player == _pose) then {
-		[player, ""] remoteExec ["switchMove", 0];
+	if (alive player && {isNull objectParent player} && {!([player] call EOT_fnc_isDown)} && {animationState player == _pose}) then {
+		player switchMove "";
 	};
 };
 

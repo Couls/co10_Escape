@@ -11,6 +11,7 @@ if (isNil "EOT_gridSize") then {
 		"EOT\Combat\fn_combatTactics.sqf", "EOT\Combat\fn_combatHouses.sqf", "EOT\Memory\fn_memoryStore.sqf", "EOT\Memory\fn_memoryLooks.sqf", "EOT\Memory\fn_memoryExposure.sqf",
 		"EOT\Custody\fn_custodyChallenge.sqf", "EOT\Custody\fn_custodyIdCheck.sqf", "EOT\Custody\fn_custodyBreakout.sqf", "EOT\Custody\fn_custodyJail.sqf", "EOT\Custody\fn_custodyCapture.sqf", "EOT\Custody\fn_custodyClothing.sqf",
 		"EOT\UI\fn_uiStrips.sqf",
+		"EOT\UI\fn_uiInput.sqf",
 		"EOT\Core\fn_corePlacement.sqf", "EOT\Economy\fn_economyHubs.sqf", "EOT\Economy\fn_economyPower.sqf", "EOT\Economy\fn_economyCans.sqf", "EOT\Economy\fn_economyShops.sqf", "EOT\Economy\fn_economyJobs.sqf", "EOT\Core\fn_coreServices.sqf", "EOT\Papers\fn_papersPouch.sqf", "EOT\Papers\fn_papersInspection.sqf", "EOT\Papers\fn_papersFerries.sqf", "EOT\Operations\fn_opsContacts.sqf", "EOT\Operations\fn_opsPursuit.sqf", "EOT\Economy\fn_economyUnderworld.sqf",
 		"EOT\Custody\fn_custodyYard.sqf", "EOT\Custody\fn_custodyShift.sqf", "EOT\Custody\fn_custodyTransport.sqf", "EOT\Radio\fn_radioSpoof.sqf", "EOT\Operations\fn_opsSupport.sqf", "EOT\Operations\fn_opsPatrol.sqf", "EOT\Operations\fn_opsDistrict.sqf", "EOT\Combat\fn_combatReactions.sqf",
 		"EOT\Operations\fn_opsMap.sqf", "EOT\Operations\fn_opsLeads.sqf", "EOT\Economy\fn_economyDrivers.sqf",
@@ -83,6 +84,19 @@ private _check = {
 ["loosening_goes_on_where_it_stopped", ([10, "WAIT"] call EOT_fnc_loosenCuffs) == 11] call _check;
 ["fight_loosens_five_times_as_fast", ([10, "RESCUE"] call EOT_fnc_loosenCuffs) == 15] call _check;
 ["circle_never_gets_more_than_full", ([22, "RESCUE"] call EOT_fnc_loosenCuffs) == EOT_cuffNotches] call _check;
+private _restAt = 0;
+private _poses = 0;
+for "_tick" from 1 to 80 do {
+	private _step = [_restAt, _tick / 20, true, false, false] call EOT_fnc_cuffPoseStep;
+	_restAt = _step # 0;
+	if ((_step # 1) == "APPLY") then {
+		_poses = _poses + 1;
+	};
+};
+["cuff_pose_once_per_stop", _poses == 1] call _check;
+["cuff_pose_releases_on_step", ([-1, 5, true, true, true] call EOT_fnc_cuffPoseStep) isEqualTo [5, "CLEAR"]] call _check;
+["cuff_pose_returns_after_walking", ([5, 6, true, false, false] call EOT_fnc_cuffPoseStep) isEqualTo [-1, "APPLY"]] call _check;
+["cuff_pose_leaves_seated_or_downed_alone", ([-1, 7, false, false, true] call EOT_fnc_cuffPoseStep) isEqualTo [7, ""]] call _check;
 ["alone_means_solo_breakout", ([false, false] call EOT_fnc_chooseBreakout) == "SOLO"] call _check;
 ["long_text_is_split_at_spaces", (["aaa bbb ccc", 7] call EOT_fnc_paginate) isEqualTo ["aaa bbb", "ccc"]] call _check;
 ["day_lasts_45_minutes", ([12, 6, 18] call EOT_fnc_clockSpeed) == 16] call _check;
