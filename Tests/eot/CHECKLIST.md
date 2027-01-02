@@ -221,6 +221,9 @@ run `Tests/eot/run_server.py --read-input <your .rpt>` to see which menu entries
 - [ ] Kill the guard who asks for a number: nobody answers. Let a teammate answer by radio instead.
 - [ ] Ferry: wait in line, board, and escape without doing anything else. The trip along the coast ends on dry land.
 - [ ] A dealer's weapon lies at your feet and has a fitting magazine. With RHS it is one of RHS.
+- [ ] At the head of an inspection line or through the wallet at an ID check, ask privately. Buy an active post name and check it appears in the radio window. Buy a patrol time while Dispatch is waiting to make its next call. An officer within 12 m blocks payment. Search the paid officer after death.
+- [ ] Expose two bribes in one district. Check the second guard, extra searches, change of inspector and new location for an exposed dealer's successor. No change should follow an interrupted report.
+- [ ] Check that back-room goods run out, sales stop on a blackout, and a robbed dealer can draw only a pistol still in stock.
 - [ ] Be reported twice and three times in the same car: wire on the road that can be seen in time, then cars that ram.
 
 **Jailhouse and false calls**

@@ -137,6 +137,9 @@ EOT_fnc_needsPatDown = {
 	params ["_player", "_guard"];
 	private _position = getPosATL _player;
 	private _side = side group _guard;
+	if ((["underworld", _position, _side] call EOT_fnc_adaptationLevel) > 0) exitWith {
+		true
+	};
 	if ((["contactHeat", _position, _side] call EOT_fnc_adaptationLevel) > 0 && {!isNull ([_player, EOT_pumpVehicleReach] call EOT_fnc_findVehicleNear)}) exitWith {
 		true
 	};
@@ -180,10 +183,48 @@ EOT_fnc_isUnseen = {
 	} < 0
 };
 
+// The investigator is a physical guard. Once he leaves earshot the officer can take money again.
+EOT_fnc_updateInspectionPair = {
+	params ["_key", "_desk", "_centre", "_side"];
+	private _post = "PAIR_" + _key;
+	private _guard = _desk getOrDefault ["inspector", objNull];
+	private _original = _desk getOrDefault ["originalInspector", _guard];
+	private _staffed = alive _original;
+	private _level = ["underworld", _centre, _side] call EOT_fnc_adaptationLevel;
+	if (!_staffed && {!(_post in EOT_extraGuards)}) exitWith {};
+	if (_staffed) then {
+		_centre = getPosATL _original;
+	};
+	private _busy = _staffed && {behaviour _guard == "COMBAT" || {_guard getVariable ["EOT_isHeld", false]}};
+	private _action = [_level, _original getVariable ["EOT_isCorrupt", false], _busy, _staffed] call EOT_fnc_inspectorAction;
+	private _needsPair = _action != "NONE";
+	if (_needsPair || {_post in EOT_extraGuards}) then {
+		[_post, _centre, _side, _staffed, [0, 1] select _needsPair, false, []] call EOT_fnc_updateSquads;
+	};
+	if (!_staffed || {_busy}) exitWith {};
+	private _next = _original;
+	if (_action == "ROTATE") then {
+		private _squad = (EOT_extraGuards getOrDefault [_post, []]) param [0, createHashMap];
+		private _partner = leader (_squad getOrDefault ["group", grpNull]);
+		if (alive _partner && {(_partner distance _original) <= EOT_overhearDistance} && {behaviour _partner != "COMBAT"}) then {
+			_next = _partner;
+			_next setVariable ["EOT_isCorrupt", false];
+		};
+	};
+	if (_next isEqualTo _guard) exitWith {};
+	if (!isNull _guard) then {
+		[_guard] call EOT_fnc_removeService;
+	};
+	_desk set ["originalInspector", _original];
+	_desk set ["inspector", _next];
+	[_next, "INSPECTOR", "Inspector", createHashMapFromArray [["port", _desk]]] call EOT_fnc_addService;
+};
+
 EOT_fnc_updateExtraGuards = {
 	// Only the harbour in the reporting district gets a sweep. Its patrol sleeps like the town guards.
 	{
 		private _shore = _y get "shore";
+		[_x, _y, _shore, A3E_VAR_Side_Ind] call EOT_fnc_updateInspectionPair;
 		private _post = format ["COAST_%1", _x];
 		private _wanted = (["contactHeat", _shore] call EOT_fnc_adaptationLevel) min 1;
 		if (_wanted > 0 || {_post in EOT_extraGuards}) then {
@@ -211,6 +252,7 @@ EOT_fnc_updateExtraGuards = {
 			private _marker = _x get "marker";
 			private _side = _x getOrDefault ["side", A3E_VAR_Side_Ind];
 			[_marker, _x get "active", _side] call EOT_fnc_updateRoadLine;
+			[_marker, EOT_roadLines getOrDefault [_marker, createHashMap], getMarkerPos _marker, _side] call EOT_fnc_updateInspectionPair;
 			private _wanted = [true, false, ["loudMil", getMarkerPos _marker, _side] call EOT_fnc_adaptationLevel, 0] call EOT_fnc_extraSquads;
 			if (_wanted > 0 || {_marker in EOT_extraGuards}) then {
 				[_marker, getMarkerPos _marker, _side, _x get "active", _wanted, true, []] call EOT_fnc_updateSquads;
@@ -225,10 +267,14 @@ EOT_fnc_updateSquads = {
 	params ["_placeId", "_centre", "_side", "_isPlaceAwake", "_wanted", "_isRoadblock", "_taken"];
 	private _squads = EOT_extraGuards getOrDefault [_placeId, [], true];
 	while {count _squads < _wanted} do {
+		private _strength = [EOT_shopGuards, EOT_roadblockGuards] select _isRoadblock;
+		if ((_placeId find "PAIR_") == 0) then {
+			_strength = 1;
+		};
 		_squads pushBack createHashMapFromArray [
 			["group", grpNull],
 			["gun", objNull],
-			["strength", [EOT_shopGuards, EOT_roadblockGuards] select _isRoadblock],
+			["strength", _strength],
 			["hasGun", _isRoadblock && {count _squads == 1}],
 			["pad", []],
 			["witnesses", []],
@@ -345,9 +391,11 @@ EOT_fnc_guardArea = {
 // They stand on free ground beside the road, and each looks another way
 EOT_fnc_postSquad = {
 	params ["_squad", "_placeId", "_centre", "_side", "_taken"];
+	private _pair = (_placeId find "PAIR_") == 0;
+	private _limit = [50, EOT_overhearDistance] select _pair;
 	if ((_squad get "pad") isEqualTo []) then {
 		// Things on the ground may be asleep, so their pads are kept free as well
-		_squad set ["pad", [_centre, 6, 50, EOT_guardPadRadius, _taken apply {[_x # 0, _x # 1, 2 * EOT_guardPadRadius]}] call EOT_fnc_findPad];
+		_squad set ["pad", [_centre, [6, 10] select _pair, _limit, EOT_guardPadRadius, _taken apply {[_x # 0, _x # 1, 2 * EOT_guardPadRadius]}] call EOT_fnc_findPad];
 	};
 	private _pad = _squad get "pad";
 	if (_pad isEqualTo []) exitWith {
@@ -364,7 +412,7 @@ EOT_fnc_postSquad = {
 	private _step = 360 / count units _group;
 	{
 		private _direction = _outward + 180 + _forEachIndex * _step;
-		private _spot = _position getPos [EOT_guardPadRadius - 0.5, _direction];
+		private _spot = _position getPos [[EOT_guardPadRadius - 0.5, 0] select _pair, _direction];
 		_spot set [2, 0];
 		_x setVariable ["EOT_guardSpot", _spot];
 		_x setPosATL _spot;

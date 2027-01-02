@@ -156,6 +156,8 @@ A prisoner is booked for 12 seconds and asked three questions. Good papers and n
 
 **Contacts.** Four smugglers, three cells of the resistance and five dealers. Trust goes from -4 to 4 for each player. Dealers pay 50 percent for ordinary goods and 40 for those of the army, a fifth less when they are nervous, and nothing for army goods while the district is on alert. One guard in five takes money, never in front of another one within 12 m.
 
+Inspectors sell their own active callsign and the next scheduled patrol check-in. The cash stays on the guard. Reports about corruption bring another guard to inspection points and can put him in charge. An exposed dealer's successor can move towns. Back-room goods depend on local power and the shop's finite stock.
+
 A smuggler owes you a passage after a favour. At trust 3 a cell you worked for or rescued can arrange an allied pickup. A report of seized courier papers tightens local checks and sends soldiers to sweep the shore. Only a current codebook or radio can compromise the army channel.
 
 An intercept jet can replace the search helicopter on a repeat aircraft report. The pilot sweeps ahead of the reported heading. Losing the jet rules out a replacement for 30 minutes.
